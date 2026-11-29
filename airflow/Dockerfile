@@ -15,4 +15,4 @@ RUN mkdir -p /opt/airflow/dags \
 USER airflow
 
 # Cho phép import các helper module trong /opt/airflow (vd: failure_cases, generator)
-ENV PYTHONPATH="/opt/airflow:${PYTHONPATH}"
+ENV PYTHONPATH="/opt/airflow"

@@ -137,7 +137,7 @@ services:
         chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs /opt/airflow/config
         chmod -R a+rwX /opt/airflow/failure_cases || true
         chmod 640 /opt/airflow/config/passwords.json
-        su -m airflow -s /bin/bash -c "airflow db migrate"
+        su -m airflow -s /bin/bash -c "HOME=/home/airflow PYTHONUSERBASE=/home/airflow/.local airflow db migrate"
         echo "[airflow-init] Airflow 3 database migration & auth bootstrap completed."
     environment:
       <<: *airflow-common-env
