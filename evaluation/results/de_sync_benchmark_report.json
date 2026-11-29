@@ -1,0 +1,27 @@
+{
+  "evaluated_at": "2026-11-29T10:37:40.163063Z",
+  "scale_benchmark_50_dags": {
+    "dag_count": 50,
+    "task_count": 250,
+    "active_dag_count": 10,
+    "iterations": 12,
+    "topology_initial_sync_ms": 481.09,
+    "operational_sync_min_ms": 2.18,
+    "operational_sync_mean_ms": 24.37,
+    "operational_sync_p50_ms": 2.89,
+    "operational_sync_p95_ms": 118.91,
+    "operational_sync_p99_ms": 231.47,
+    "operational_sync_max_ms": 259.61,
+    "sla_target_p95_ms": 5000.0,
+    "sla_passed": true,
+    "total_delta_events_emitted": 60
+  },
+  "chaos_reliability_suite": {
+    "jwt_401_and_429_503_recovery": true,
+    "read_timeout_defensive_health": true,
+    "oversized_1_8mb_log_bounded_tail_preserved": true,
+    "connect_error_log_unavailable_fallback": true,
+    "all_passed": true
+  },
+  "overall_passed": true
+}
