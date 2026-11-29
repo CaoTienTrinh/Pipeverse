@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en" class="anim">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pipeverse — Supply Side Studio</title>
+    <meta
+      name="description"
+      content="The leading independent self-serve studio for curating programmatic supply."
+    />
+    <meta name="theme-color" content="#081326" />
+    <link
+      rel="preload"
+      as="image"
+      href="./assets/backgrounds/crystal-pond-refined-v2.webp"
+      fetchpriority="high"
+    />
+    <link rel="modulepreload" href="./vendor/three/build/three.module.min.js" />
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+    <link rel="stylesheet" href="./css/fonts.css" />
+    <link rel="stylesheet" href="./css/home.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/build/three.module.min.js",
+          "three/addons/": "./vendor/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body id="top">
+    <!-- Nền động, chỉ để trang trí; không có nội dung tương tác. -->
+    <div class="scene" aria-hidden="true">
+      <div class="day">
+        <video
+          id="pond"
+          muted
+          loop
+          playsinline
+          preload="auto"
+          crossorigin="anonymous"
+        ></video
+        ><canvas id="pondfx"></canvas>
+      </div>
+      <div class="violet"></div>
+      <div class="night"></div>
+      <canvas id="koi"></canvas>
+    </div>
+    <!-- Điều hướng cố định. -->
+    <nav class="nav" aria-label="Main navigation" data-in>
+      <a class="logo" href="#top"
+        ><img
+          class="brand-mark"
+          src="./assets/logo.svg"
+          width="90"
+          height="100"
+          alt=""
+          aria-hidden="true"
+        />Pipeverse</a
+      >
+      <div class="menu">
+        <a href="#studio"
+          >Product<svg
+            class=""
+            viewBox="0 0 10 10"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 3.5l3 3 3-3" /></svg></a
+        ><a href="#packs"
+          >Channels<svg
+            class=""
+            viewBox="0 0 10 10"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 3.5l3 3 3-3" /></svg></a
+        ><a href="#footer"
+          >Resources<svg
+            class=""
+            viewBox="0 0 10 10"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 3.5l3 3 3-3" /></svg></a
+        ><a href="#uses">Customer Stories</a>
+      </div>
+      <div class="nav-right">
+        <a class="login" href="./login.html?mode=login">Login</a
+        ><a class="pill glassy" href="#end">Book a Call</a
+        ><a class="pill dark" href="./login.html?mode=register"
+          >Get Started — it’s Free</a
+        >
+      </div>
+    </nav>
+    <main>
+      <!-- 1. Phần mở đầu — sửa tiêu đề Introducing / Pipeverse tại đây. -->
+      <section id="hero" class="hero">
+        <h1>
+          <span class="mask"><span data-in>Introducing</span></span
+          ><span class="mask"><span data-in>Pipeverse</span></span>
+        </h1>
+        <div class="buttons" data-in>
+          <a class="btn fill" href="./login.html?mode=register"
+            >Get Started — it's Free</a
+          ><a class="btn ghost" href="#end">Book a Call</a>
+        </div>
+        <button class="scroll-card" data-in aria-label="Scroll to the Studio">
+          <span>Scroll down<br />&amp; discover</span
+          ><svg
+            class=""
+            viewBox="0 0 22 22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 3v15M5 12l6 6 6-6" />
+          </svg>
+        </button>
+      </section>
+      <!-- 2. Giới thiệu, thống kê và dashboard minh hoạ. -->
+      <section id="studio" class="studio">
+        <h2 class="reveal">
+          The leading independent
+          <span class="accent">self-serve curation studio</span><br />for all
+          programmatic media buyers.
+        </h2>
+        <p class="lede reveal">
+          Shape supply before you bid. Package, forecast and launch private
+          deals from one calm workspace.
+        </p>
+        <div class="buttons reveal">
+          <a class="btn fill" href="./login.html?mode=register"
+            >Get started — it's free</a
+          ><a class="btn ghost" href="#end">Book a Call</a>
+        </div>
+        <div class="stats reveal">
+          <div class="stat">
+            <strong>2.4B</strong>
+            <p>bid requests shaped<br />every day</p>
+          </div>
+          <div class="stat">
+            <strong>48s</strong>
+            <p>median time from brief<br />to live deal ID</p>
+          </div>
+          <div class="stat">
+            <strong>120+</strong>
+            <p>supply partners<br />in one workspace</p>
+          </div>
+          <div class="stat">
+            <strong>0%</strong>
+            <p>buy-side markup<br />on curated media</p>
+          </div>
+        </div>
+        <div id="dash" class="dashboard reveal">
+          <div class="dash-top">
+            <a class="logo mini-logo" href="#top"
+              ><img
+                class="brand-mark"
+                src="./assets/logo.svg"
+                width="90"
+                height="100"
+                alt=""
+                aria-hidden="true"
+              />Pipeverse</a
+            ><span class="breadcrumb"
+              >Deals &nbsp;/&nbsp; <b>Spring Streaming Pack</b></span
+            ><span class="spacer"></span
+            ><span class="search"
+              ><svg
+                class=""
+                viewBox="0 0 22 22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 10m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0M14 14l5 5"
+                /></svg
+              >Search deals<kbd>⌘K</kbd></span
+            ><span class="chip live">Live</span><span class="avatar">PM</span>
+          </div>
+          <div class="dash-body">
+            <aside class="sidebar">
+              <div class="group-label">WORKSPACE</div>
+              <a href="#dash" class="side-item active"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 3v16h17M6 14l4-5 4 3 5-7" /></svg
+                >Performance<small></small></a
+              ><a href="#dash" class="side-item"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 3h6v6H3zM13 3h6v6h-6zM3 13h6v6H3zM13 13h6v6h-6z"
+                  /></svg
+                >Deals<small>24</small></a
+              ><a href="#dash" class="side-item"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 17l6-6 4 3 6-9M13 5h6v6" /></svg
+                >Forecasts<small></small></a
+              ><a href="#dash" class="side-item"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 4a3 3 0 1 0 0 6a3 3 0 1 0 0-6M2 19v-3a5 5 0 0 1 10 0v3M15 5a3 3 0 0 1 0 6M16 14a4 4 0 0 1 4 4"
+                  /></svg
+                >Team<small></small
+              ></a>
+              <div class="group-label library">LIBRARY</div>
+              <a href="#dash" class="side-item"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 7l9-5 9 5-9 5zM2 12l9 5 9-5M2 17l9 5 9-5" /></svg
+                >Audience Layers<small>38</small></a
+              ><a href="#dash" class="side-item"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 2h8l5 5v13H5zM13 2v6h5M8 12h7M8 16h7" /></svg
+                >Contextual<small>61</small></a
+              ><a href="#dash" class="side-item"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M11 9a2 2 0 1 0 0 4a2 2 0 1 0 0-4M11 1v3M11 18v3M1 11h3M18 11h3"
+                  /></svg
+                >Domain Scoring<small></small></a
+              ><a href="#dash" class="side-item"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M11 14v4M7 18h8"
+                  /></svg
+                >CTV Packages<small>12</small></a
+              >
+            </aside>
+            <div class="dash-main">
+              <div class="dash-header">
+                <h3>Deal performance</h3>
+                <span class="chip up">▲ 18.4% vs last period</span>
+                <div class="segmented" aria-label="Time period">
+                  <button>7D</button
+                  ><button class="active" aria-pressed="true">30D</button
+                  ><button>90D</button>
+                </div>
+                <a class="new-deal btn" href="#packs">+ New deal</a>
+              </div>
+              <div class="kpis">
+                <div class="kpi">
+                  <div class="kpi-label">Spend</div>
+                  <div class="kpi-value">
+                    <strong>$184.2K</strong><span class="chip up">+12%</span>
+                  </div>
+                  <svg
+                    class="spark"
+                    data-series="0"
+                    data-color="#64a4ff"
+                    viewBox="0 0 200 30"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  ></svg>
+                </div>
+                <div class="kpi">
+                  <div class="kpi-label">Win rate</div>
+                  <div class="kpi-value">
+                    <strong>29.6%</strong><span class="chip up">+3.1pt</span>
+                  </div>
+                  <svg
+                    class="spark"
+                    data-series="1"
+                    data-color="#ff8fd8"
+                    viewBox="0 0 200 30"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  ></svg>
+                </div>
+                <div class="kpi">
+                  <div class="kpi-label">eCPM</div>
+                  <div class="kpi-value">
+                    <strong>$9.42</strong><span class="chip">−4%</span>
+                  </div>
+                  <svg
+                    class="spark"
+                    data-series="2"
+                    data-color="#7fd6ff"
+                    viewBox="0 0 200 30"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  ></svg>
+                </div>
+                <div class="kpi">
+                  <div class="kpi-label">Deals live</div>
+                  <div class="kpi-value">
+                    <strong>24</strong><span class="chip up">+5</span>
+                  </div>
+                  <svg
+                    class="spark"
+                    data-series="3"
+                    data-color="#7cf0bd"
+                    viewBox="0 0 200 30"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  ></svg>
+                </div>
+              </div>
+              <div class="chart-row">
+                <div class="pane">
+                  <div class="pane-heading">
+                    Spend &amp; win rate
+                    <div class="legend">
+                      <span><i style="--color: #64a4ff"></i>Spend</span
+                      ><span><i style="--color: #ff8fd8"></i>Win rate</span>
+                    </div>
+                  </div>
+                  <svg
+                    class="area"
+                    viewBox="0 0 600 190"
+                    preserveAspectRatio="none"
+                    aria-label="Spend and win rate increasing over thirty days"
+                  ></svg>
+                </div>
+                <div class="pane">
+                  <div class="pane-heading">Format mix</div>
+                  <div class="mix">
+                    <div>
+                      <div class="mix-label">
+                        <span>CTV</span><span>38%</span>
+                      </div>
+                      <div class="track">
+                        <div
+                          class="bar"
+                          style="--color: #64a4ff; --width: 100%"
+                        ></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="mix-label">
+                        <span>Display</span><span>27%</span>
+                      </div>
+                      <div class="track">
+                        <div
+                          class="bar"
+                          style="--color: #7fd6ff; --width: 71.05263157894737%"
+                        ></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="mix-label">
+                        <span>Online video</span><span>19%</span>
+                      </div>
+                      <div class="track">
+                        <div
+                          class="bar"
+                          style="--color: #ff8fd8; --width: 50%"
+                        ></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="mix-label">
+                        <span>Audio</span><span>10%</span>
+                      </div>
+                      <div class="track">
+                        <div
+                          class="bar"
+                          style="--color: #ffc27a; --width: 26.31578947368421%"
+                        ></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="mix-label">
+                        <span>DOOH</span><span>6%</span>
+                      </div>
+                      <div class="track">
+                        <div
+                          class="bar"
+                          style="--color: #7cf0bd; --width: 15.789473684210526%"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="deals" role="table" aria-label="Curated deals">
+                <div class="table-row table-head" role="row">
+                  <span role="columnheader">Deal</span
+                  ><span role="columnheader">Channel</span
+                  ><span role="columnheader">Floor</span
+                  ><span role="columnheader">Win rate</span
+                  ><span role="columnheader">Status</span>
+                </div>
+                <div class="table-row" role="row">
+                  <b role="cell">Spring Streaming Pack</b
+                  ><span role="cell">CTV</span
+                  ><span class="num" role="cell">$18.50</span
+                  ><span class="num" role="cell">31.2%</span
+                  ><span role="cell"><span class="chip live">Live</span></span>
+                </div>
+                <div class="table-row" role="row">
+                  <b role="cell">Pondside In-Market Auto</b
+                  ><span role="cell">Display</span
+                  ><span class="num" role="cell">$4.80</span
+                  ><span class="num" role="cell">27.9%</span
+                  ><span role="cell"><span class="chip live">Live</span></span>
+                </div>
+                <div class="table-row" role="row">
+                  <b role="cell">Quiet Hours Audio</b
+                  ><span role="cell">Audio</span
+                  ><span class="num" role="cell">$6.20</span
+                  ><span class="num" role="cell">—</span
+                  ><span role="cell"
+                    ><span class="chip">Forecasting</span></span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 3. Các gói sản phẩm. -->
+      <section id="packs" class="packs">
+        <div class="split">
+          <div class="reveal">
+            <h2>
+              Choose boldly, look ahead, shape supply, tune fast,
+              <span class="accent">track <em>truth.</em></span>
+            </h2>
+            <p class="lede">
+              Start from a curated package, tune it to your brief, then push one
+              deal ID to any buying platform you already use.
+            </p>
+            <div class="buttons">
+              <a class="btn white" href="#uses">Customer Stories</a
+              ><a class="btn dk" href="#end">Book a Call</a>
+            </div>
+          </div>
+          <div class="code-block reveal" aria-hidden="true">
+            <div class="code-head">
+              <span>bid_request.json</span><span>OpenRTB 2.6</span>
+            </div>
+            <div class="code-area">
+              <span id="typed"></span><span class="caret"></span>
+            </div>
+            <div class="code-foot">
+              <span>deal nl.pond.0428</span><span class="ready">ready</span>
+            </div>
+          </div>
+        </div>
+        <div class="package-grid">
+          <article
+            class="package-card glass reveal lead"
+            style="transition-delay: 0s"
+          >
+            <div class="card-top">
+              <span class="index">01</span
+              ><span class="icon"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M11 9a2 2 0 1 0 0 4a2 2 0 1 0 0-4M11 1v3M11 18v3M1 11h3M18 11h3"
+                  /></svg
+              ></span>
+            </div>
+            <div class="eyebrow">AUDIENCE-LAYERED</div>
+            <h3>Reach Buyers Ready to Act Now</h3>
+            <p>
+              Publisher first-party signals plus trusted audiences, layered
+              supply-side.
+            </p>
+            <div class="card-meta">
+              <div>
+                <small>Avg. reach lift</small><span class="metric">+24%</span>
+              </div>
+              <a class="text-link" href="#end"
+                >Get these deals<svg
+                  class=""
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 8h11M9 4l4 4-4 4" /></svg
+              ></a>
+            </div>
+          </article>
+          <article
+            class="package-card glass reveal"
+            style="transition-delay: 0.08s"
+          >
+            <div class="card-top">
+              <span class="index">02</span
+              ><span class="icon"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1M11 14v4M7 18h8"
+                  /></svg
+              ></span>
+            </div>
+            <div class="eyebrow">CTV PACKAGES</div>
+            <h3>Screens Watched</h3>
+            <p>Streaming inventory tuned toward a given context or genre.</p>
+            <div class="card-meta">
+              <div>
+                <small>Completion rate</small><span class="metric">96%</span>
+              </div>
+              <a class="text-link" href="#end"
+                >Get these deals<svg
+                  class=""
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 8h11M9 4l4 4-4 4" /></svg
+              ></a>
+            </div>
+          </article>
+          <article
+            class="package-card glass reveal"
+            style="transition-delay: 0.16s"
+          >
+            <div class="card-top">
+              <span class="index">03</span
+              ><span class="icon"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 17l6-6 4 3 6-9M13 5h6v6" /></svg
+              ></span>
+            </div>
+            <div class="eyebrow">PERFORMANCE</div>
+            <h3>Lift Conversion Now</h3>
+            <p>Placements curated to steer toward the KPIs you care about.</p>
+            <div class="card-meta">
+              <div>
+                <small>Avg. CPA change</small><span class="metric">−17%</span>
+              </div>
+              <a class="text-link" href="#end"
+                >Get these deals<svg
+                  class=""
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 8h11M9 4l4 4-4 4" /></svg
+              ></a>
+            </div>
+          </article>
+        </div>
+        <ol class="steps reveal">
+          <li>
+            <div>
+              <b>Pick a package, then tune it</b>Layer audiences, context and
+              quality rules.
+            </div>
+          </li>
+          <li>
+            <div>
+              <b>Review the forecast</b>See reach, floors and bidding guidance
+              up front.
+            </div>
+          </li>
+          <li>
+            <div>
+              <b>Generate deal IDs in seconds</b>Activate on any buying
+              platform, live in minutes.
+            </div>
+          </li>
+        </ol>
+      </section>
+      <!-- 4. Nhóm người dùng. -->
+      <section id="uses" class="uses">
+        <div class="uses-heading">
+          <h2 class="reveal">
+            Built for everyone<br />who <em>touches</em> supply.
+          </h2>
+          <p class="lede reveal">
+            One workspace, four ways in. Every team gets the controls it needs,
+            and nothing it doesn’t.
+          </p>
+        </div>
+        <div class="staircase">
+          <article class="role-card glass reveal" style="transition-delay: 0s">
+            <div class="card-top">
+              <span class="role-tag">USE CASE</span
+              ><span class="icon"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 7h16v12H3zM7 7V3h8v4M3 11l8 3 8-3M11 12v4" /></svg
+              ></span>
+            </div>
+            <h3>Media Agency</h3>
+            <p>
+              Programmatic without curation is just noise. Own the pipes, or let
+              the pipes own you.
+            </p>
+            <div class="role-chips">
+              <span class="chip">Multi-client seats</span
+              ><span class="chip">Margin control</span>
+            </div>
+            <a class="text-link" href="#end"
+              >Explore now<svg
+                class=""
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 8h11M9 4l4 4-4 4" /></svg
+            ></a>
+          </article>
+          <article
+            class="role-card glass reveal"
+            style="transition-delay: 0.06s"
+          >
+            <div class="card-top">
+              <span class="role-tag">USE CASE</span
+              ><span class="icon"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 9h5l10-5v14L8 13H3zM6 13l2 7h4l-3-7" /></svg
+              ></span>
+            </div>
+            <h3>Direct Advertiser</h3>
+            <p>
+              Brands win when supply is shaped, not shuffled. Cut the clutter.
+              Keep only what counts.
+            </p>
+            <div class="role-chips">
+              <span class="chip">Brand safety</span
+              ><span class="chip">Outcome KPIs</span>
+            </div>
+            <a class="text-link" href="#end"
+              >Explore now<svg
+                class=""
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 8h11M9 4l4 4-4 4" /></svg
+            ></a>
+          </article>
+          <article
+            class="role-card glass reveal"
+            style="transition-delay: 0.12s"
+          >
+            <div class="card-top">
+              <span class="role-tag">USE CASE</span
+              ><span class="icon"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 2h8l5 5v13H5zM13 2v6h5M8 12h7M8 16h7" /></svg
+              ></span>
+            </div>
+            <h3>Publisher</h3>
+            <p>
+              Stop funding buy-side margins. Keep them. Every hop takes a cut.
+              Remove those hops.
+            </p>
+            <div class="role-chips">
+              <span class="chip">O&O packaging</span
+              ><span class="chip">Audience extension</span>
+            </div>
+            <a class="text-link" href="#end"
+              >Explore now<svg
+                class=""
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 8h11M9 4l4 4-4 4" /></svg
+            ></a>
+          </article>
+          <article
+            class="role-card glass reveal"
+            style="transition-delay: 0.18s"
+          >
+            <div class="card-top">
+              <span class="role-tag">USE CASE</span
+              ><span class="icon"
+                ><svg
+                  class=""
+                  viewBox="0 0 22 22"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 5l-5 6 5 6M15 5l5 6-5 6M13 3l-4 16" /></svg
+              ></span>
+            </div>
+            <h3>Ad Tech</h3>
+            <p>
+              Transparency isn't a feature, it's oxygen. Leaders don't wait on
+              inventory. They shape it all.
+            </p>
+            <div class="role-chips">
+              <span class="chip">Open API</span
+              ><span class="chip">White-label</span>
+            </div>
+            <a class="text-link" href="#end"
+              >Explore now<svg
+                class=""
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 8h11M9 4l4 4-4 4" /></svg
+            ></a>
+          </article>
+        </div>
+      </section>
+      <!-- 5. Lời kêu gọi hành động và chân trang. -->
+      <section id="end" class="end">
+        <div class="cta glass reveal">
+          <h2>Start Curating<br /><em>Supply-Side</em> Now!</h2>
+          <p class="lede">
+            Free to start. Your first curated deal can be live before your
+            coffee goes cold.
+          </p>
+          <div class="buttons">
+            <a class="btn fill" href="./login.html?mode=register"
+              >Get Started — it's Free</a
+            ><a class="btn ghost" href="#end">Book a Call</a>
+          </div>
+          <p class="note">
+            No card needed &nbsp;·&nbsp; Live in minutes &nbsp;·&nbsp; Cancel
+            anytime
+          </p>
+        </div>
+        <footer id="footer">
+          <div class="footer-grid">
+            <div class="footer-brand">
+              <a class="logo" href="#top"
+                ><img
+                  class="brand-mark"
+                  src="./assets/logo.svg"
+                  width="90"
+                  height="100"
+                  alt=""
+                  aria-hidden="true"
+                />Pipeverse</a
+              >
+              <p>
+                The independent studio for curating programmatic supply, from
+                first brief to live deal.
+              </p>
+            </div>
+            <div class="footer-col">
+              <h3>PRODUCT</h3>
+              <a href="#studio">Curation</a><a href="#studio">Monetization</a
+              ><a href="#studio">Forecasts</a>
+            </div>
+            <div class="footer-col">
+              <h3>USE CASES</h3>
+              <a href="#uses">Media Agency</a
+              ><a href="#uses">Direct Advertiser</a><a href="#uses">Publisher</a
+              ><a href="#uses">Ad Tech</a>
+            </div>
+            <div class="footer-col">
+              <h3>CHANNELS</h3>
+              <a href="#packs">CTV</a><a href="#packs">Display / Native</a
+              ><a href="#packs">DOOH</a><a href="#packs">Video / Audio</a>
+            </div>
+            <div class="footer-col">
+              <h3>RESOURCES</h3>
+              <a href="#end">Partner Directory</a
+              ><a href="#end">Documentation</a><a href="#end">System Status</a
+              ><a href="#end">Contact Us</a>
+            </div>
+          </div>
+          <div class="legal">
+            <span>©2026 Pipeverse: Supply Side Studio®</span>
+            <div>
+              <a href="#footer">Privacy</a><a href="#footer">Terms</a
+              ><a href="#footer">Opt Out</a>
+            </div>
+          </div>
+          <div class="wordmark" aria-hidden="true">Pipeverse</div>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="./js/home/main.js"></script>
+  </body>
+</html>
