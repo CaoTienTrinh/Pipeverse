@@ -3,6 +3,11 @@ node_modules/
 dist/
 .DS_Store
 *.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.db
 
 # Local secrets
 .env
