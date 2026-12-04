@@ -48,6 +48,7 @@ import { BusinessAnalystPanel } from "@/features/business/BusinessAnalystPanel";
 import { VisualBoard } from "@/features/charts/VisualBoard";
 import { Sparkline } from "@/features/charts/charts/Sparkline";
 import { QualityCleaningPanel } from "@/features/cleaning/QualityCleaningPanel";
+import { StatisticalLabPanel } from "@/features/statistics/StatisticalLabPanel";
 import {
   api,
   type DatasetColumnItem,
@@ -297,6 +298,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
               )}
             </TabsTrigger>
             <TabsTrigger value="visualize">Trực quan D3.js</TabsTrigger>
+            <TabsTrigger value="statistics">Kiểm định & Bất thường</TabsTrigger>
             <TabsTrigger value="business">Phân tích Kinh doanh</TabsTrigger>
           </TabsList>
 
@@ -631,7 +633,16 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
             />
           </TabsContent>
 
-          {/* TAB 5: BUSINESS ANALYST (UC5 / UC7) */}
+          {/* TAB 5: STATISTICAL TESTING & ANOMALY LAB (UNIFIED TOOLS) */}
+          <TabsContent value="statistics" className="space-y-6">
+            <StatisticalLabPanel
+              datasetId={datasetId}
+              versionId={data.version?.id}
+              columns={data.columns}
+            />
+          </TabsContent>
+
+          {/* TAB 6: BUSINESS ANALYST (UC5 / UC7) */}
           <TabsContent value="business">
             <BusinessAnalystPanel
               datasetId={datasetId}

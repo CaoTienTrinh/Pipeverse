@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipeverse.local/schemas/tool-envelope.schema.json",
+  "title": "PipeverseUnifiedToolEnvelope",
+  "type": "object",
+  "required": [
+    "ok",
+    "executionMode",
+    "summary",
+    "result",
+    "provenance",
+    "caveats"
+  ],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "executionMode": { "type": "string", "enum": ["sync", "async"] },
+    "jobId": { "type": ["string", "null"] },
+    "summary": { "type": "string" },
+    "result": {},
+    "chart": {
+      "oneOf": [
+        { "$ref": "./chart-spec.schema.json" },
+        { "type": "null" }
+      ]
+    },
+    "chartCompact": {
+      "type": ["object", "null"],
+      "properties": {
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": ["string", "null"] },
+        "columns": { "type": "array" },
+        "stats": { "type": "object" },
+        "meta": { "type": "object" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["tool", "params", "executedAt", "durationMs"],
+      "properties": {
+        "tool": { "type": "string" },
+        "datasetId": { "type": ["string", "null"] },
+        "datasetVersionId": { "type": ["string", "null"] },
+        "params": { "type": "object" },
+        "rowsTotal": { "type": ["integer", "null"] },
+        "rowsUsed": { "type": ["integer", "null"] },
+        "method": { "type": ["string", "null"] },
+        "executedAt": { "type": "string", "format": "date-time" },
+        "durationMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "caveats": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

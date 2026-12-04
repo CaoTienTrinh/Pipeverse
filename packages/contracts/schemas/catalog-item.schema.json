@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipeverse.local/schemas/catalog-item.schema.json",
+  "title": "PipeverseCatalogDatasetItem",
+  "type": "object",
+  "required": [
+    "slug",
+    "name",
+    "category",
+    "domain",
+    "datasetKind",
+    "summary",
+    "description",
+    "sourceName",
+    "license",
+    "updateFrequency",
+    "rows",
+    "cols",
+    "lastUpdatedAt",
+    "tags",
+    "recommendedTools",
+    "columnDictionary"
+  ],
+  "properties": {
+    "slug": { "type": "string" },
+    "name": { "type": "string" },
+    "category": {
+      "type": "string",
+      "enum": ["domain_demo", "public_benchmark", "reference"]
+    },
+    "domain": { "type": "string" },
+    "datasetKind": { "type": "string" },
+    "summary": { "type": "string" },
+    "description": { "type": "string" },
+    "sourceName": { "type": "string" },
+    "sourceUrl": { "type": ["string", "null"] },
+    "license": { "type": "string" },
+    "updateFrequency": {
+      "type": "string",
+      "enum": ["static", "daily", "monthly", "annual"]
+    },
+    "coverageTemporal": { "type": ["string", "null"] },
+    "coverageGeo": { "type": ["string", "null"] },
+    "rows": { "type": "integer", "minimum": 0 },
+    "cols": { "type": "integer", "minimum": 0 },
+    "lastUpdatedAt": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "recommendedTools": { "type": "array", "items": { "type": "string" } },
+    "columnDictionary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "semanticType", "description"],
+        "properties": {
+          "name": { "type": "string" },
+          "semanticType": { "type": "string" },
+          "subType": { "type": ["string", "null"] },
+          "unit": { "type": ["string", "null"] },
+          "description": { "type": "string" },
+          "example": {}
+        }
+      }
+    }
+  }
+}

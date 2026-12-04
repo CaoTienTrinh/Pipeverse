@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, LogOut } from "lucide-react";
+import { Code2, Database, LogOut } from "lucide-react";
 import Link from "next/link";
 import {
   createContext,
@@ -120,7 +120,14 @@ export function TopNav() {
               href="/"
               className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
-              Datasets
+              Datasets & Catalog
+            </Link>
+            <Link
+              href="/developer"
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              <Code2 className="size-3.5" />
+              API & MCP Tools
             </Link>
           </nav>
         </div>

@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/auth-context";
+import { CatalogBrowser } from "@/features/catalog/CatalogBrowser";
 import { api, type DatasetSummary } from "@/lib/api";
 
 const SAMPLE_CAFE_CSV = [
@@ -290,16 +291,29 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Nạp Dữ liệu Đa nguồn & Phân loại 3 Tầng
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Tầng 1: CSV/TSV, Excel (.xlsx), JSON, Parquet & REST API → Chuẩn hóa
-          Parquet • Tầng 2: 8 Kiểu cột + Kiểu con • Tầng 3: 6 Kiểu bộ dữ liệu +
-          Business Analyst.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Data Catalog, Nạp Đa nguồn & Unified Tool Layer
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Khám phá 5 bộ dữ liệu chuẩn có bản quyền & từ điển cột • Nạp CSV,
+            Excel, JSON, Parquet, REST API • Phân tích thống kê & B2B/MCP Tools.
+          </p>
+        </div>
+        <Link
+          href="/developer"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          API Keys & 19 Unified Tools →
+        </Link>
       </div>
+
+      {/* Data Catalog v1 */}
+      <CatalogBrowser
+        isAuthenticated={Boolean(user)}
+        onImported={() => void fetchDatasets()}
+      />
 
       {/* Multi-Source Ingest Card */}
       <Card>

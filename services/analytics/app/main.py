@@ -8,8 +8,10 @@ from arq import create_pool
 from arq.connections import RedisSettings
 from fastapi import FastAPI
 
+from app.api.analysis import router as analysis_router
 from app.api.ask import router as ask_router
 from app.api.business import router as business_router
+from app.api.catalog import router as catalog_router
 from app.api.charts import router as charts_router
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
@@ -57,6 +59,8 @@ def create_app() -> FastAPI:
     app.include_router(query_router)
     app.include_router(charts_router)
     app.include_router(business_router)
+    app.include_router(analysis_router)
+    app.include_router(catalog_router)
     app.include_router(ask_router)
     return app
 

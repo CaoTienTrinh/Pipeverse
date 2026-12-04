@@ -333,3 +333,60 @@ class DomainPackDescriptor(BaseModel):
     name: str
     description: str
     analyzers: list[AnalyzerDescriptor] = Field(default_factory=list)
+
+
+class InternalDescribeStatsRequest(BaseModel):
+    workspace_id: str
+    parquet_path: str
+    columns: list[str] | None = None
+    column_types: dict[str, ColumnSemanticType] = Field(default_factory=dict)
+    column_sub_types: dict[str, ColumnSubType] = Field(default_factory=dict)
+
+
+class InternalCompareGroupsRequest(BaseModel):
+    workspace_id: str
+    parquet_path: str
+    value_column: str
+    group_column: str
+    test: Literal["auto", "ttest", "anova", "mannwhitney", "kruskal"] = "auto"
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    column_types: dict[str, ColumnSemanticType] = Field(default_factory=dict)
+    column_sub_types: dict[str, ColumnSubType] = Field(default_factory=dict)
+
+
+class InternalCorrelateRequest(BaseModel):
+    workspace_id: str
+    parquet_path: str
+    x_column: str | None = None
+    y_column: str | None = None
+    columns: list[str] | None = None
+    method: Literal["auto", "pearson", "spearman"] = "auto"
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    column_types: dict[str, ColumnSemanticType] = Field(default_factory=dict)
+    column_sub_types: dict[str, ColumnSubType] = Field(default_factory=dict)
+
+
+class InternalAnomalyRequest(BaseModel):
+    workspace_id: str
+    parquet_path: str
+    value_column: str
+    time_column: str | None = None
+    label_columns: list[str] | None = None
+    method: Literal["auto", "mad_zscore", "iqr", "rolling_zscore"] = "auto"
+    sensitivity: float | None = Field(default=None, gt=0.1, le=20.0)
+    max_anomalies: int = Field(default=25, ge=1, le=100)
+    column_types: dict[str, ColumnSemanticType] = Field(default_factory=dict)
+    column_sub_types: dict[str, ColumnSubType] = Field(default_factory=dict)
+
+
+class InternalSuggestCleaningRequest(BaseModel):
+    workspace_id: str
+    parquet_path: str
+    profile: dict[str, Any] | None = None
+
+
+class InternalMaterializeCatalogRequest(BaseModel):
+    workspace_id: str
+    slug: str
+    parquet_path: str
+    profile_path: str

@@ -1,14 +1,11 @@
 import { Module } from '@nestjs/common';
 
-// Phase 3+ feature module scaffolds (DatasetsModule moved to src/datasets/)
+// Phase 3+ feature module scaffolds (DatasetsModule & CatalogModule promoted)
 @Module({})
 export class AnalysesModule {}
 
 @Module({})
 export class DashboardsModule {}
-
-@Module({})
-export class CatalogModule {}
 
 @Module({})
 export class PacksModule {}

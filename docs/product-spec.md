@@ -97,9 +97,19 @@ Hỏi bằng ngôn ngữ tự nhiên ("doanh thu tháng nào giảm và vì sao?
 
 ---
 
-## 5. Phạm vi MVP
+## 5. Phạm vi MVP & Trạng thái triển khai hiện tại
 
-1. **UC1 + UC2 + UC3** (nhập, phân loại kiểu, tổng quan, trực quan hóa đặc tính): phần lõi, làm tốt là đã có sản phẩm dùng được.
-2. **UC4 cơ bản + UC5 cơ bản**: làm sạch có hướng dẫn và phân tích cơ bản.
-3. **Một domain pack + một nguồn dữ liệu sẵn** để chứng minh kiến trúc.
-4. **UC8 (hỏi AI)** làm sau cùng vì phụ thuộc vào các tầng bên dưới.
+1. **UC1 + UC2 + UC3** (nhập đa định dạng + REST API, phân loại 3 tầng, tổng quan, Bảng Toàn cảnh D3.js 11 loại biểu đồ không filter): **Đã hoàn thành**.
+2. **UC4** (làm sạch có hướng dẫn 5 nhóm thao tác + Version Parquet bất biến + Hoàn tác 1-click + `MissingMatrix`): **Đã hoàn thành**.
+3. **UC5 / UC7 — Business Analyst (Domain Pack Bán lẻ/F&B):** **Đã hoàn thành phần lõi doanh nghiệp** (tự ánh xạ cột, KPIs + tăng trưởng kỳ, Pareto 80/20 Treemap/Bar, nhịp bán theo thứ/giờ, phân khúc RFM Donut + khách hàng có nguy cơ rời bỏ, nhận định tiếng Việt). *Kế tiếp:* kiểm định giả thuyết (`t-test`, `ANOVA`, `chi-square`), Survey/Timeseries Packs và Bản đồ `d3-geo`.
+4. **UC6 (Catalog + Collector & ghép dữ liệu)** và **UC8 (AI hỏi đáp DuckDB read-only & xuất báo cáo/chia sẻ):** *Đang nằm trong lộ trình giai đoạn tiếp theo.*
+
+| Use Case | Trạng thái | Thành phần chính trong repo |
+|---|---|---|
+| **UC1 — Nạp đa nguồn & Phân loại 3 tầng** | Hoàn thành | `multi_reader.py`, `api_connector.py` (chống SSRF), `detector.py` (8 kiểu + 16 kiểu con + 6 kiểu bộ dữ liệu) |
+| **UC2 — Trang Tổng quan & DuckDB Preview** | Hoàn thành | `profiler.py` (cảnh báo chất lượng + `Sparkline`), `api/query.py`, Tab *Tổng quan* & *Cột & Kiểu dữ liệu* |
+| **UC3 — Trực quan D3.js toàn cảnh (không filter)** | Hoàn thành | `charts/builder.py` (11 loại + `build_visual_board`), `VisualBoard.tsx`, `ChartFrame.tsx` (PNG/SVG/CSV) |
+| **UC4 — Làm sạch có hướng dẫn & Version Rollback** | Hoàn thành | `cleaning/operations.py`, `clean_job`, `QualityCleaningPanel.tsx` (`MissingMatrix` + lịch sử version) |
+| **UC5 / UC7 — Business Analyst (Retail Pack)** | Đạt lõi Retail | `packs/retail/business_analyst.py`, `BusinessAnalystPanel.tsx` *(kiểm định thống kê UC5 sẽ làm tiếp)* |
+| **UC6 — Catalog & Ghép dữ liệu** | Chưa triển khai | Khung `collectors/`, bảng `catalog_sources` trong Prisma |
+| **UC8 — Hỏi AI & Chia sẻ Dashboard** | Chưa triển khai | Khung `api/ask.py`, bảng `dashboards`, `chat_threads`, `chat_messages` trong Prisma |

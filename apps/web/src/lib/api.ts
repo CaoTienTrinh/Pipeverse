@@ -1,15 +1,25 @@
 import type {
+  ApiKeyItem,
+  ApiKeyScope,
   BusinessAnalysisReport,
   BusinessColumnMapping,
+  CatalogDatasetItem,
   ChartPayload,
   ChartRequest,
   CleanDatasetRequest,
   ColumnProfile,
   ColumnSemanticType,
   ColumnSubType,
+  CreateApiKeyResponse,
   DatasetProfile,
   DatasetVersionItem,
   HealthCheckResponse,
+  ImportCatalogDatasetResponse,
+  ToolAuditLogItem,
+  ToolDescriptor,
+  ToolExportFormat,
+  ToolInvokeResponse,
+  ToolResponseMode,
   VisualBoardResponse,
 } from "@pipeverse/contracts";
 
@@ -297,5 +307,81 @@ export const api = {
       cols: number | null;
     }>(`/datasets/${datasetId}/versions/${versionId}/activate`, {
       method: "POST",
+    }),
+
+  // Data Catalog v1
+  listCatalog: (params?: { q?: string; category?: string; domain?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.category) qs.set("category", params.category);
+    if (params?.domain) qs.set("domain", params.domain);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return apiFetch<{ total: number; items: CatalogDatasetItem[] }>(
+      `/catalog${suffix}`,
+    );
+  },
+
+  importCatalogDataset: (slug: string, name?: string) =>
+    apiFetch<ImportCatalogDatasetResponse>(
+      `/catalog/${encodeURIComponent(slug)}/import`,
+      {
+        method: "POST",
+        body: JSON.stringify(name ? { name } : {}),
+      },
+    ),
+
+  // Unified Tool Layer (/v1/tools)
+  listTools: (format: ToolExportFormat = "raw") =>
+    apiFetch<{
+      version?: string;
+      format: ToolExportFormat;
+      count: number;
+      tools: ToolDescriptor[];
+    }>(`/v1/tools?format=${format}`),
+
+  exportToolDefinitions: (format: ToolExportFormat) =>
+    apiFetch<Record<string, unknown>>(`/v1/tools?format=${format}`),
+
+  invokeTool: <TResult = unknown>(
+    toolName: string,
+    input: Record<string, unknown>,
+    mode: ToolResponseMode = "full",
+  ) =>
+    apiFetch<ToolInvokeResponse<TResult>>(
+      `/v1/tools/${encodeURIComponent(toolName)}/invoke?mode=${mode}`,
+      {
+        method: "POST",
+        body: JSON.stringify(input),
+      },
+    ),
+
+  listToolAuditLogs: (limit = 30) =>
+    apiFetch<{ workspaceId: string; logs: ToolAuditLogItem[] }>(
+      `/v1/tools/audit-logs?limit=${limit}`,
+    ),
+
+  // Workspace B2B API Keys
+  listApiKeys: (workspaceId?: string) =>
+    apiFetch<{ workspaceId: string; apiKeys: ApiKeyItem[] }>(
+      workspaceId
+        ? `/api-keys?workspaceId=${encodeURIComponent(workspaceId)}`
+        : "/api-keys",
+    ),
+
+  createApiKey: (payload: {
+    name: string;
+    scopes?: ApiKeyScope[];
+    rateLimitPerMin?: number;
+    expiresInDays?: number;
+    workspaceId?: string;
+  }) =>
+    apiFetch<CreateApiKeyResponse>("/api-keys", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  revokeApiKey: (keyId: string) =>
+    apiFetch<ApiKeyItem>(`/api-keys/${encodeURIComponent(keyId)}`, {
+      method: "DELETE",
     }),
 };

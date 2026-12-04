@@ -3,16 +3,23 @@ import { ConfigService } from '@nestjs/config';
 import {
   BusinessAnalysisReport,
   BusinessColumnMapping,
+  CatalogDatasetItem,
   ChartKindRequest,
   ChartOptions,
   ChartPayload,
   ColumnSemanticType,
   ColumnSubType,
+  CompareGroupsResult,
+  CorrelateResult,
   CreateInternalJobRequest,
+  DatasetProfile,
+  DescribeStatsResult,
+  DetectAnomalyResult,
   DomainPackDescriptor,
   HealthCheckResponse,
   INTERNAL_AUTH_HEADERS,
   JobAcceptedResponse,
+  SuggestCleaningResult,
   VisualBoardResponse,
 } from '@pipeverse/contracts';
 import { signInternalRequest } from '../common/security/internal-signature';
@@ -190,6 +197,183 @@ export class PythonClientService {
       body: payload,
       workspaceId: payload.workspace_id,
       timeoutMs: 15_000,
+      retries: 1,
+    });
+  }
+
+  async listCatalogItems(): Promise<{ items: CatalogDatasetItem[] }> {
+    return this.request<{ items: CatalogDatasetItem[] }>({
+      method: 'GET',
+      path: '/internal/catalog',
+      timeoutMs: 8_000,
+      retries: 1,
+    });
+  }
+
+  async getCatalogItemDetail(slug: string): Promise<{
+    item: CatalogDatasetItem;
+    sampleRows: Array<Record<string, unknown>>;
+  }> {
+    return this.request({
+      method: 'GET',
+      path: `/internal/catalog/${encodeURIComponent(slug)}`,
+      timeoutMs: 8_000,
+      retries: 1,
+    });
+  }
+
+  async materializeCatalogDataset(payload: {
+    workspace_id: string;
+    slug: string;
+    parquet_path: string;
+    profile_path: string;
+  }): Promise<{
+    slug: string;
+    rows: number;
+    cols: number;
+    size_bytes: number;
+    profile: DatasetProfile;
+  }> {
+    return this.request({
+      method: 'POST',
+      path: '/internal/catalog/materialize',
+      body: payload,
+      workspaceId: payload.workspace_id,
+      timeoutMs: 15_000,
+      retries: 0,
+    });
+  }
+
+  async runDescribeStats(payload: {
+    workspace_id: string;
+    parquet_path: string;
+    columns?: string[];
+    column_types: Record<string, ColumnSemanticType>;
+    column_sub_types: Record<string, ColumnSubType>;
+  }): Promise<{
+    summary: string;
+    result: DescribeStatsResult;
+    chart: null;
+    rowsTotal: number;
+    rowsUsed: number;
+    method: string;
+    caveats: string[];
+  }> {
+    return this.request({
+      method: 'POST',
+      path: '/internal/analysis/describe-stats',
+      body: payload,
+      workspaceId: payload.workspace_id,
+      timeoutMs: 12_000,
+      retries: 1,
+    });
+  }
+
+  async runCompareGroups(payload: {
+    workspace_id: string;
+    parquet_path: string;
+    value_column: string;
+    group_column: string;
+    test?: 'auto' | 'ttest' | 'anova' | 'mannwhitney' | 'kruskal';
+    alpha?: number;
+    column_types: Record<string, ColumnSemanticType>;
+    column_sub_types: Record<string, ColumnSubType>;
+  }): Promise<{
+    summary: string;
+    result: CompareGroupsResult;
+    chart: ChartPayload;
+    rowsTotal: number;
+    rowsUsed: number;
+    method: string;
+    caveats: string[];
+  }> {
+    return this.request({
+      method: 'POST',
+      path: '/internal/analysis/compare-groups',
+      body: payload,
+      workspaceId: payload.workspace_id,
+      timeoutMs: 15_000,
+      retries: 1,
+    });
+  }
+
+  async runCorrelate(payload: {
+    workspace_id: string;
+    parquet_path: string;
+    x_column?: string;
+    y_column?: string;
+    columns?: string[];
+    method?: 'auto' | 'pearson' | 'spearman';
+    alpha?: number;
+    column_types: Record<string, ColumnSemanticType>;
+    column_sub_types: Record<string, ColumnSubType>;
+  }): Promise<{
+    summary: string;
+    result: CorrelateResult;
+    chart: ChartPayload;
+    rowsTotal: number;
+    rowsUsed: number;
+    method: string;
+    caveats: string[];
+  }> {
+    return this.request({
+      method: 'POST',
+      path: '/internal/analysis/correlate',
+      body: payload,
+      workspaceId: payload.workspace_id,
+      timeoutMs: 15_000,
+      retries: 1,
+    });
+  }
+
+  async runDetectAnomaly(payload: {
+    workspace_id: string;
+    parquet_path: string;
+    value_column: string;
+    time_column?: string | null;
+    label_columns?: string[];
+    method?: 'auto' | 'mad_zscore' | 'iqr' | 'rolling_zscore';
+    sensitivity?: number;
+    max_anomalies?: number;
+    column_types: Record<string, ColumnSemanticType>;
+    column_sub_types: Record<string, ColumnSubType>;
+  }): Promise<{
+    summary: string;
+    result: DetectAnomalyResult;
+    chart: ChartPayload;
+    rowsTotal: number;
+    rowsUsed: number;
+    method: string;
+    caveats: string[];
+  }> {
+    return this.request({
+      method: 'POST',
+      path: '/internal/analysis/detect-anomaly',
+      body: payload,
+      workspaceId: payload.workspace_id,
+      timeoutMs: 15_000,
+      retries: 1,
+    });
+  }
+
+  async suggestCleaning(payload: {
+    workspace_id: string;
+    parquet_path: string;
+    profile?: DatasetProfile | null;
+  }): Promise<{
+    summary: string;
+    result: SuggestCleaningResult;
+    rowsTotal: number;
+    rowsUsed: number;
+    method: string;
+    caveats: string[];
+  }> {
+    return this.request({
+      method: 'POST',
+      path: '/internal/cleaning/suggest',
+      body: payload,
+      workspaceId: payload.workspace_id,
+      timeoutMs: 10_000,
       retries: 1,
     });
   }
