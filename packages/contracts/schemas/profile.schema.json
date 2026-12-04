@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipeverse.local/schemas/profile.schema.json",
+  "title": "DatasetProfile",
+  "type": "object",
+  "required": ["dataset_kind", "rows", "cols", "columns", "warnings", "suggested_packs"],
+  "properties": {
+    "dataset_kind": {
+      "type": "string",
+      "enum": [
+        "tabular",
+        "timeseries",
+        "tabular_timeseries",
+        "survey",
+        "event_log",
+        "text",
+        "geo"
+      ]
+    },
+    "rows": { "type": "integer", "minimum": 0 },
+    "cols": { "type": "integer", "minimum": 0 },
+    "size_bytes": { "type": "integer", "minimum": 0 },
+    "time_range": {
+      "type": ["object", "null"],
+      "properties": {
+        "column": { "type": "string" },
+        "min": { "type": "string" },
+        "max": { "type": "string" }
+      },
+      "required": ["column", "min", "max"]
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "missing"],
+        "properties": {
+          "name": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "numeric",
+              "categorical",
+              "ordinal",
+              "datetime",
+              "text",
+              "geo",
+              "id",
+              "boolean"
+            ]
+          },
+          "missing": { "type": "number", "minimum": 0, "maximum": 1 },
+          "unique": { "type": "integer", "minimum": 0 },
+          "unique_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+          "min": { "type": ["string", "number", "null"] },
+          "max": { "type": ["string", "number", "null"] },
+          "stats": {
+            "type": "object",
+            "additionalProperties": { "type": ["number", "string", "null"] }
+          },
+          "outliers": { "type": "integer", "minimum": 0 },
+          "top": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [{ "type": "string" }, { "type": "integer" }],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "high_missing",
+              "duplicate_rows",
+              "constant_column",
+              "outliers_detected",
+              "suspected_id"
+            ]
+          },
+          "column": { "type": ["string", "null"] },
+          "ratio": { "type": ["number", "null"] },
+          "count": { "type": ["integer", "null"] },
+          "message": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "suggested_packs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pack", "score"],
+        "properties": {
+          "pack": { "type": "string" },
+          "score": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

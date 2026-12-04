@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum DatasetSource {
+  UPLOAD
+  CATALOG
+  API
+}
+
+enum DatasetStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum JobType {
+  INGEST
+  CLEAN
+  ANALYSIS
+  COLLECT
+  PING
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  name         String?
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  memberships Membership[]
+
+  @@map("users")
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      String   @default("free")
+  enabledPacks String[] @default([]) @map("enabled_packs")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  memberships Membership[]
+  datasets    Dataset[]
+  jobs        Job[]
+  dashboards  Dashboard[]
+  chatThreads ChatThread[]
+
+  @@map("workspaces")
+}
+
+model Membership {
+  id          String         @id @default(cuid())
+  userId      String         @map("user_id")
+  workspaceId String         @map("workspace_id")
+  role        MembershipRole @default(OWNER)
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
+  @@map("memberships")
+}
+
+model Dataset {
+  id               String        @id @default(cuid())
+  workspaceId      String        @map("workspace_id")
+  name             String
+  description      String?
+  source           DatasetSource @default(UPLOAD)
+  domainPack       String?       @map("domain_pack")
+  status           DatasetStatus @default(UPLOADING)
+  currentVersionId String?       @unique @map("current_version_id")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  workspace      Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  versions       DatasetVersion[] @relation("DatasetVersions")
+  currentVersion DatasetVersion?  @relation("CurrentDatasetVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  chatThreads    ChatThread[]
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@map("datasets")
+}
+
+model DatasetVersion {
+  id              String   @id @default(cuid())
+  datasetId       String   @map("dataset_id")
+  rawPath         String?  @map("raw_path")
+  parquetPath     String?  @map("parquet_path")
+  rows            Int?
+  cols            Int?
+  sizeBytes       BigInt?  @map("size_bytes")
+  profilePath     String?  @map("profile_path")
+  parentVersionId String?  @map("parent_version_id")
+  createdByStep   Json?    @map("created_by_step")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  dataset          Dataset          @relation("DatasetVersions", fields: [datasetId], references: [id], onDelete: Cascade)
+  currentOfDataset Dataset?         @relation("CurrentDatasetVersion")
+  parentVersion    DatasetVersion?  @relation("VersionLineage", fields: [parentVersionId], references: [id], onDelete: SetNull)
+  childVersions    DatasetVersion[] @relation("VersionLineage")
+  columns          Column[]
+  analyses         Analysis[]
+  jobs             Job[]
+
+  @@index([datasetId, createdAt(sort: Desc)])
+  @@map("dataset_versions")
+}
+
+model Column {
+  id           String   @id @default(cuid())
+  versionId    String   @map("version_id")
+  name         String
+  position     Int      @default(0)
+  inferredType    String   @map("inferred_type")
+  userType        String?  @map("user_type")
+  inferredSubType String?  @map("inferred_sub_type")
+  userSubType     String?  @map("user_sub_type")
+  statsJson       Json?    @map("stats_json")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  version DatasetVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, name])
+  @@index([versionId])
+  @@map("columns")
+}
+
+model Job {
+  id               String    @id @default(cuid())
+  workspaceId      String    @map("workspace_id")
+  datasetVersionId String?   @map("dataset_version_id")
+  type             JobType
+  status           JobStatus @default(QUEUED)
+  inputJson        Json?     @map("input_json")
+  resultPath       String?   @map("result_path")
+  error            String?
+  startedAt        DateTime? @map("started_at")
+  finishedAt       DateTime? @map("finished_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  datasetVersion DatasetVersion? @relation(fields: [datasetVersionId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status])
+  @@index([createdAt(sort: Desc)])
+  @@map("jobs")
+}
+
+model Analysis {
+  id               String   @id @default(cuid())
+  datasetVersionId String   @map("dataset_version_id")
+  kind             String
+  paramsJson       Json?    @map("params_json")
+  resultPath       String?  @map("result_path")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  datasetVersion DatasetVersion @relation(fields: [datasetVersionId], references: [id], onDelete: Cascade)
+
+  @@index([datasetVersionId, createdAt(sort: Desc)])
+  @@map("analyses")
+}
+
+model Dashboard {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  name        String
+  description String?
+  shareToken  String?  @unique @map("share_token")
+  isPublic    Boolean  @default(false) @map("is_public")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items     DashboardItem[]
+
+  @@index([workspaceId])
+  @@map("dashboards")
+}
+
+model DashboardItem {
+  id            String   @id @default(cuid())
+  dashboardId   String   @map("dashboard_id")
+  title         String
+  layoutJson    Json     @map("layout_json")
+  chartSpecPath String?  @map("chart_spec_path")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  dashboard Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  @@index([dashboardId])
+  @@map("dashboard_items")
+}
+
+model CatalogSource {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  name       String
+  domain     String
+  schedule   String?
+  lastRun    DateTime? @map("last_run")
+  schemaJson Json?     @map("schema_json")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([domain])
+  @@map("catalog_sources")
+}
+
+model ChatThread {
+  id          String   @id @default(cuid())
+  workspaceId String   @map("workspace_id")
+  datasetId   String?  @map("dataset_id")
+  title       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  dataset   Dataset?      @relation(fields: [datasetId], references: [id], onDelete: SetNull)
+  messages  ChatMessage[]
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@map("chat_threads")
+}
+
+model ChatMessage {
+  id         String   @id @default(cuid())
+  threadId   String   @map("thread_id")
+  role       ChatRole
+  content    String
+  sqlQuery   String?  @map("sql_query")
+  chartSpec  Json?    @map("chart_spec")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt(sort: Asc)])
+  @@map("chat_messages")
+}

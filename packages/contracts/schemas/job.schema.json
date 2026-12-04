@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipeverse.local/schemas/job.schema.json",
+  "title": "InternalJobContract",
+  "type": "object",
+  "$defs": {
+    "JobType": {
+      "type": "string",
+      "enum": ["ingest", "clean", "analysis", "collect", "ping"]
+    },
+    "JobStatus": {
+      "type": "string",
+      "enum": ["queued", "running", "completed", "failed"]
+    },
+    "CreateInternalJobRequest": {
+      "type": "object",
+      "required": ["job_id", "workspace_id", "type", "params"],
+      "properties": {
+        "job_id": { "type": "string" },
+        "workspace_id": { "type": "string" },
+        "type": { "$ref": "#/$defs/JobType" },
+        "dataset_version_id": { "type": ["string", "null"] },
+        "params": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "JobAcceptedResponse": {
+      "type": "object",
+      "required": ["job_id", "status"],
+      "properties": {
+        "job_id": { "type": "string" },
+        "arq_job_id": { "type": ["string", "null"] },
+        "status": { "$ref": "#/$defs/JobStatus" }
+      }
+    },
+    "JobCallbackPayload": {
+      "type": "object",
+      "required": ["job_id", "workspace_id", "status"],
+      "properties": {
+        "job_id": { "type": "string" },
+        "workspace_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["completed", "failed"] },
+        "result_path": { "type": ["string", "null"] },
+        "metadata": { "type": ["object", "null"], "additionalProperties": true },
+        "error": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

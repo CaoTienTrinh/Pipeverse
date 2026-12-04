@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipeverse.local/schemas/chart-spec.schema.json",
+  "title": "ChartPayload",
+  "type": "object",
+  "required": ["type", "version", "title", "columns", "data", "stats", "meta"],
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": ["histogram", "boxplot", "bar", "timeseries"]
+    },
+    "version": { "type": "integer", "const": 1 },
+    "title": { "type": "string" },
+    "subtitle": { "type": ["string", "null"] },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind"],
+        "properties": {
+          "name": { "type": "string" },
+          "kind": { "type": "string" },
+          "unit": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "data": { "type": "object", "additionalProperties": true },
+    "stats": { "type": "object", "additionalProperties": true },
+    "meta": {
+      "type": "object",
+      "required": ["rowsUsed", "sampled"],
+      "properties": {
+        "rowsUsed": { "type": "integer", "minimum": 0 },
+        "sampled": { "type": "boolean" }
+      }
+    },
+    "hints": {
+      "type": "object",
+      "properties": {
+        "scale": { "type": ["string", "null"], "enum": ["linear", "log", null] },
+        "reason": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

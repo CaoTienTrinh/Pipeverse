@@ -1,55 +1,53 @@
-# ==============================================================================
-# PIPEVERSE — Developer Automation Makefile
-# ==============================================================================
-.PHONY: help env infra-up infra-down infra-ps infra-logs infra-reset db-upgrade poc generate-dags demo-seed benchmark test
+.PHONY: env infra-up infra-down infra-ps infra-logs setup-js setup-py setup db-migrate dev-api dev-web dev-py dev-worker test build
 
-help:
-	@echo "Pipeverse Developer Commands:"
-	@echo "  make env           - Tạo file .env từ .env.example nếu chưa tồn tại"
-	@echo "  make infra-up      - Khởi động Airflow 3.x + Platform PostgreSQL (Docker Compose)"
-	@echo "  make infra-down    - Dừng các container hạ tầng"
-	@echo "  make infra-ps      - Kiểm tra trạng thái các container"
-	@echo "  make infra-logs    - Xem log realtime của Airflow API Server & Scheduler"
-	@echo "  make infra-reset   - Xóa toàn bộ container và volumes để khởi tạo lại sạch"
-	@echo "  make db-upgrade    - Chạy Alembic migration lên Platform PostgreSQL"
-	@echo "  make poc           - Chạy kiểm chứng Airflow 3 REST API v2 PoC"
-	@echo "  make generate-dags - Sinh manifest 32 DAG doanh nghiệp thuộc 4 nhóm nghiệp vụ"
-	@echo "  make demo-seed     - Khởi tạo & nạp dữ liệu mẫu 35 DAGs + lỗi E-01 vào DB"
-	@echo "  make benchmark     - Chạy benchmark hiệu năng đồng bộ 50 DAGs (p95 <= 5s) & Chaos test"
-	@echo "  make test          - Chạy toàn bộ Unit Test & Integration Test bằng pytest"
+PYTHON ?= /opt/homebrew/opt/python@3.12/bin/python3.12
+COMPOSE := docker compose --env-file .env -f infra/docker-compose.yml
 
 env:
-	@python -c "import os, shutil; shutil.copyfile('.env.example', '.env') if not os.path.exists('.env') else print('.env already exists')"
+	@test -f .env || cp .env.example .env
+	@echo ".env ready"
 
 infra-up: env
-	docker compose up -d --build
+	$(COMPOSE) up -d
 
 infra-down:
-	docker compose down
+	$(COMPOSE) down
 
 infra-ps:
-	docker compose ps
+	$(COMPOSE) ps
 
 infra-logs:
-	docker compose logs -f airflow-apiserver airflow-scheduler airflow-dag-processor
+	$(COMPOSE) logs -f --tail=100
 
-infra-reset:
-	docker compose down -v --remove-orphans
+setup-js:
+	yarn install
+	yarn contracts:build
+	yarn db:generate
 
-db-upgrade:
-	cd backend && python -m alembic upgrade head
+setup-py:
+	cd services/analytics && $(PYTHON) -m venv .venv && .venv/bin/pip install --upgrade pip && .venv/bin/pip install -e ".[dev]"
 
-poc:
-	python scripts/poc_airflow_api.py --mode mock
+setup: env setup-js setup-py
 
-generate-dags:
-	python airflow/generator/dag_factory.py
+db-migrate:
+	yarn db:migrate
 
-demo-seed:
-	python scripts/prepare_demo_env.py --mode offline-seed
+dev-api:
+	yarn dev:api
 
-benchmark:
-	python evaluation/benchmarks/sync_reliability_benchmark.py
+dev-web:
+	yarn dev:web
+
+dev-py:
+	cd services/analytics && .venv/bin/uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+dev-worker:
+	cd services/analytics && .venv/bin/arq --watch app app.workers.worker.WorkerSettings
 
 test:
-	cd backend && python -m pytest -v
+	yarn contracts:typecheck
+	yarn test:api
+	cd services/analytics && .venv/bin/pytest -v
+
+build:
+	yarn build

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pipeverse.local/schemas/health.schema.json",
+  "title": "HealthCheckResponse",
+  "type": "object",
+  "required": ["status", "service", "timestamp", "checks"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["ok", "degraded", "error"]
+    },
+    "service": { "type": "string" },
+    "version": { "type": "string" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "checks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "enum": ["ok", "degraded", "error"] },
+          "latency_ms": { "type": ["number", "null"] },
+          "detail": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

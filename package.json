@@ -1,0 +1,24 @@
+{
+  "name": "pipeverse-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "yarn@1.22.22",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "contracts:build": "yarn workspace @pipeverse/contracts build",
+    "contracts:typecheck": "yarn workspace @pipeverse/contracts typecheck",
+    "dev:api": "yarn workspace @pipeverse/api start:dev",
+    "dev:web": "yarn workspace @pipeverse/web dev",
+    "build:api": "yarn workspace @pipeverse/api build",
+    "build:web": "yarn workspace @pipeverse/web build",
+    "build": "yarn contracts:build && yarn build:api && yarn build:web",
+    "typecheck": "yarn contracts:typecheck && yarn workspace @pipeverse/api typecheck && yarn workspace @pipeverse/web typecheck",
+    "test:api": "yarn workspace @pipeverse/api test",
+    "db:generate": "yarn workspace @pipeverse/api prisma:generate",
+    "db:migrate": "yarn workspace @pipeverse/api prisma:migrate",
+    "db:validate": "yarn workspace @pipeverse/api prisma:validate"
+  }
+}
