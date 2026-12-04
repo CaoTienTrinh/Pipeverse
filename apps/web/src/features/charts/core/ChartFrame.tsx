@@ -41,9 +41,15 @@ export function ChartFrame({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [showTable, setShowTable] = useState(false);
-  const [useLogScale, setUseLogScale] = useState(
-    payload.hints?.scale === "log",
-  );
+  const payloadKey = `${payload.type}:${payload.title}:${payload.columns.map((c) => c.name).join(",")}`;
+  const [logOverride, setLogOverride] = useState<{
+    key: string;
+    value: boolean;
+  } | null>(null);
+  const useLogScale =
+    logOverride?.key === payloadKey
+      ? logOverride.value
+      : payload.hints?.scale === "log";
 
   const safeSlug = payload.title
     .toLowerCase()
@@ -84,7 +90,9 @@ export function ChartFrame({
             <Button
               variant={useLogScale ? "default" : "outline"}
               size="xs"
-              onClick={() => setUseLogScale((v) => !v)}
+              onClick={() =>
+                setLogOverride({ key: payloadKey, value: !useLogScale })
+              }
             >
               Thang Log
             </Button>

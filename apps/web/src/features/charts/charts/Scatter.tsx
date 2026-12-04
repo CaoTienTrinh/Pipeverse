@@ -4,7 +4,7 @@ import { extent, max } from "d3-array";
 import { Delaunay } from "d3-delaunay";
 import { scaleLinear, scaleOrdinal, scaleSequential } from "d3-scale";
 import { interpolateYlGnBu } from "d3-scale-chromatic";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AxisBottom, AxisLeft } from "../core/Axis";
 import { formatFullNumber } from "../core/format";
@@ -21,6 +21,7 @@ const H = 310;
 const M = { top: 16, right: 20, bottom: 36, left: 54 };
 
 export default function Scatter({ payload }: { payload: ScatterPayload }) {
+  const clipId = useId().replace(/:/g, "");
   const { ref, width } = useChartSize<HTMLDivElement>();
   const { points, densityBins = [], regression } = payload.data;
 
@@ -174,68 +175,75 @@ export default function Scatter({ payload }: { payload: ScatterPayload }) {
             }}
           >
             <g transform={`translate(${M.left},${M.top})`}>
+              <defs>
+                <clipPath id={clipId}>
+                  <rect x={0} y={0} width={iw} height={ih} />
+                </clipPath>
+              </defs>
               <AxisLeft scale={y} innerWidth={iw} />
               <g transform={`translate(0,${ih})`}>
                 <AxisBottom scale={x} />
               </g>
 
-              {densityMode
-                ? densityBins.map((b, i) => {
-                    const rx = x(b.x0);
-                    const ry = y(b.y1);
-                    const rw = Math.max(2, x(b.x1) - x(b.x0) - 1);
-                    const rh = Math.max(2, y(b.y0) - y(b.y1) - 1);
-                    return (
-                      <rect
-                        key={i}
-                        x={rx}
-                        y={ry}
-                        width={rw}
-                        height={rh}
-                        rx={2}
-                        fill={densityColor(b.count)}
-                        fillOpacity={hoverBin === b ? 1 : 0.88}
-                        onMouseEnter={() => setHoverBin(b)}
-                        onMouseLeave={() => setHoverBin(null)}
-                      />
-                    );
-                  })
-                : points.map((p, i) => {
-                    const fill = p.group
-                      ? p.group === "Khác"
-                        ? CHART_UI_COLORS.otherBar
-                        : colorScale(p.group)
-                      : SEMANTIC_TYPE_COLORS.numeric;
-                    const isHovered = hoverPt === p;
-                    return (
-                      <circle
-                        key={i}
-                        cx={x(p.x)}
-                        cy={y(p.y)}
-                        r={isHovered ? 5.5 : 3.4}
-                        fill={fill}
-                        fillOpacity={isHovered ? 1 : 0.72}
-                        stroke={isHovered ? "#ffffff" : "none"}
-                        strokeWidth={isHovered ? 1.5 : 0}
-                      />
-                    );
-                  })}
+              <g clipPath={`url(#${clipId})`}>
+                {densityMode
+                  ? densityBins.map((b, i) => {
+                      const rx = x(b.x0);
+                      const ry = y(b.y1);
+                      const rw = Math.max(2, x(b.x1) - x(b.x0) - 1);
+                      const rh = Math.max(2, y(b.y0) - y(b.y1) - 1);
+                      return (
+                        <rect
+                          key={i}
+                          x={rx}
+                          y={ry}
+                          width={rw}
+                          height={rh}
+                          rx={2}
+                          fill={densityColor(b.count)}
+                          fillOpacity={hoverBin === b ? 1 : 0.88}
+                          onMouseEnter={() => setHoverBin(b)}
+                          onMouseLeave={() => setHoverBin(null)}
+                        />
+                      );
+                    })
+                  : points.map((p, i) => {
+                      const fill = p.group
+                        ? p.group === "Khác"
+                          ? CHART_UI_COLORS.otherBar
+                          : colorScale(p.group)
+                        : SEMANTIC_TYPE_COLORS.numeric;
+                      const isHovered = hoverPt === p;
+                      return (
+                        <circle
+                          key={i}
+                          cx={x(p.x)}
+                          cy={y(p.y)}
+                          r={isHovered ? 5.5 : 3.4}
+                          fill={fill}
+                          fillOpacity={isHovered ? 1 : 0.72}
+                          stroke={isHovered ? "#ffffff" : "none"}
+                          strokeWidth={isHovered ? 1.5 : 0}
+                        />
+                      );
+                    })}
 
-              {/* OLS Linear Regression Trendline */}
-              {regSegment &&
-                Number.isFinite(regSegment.y1) &&
-                Number.isFinite(regSegment.y2) && (
-                  <line
-                    x1={regSegment.x1}
-                    y1={Math.max(0, Math.min(ih, regSegment.y1))}
-                    x2={regSegment.x2}
-                    y2={Math.max(0, Math.min(ih, regSegment.y2))}
-                    stroke={CHART_UI_COLORS.regressionLine}
-                    strokeWidth={2}
-                    strokeDasharray="6 4"
-                    pointerEvents="none"
-                  />
-                )}
+                {/* OLS Linear Regression Trendline clipped cleanly to plot bounds */}
+                {regSegment &&
+                  Number.isFinite(regSegment.y1) &&
+                  Number.isFinite(regSegment.y2) && (
+                    <line
+                      x1={regSegment.x1}
+                      y1={regSegment.y1}
+                      x2={regSegment.x2}
+                      y2={regSegment.y2}
+                      stroke={CHART_UI_COLORS.regressionLine}
+                      strokeWidth={2}
+                      strokeDasharray="6 4"
+                      pointerEvents="none"
+                    />
+                  )}
+              </g>
             </g>
           </svg>
         )}

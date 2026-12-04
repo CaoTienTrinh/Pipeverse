@@ -14,7 +14,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,11 +49,14 @@ const NONE_COL = "__none__";
 
 export function BusinessAnalystPanel({
   datasetId,
+  versionId,
   columns,
 }: {
   datasetId: string;
+  versionId?: string | null;
   columns: DatasetColumnItem[];
 }) {
+  const reqSeqRef = useRef(0);
   const [report, setReport] = useState<BusinessAnalysisReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,31 +71,42 @@ export function BusinessAnalystPanel({
 
   const executeAnalysis = useCallback(
     async (override?: BusinessColumnMapping) => {
+      const seq = ++reqSeqRef.current;
       setLoading(true);
       setError(null);
       try {
         const res = await api.runBusinessAnalysis(datasetId, override);
+        if (seq !== reqSeqRef.current) return;
         setReport(res);
         setRevCol(res.appliedMapping.revenueColumn ?? NONE_COL);
         setTimeCol(res.appliedMapping.timeColumn ?? NONE_COL);
         setProdCol(res.appliedMapping.productColumn ?? NONE_COL);
         setCustCol(res.appliedMapping.customerColumn ?? NONE_COL);
       } catch (err) {
+        if (seq !== reqSeqRef.current) return;
         setError(
           err instanceof Error
             ? err.message
             : "Không thể chạy phân tích kinh doanh",
         );
       } finally {
-        setLoading(false);
+        if (seq === reqSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     [datasetId],
   );
 
   useEffect(() => {
-    executeAnalysis();
-  }, [executeAnalysis]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void executeAnalysis();
+    });
+    return () => {
+      active = false;
+    };
+  }, [executeAnalysis, versionId]);
 
   function handleRecompute() {
     executeAnalysis({

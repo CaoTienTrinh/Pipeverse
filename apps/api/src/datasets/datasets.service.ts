@@ -41,6 +41,35 @@ export class DatasetsService {
     private readonly pythonClient: PythonClientService,
   ) {}
 
+  private async submitJobOrMarkFailed(
+    payload: Parameters<PythonClientService['submitJob']>[0],
+    options?: { markDatasetFailedId?: string },
+  ) {
+    try {
+      return await this.pythonClient.submitJob(payload);
+    } catch (err) {
+      const detail =
+        err instanceof Error ? err.message : 'Failed to enqueue job on Python worker';
+      await this.prisma.$transaction(async (tx) => {
+        await tx.job.update({
+          where: { id: payload.job_id },
+          data: {
+            status: JobStatus.FAILED,
+            error: detail.slice(0, 500),
+            finishedAt: new Date(),
+          },
+        });
+        if (options?.markDatasetFailedId) {
+          await tx.dataset.update({
+            where: { id: options.markDatasetFailedId },
+            data: { status: DatasetStatus.FAILED },
+          });
+        }
+      });
+      throw err;
+    }
+  }
+
   private async resolveWorkspaceId(
     userId: string,
     requestedWorkspaceId?: string,
@@ -230,13 +259,16 @@ export class DatasetsService {
       });
     });
 
-    const accepted = await this.pythonClient.submitJob({
-      job_id: job.id,
-      workspace_id: dataset.workspaceId,
-      dataset_version_id: version.id,
-      type: 'ingest',
-      params: jobParams,
-    });
+    const accepted = await this.submitJobOrMarkFailed(
+      {
+        job_id: job.id,
+        workspace_id: dataset.workspaceId,
+        dataset_version_id: version.id,
+        type: 'ingest',
+        params: jobParams,
+      },
+      { markDatasetFailedId: dataset.id },
+    );
 
     return {
       datasetId: dataset.id,
@@ -329,21 +361,24 @@ export class DatasetsService {
         };
       });
 
-    const accepted = await this.pythonClient.submitJob({
-      job_id: job.id,
-      workspace_id: workspaceId,
-      dataset_version_id: version.id,
-      type: 'ingest',
-      params: {
-        source_type: 'api',
-        api_url: dto.url.trim(),
-        api_method: method,
-        api_headers: transientHeaders,
-        records_path: recordsPath,
-        parquet_path: parquetPath,
-        profile_path: profilePath,
+    const accepted = await this.submitJobOrMarkFailed(
+      {
+        job_id: job.id,
+        workspace_id: workspaceId,
+        dataset_version_id: version.id,
+        type: 'ingest',
+        params: {
+          source_type: 'api',
+          api_url: dto.url.trim(),
+          api_method: method,
+          api_headers: transientHeaders,
+          records_path: recordsPath,
+          parquet_path: parquetPath,
+          profile_path: profilePath,
+        },
       },
-    });
+      { markDatasetFailedId: dataset.id },
+    );
 
     return {
       datasetId: dataset.id,
@@ -650,7 +685,7 @@ export class DatasetsService {
       };
     });
 
-    const accepted = await this.pythonClient.submitJob({
+    const accepted = await this.submitJobOrMarkFailed({
       job_id: job.id,
       workspace_id: dataset.workspaceId,
       dataset_version_id: newVersion.id,

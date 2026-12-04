@@ -16,6 +16,7 @@
     "build:web": "yarn workspace @pipeverse/web build",
     "build": "yarn contracts:build && yarn build:api && yarn build:web",
     "typecheck": "yarn contracts:typecheck && yarn workspace @pipeverse/api typecheck && yarn workspace @pipeverse/web typecheck",
+    "lint": "yarn workspace @pipeverse/web lint",
     "test:api": "yarn workspace @pipeverse/api test",
     "db:generate": "yarn workspace @pipeverse/api prisma:generate",
     "db:migrate": "yarn workspace @pipeverse/api prisma:migrate",

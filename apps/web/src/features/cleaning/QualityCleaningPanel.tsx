@@ -132,11 +132,13 @@ function describeVersionOrigin(v: DatasetVersionItem): string {
 
 export function QualityCleaningPanel({
   datasetId,
+  versionId,
   columns,
   profile,
   onVersionChanged,
 }: {
   datasetId: string;
+  versionId?: string | null;
   columns: DatasetColumnItem[];
   profile: DatasetProfile | null;
   onVersionChanged: () => Promise<void>;
@@ -160,18 +162,13 @@ export function QualityCleaningPanel({
     [columns],
   );
 
-  useEffect(() => {
-    if (columns.length > 0 && !columnMap.has(targetCol)) {
-      setTargetCol(columns[0].name);
-    }
-  }, [columns, columnMap, targetCol]);
-
-  useEffect(() => {
-    const allowed = STRATEGY_BY_ACTION[action];
-    if (allowed.length > 0 && !allowed.some((s) => s.value === strategy)) {
-      setStrategy(allowed[0].value);
-    }
-  }, [action, strategy]);
+  const effectiveTargetCol = columnMap.has(targetCol)
+    ? targetCol
+    : (columns[0]?.name ?? "");
+  const strategies = STRATEGY_BY_ACTION[action];
+  const effectiveStrategy = strategies.some((s) => s.value === strategy)
+    ? strategy
+    : (strategies[0]?.value ?? strategy);
 
   const loadVersions = useCallback(async () => {
     setLoadingVersions(true);
@@ -186,7 +183,13 @@ export function QualityCleaningPanel({
   }, [datasetId]);
 
   useEffect(() => {
-    loadVersions();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadVersions();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadVersions]);
 
   useEffect(() => {
@@ -200,7 +203,7 @@ export function QualityCleaningPanel({
     return () => {
       active = false;
     };
-  }, [datasetId, versions.length, profile?.rows]);
+  }, [datasetId, versionId]);
 
   async function executeCleaningSteps(steps: CleaningStep[], stepNote?: string) {
     setError(null);
@@ -248,17 +251,17 @@ export function QualityCleaningPanel({
   async function handleCustomSubmit(e: FormEvent) {
     e.preventDefault();
     const needsColumn = action !== "drop_duplicates";
-    if (needsColumn && !targetCol) return;
+    if (needsColumn && !effectiveTargetCol) return;
 
     const step: CleaningStep = {
       action,
       ...(action === "drop_columns"
-        ? { columns: [targetCol] }
+        ? { columns: [effectiveTargetCol] }
         : needsColumn
-          ? { column: targetCol }
+          ? { column: effectiveTargetCol }
           : {}),
-      ...(STRATEGY_BY_ACTION[action].length > 0 ? { strategy } : {}),
-      ...(action === "fill_missing" && strategy === "constant"
+      ...(strategies.length > 0 ? { strategy: effectiveStrategy } : {}),
+      ...(action === "fill_missing" && effectiveStrategy === "constant"
         ? { constantValue }
         : {}),
     };
@@ -413,7 +416,6 @@ export function QualityCleaningPanel({
 
   const actionableWarnings =
     profile?.warnings.filter((w) => w.code !== "suspected_id") ?? [];
-  const strategies = STRATEGY_BY_ACTION[action];
   const needsColumn = action !== "drop_duplicates";
 
   return (
@@ -523,7 +525,7 @@ export function QualityCleaningPanel({
               <div className="space-y-1.5">
                 <Label>Cột áp dụng</Label>
                 <Select
-                  value={targetCol}
+                  value={effectiveTargetCol}
                   onValueChange={(v) => {
                     if (v) setTargetCol(v);
                   }}
@@ -546,7 +548,7 @@ export function QualityCleaningPanel({
               <div className="space-y-1.5">
                 <Label>Phương pháp</Label>
                 <Select
-                  value={strategy}
+                  value={effectiveStrategy}
                   onValueChange={(v) => {
                     if (v) setStrategy(v as CleaningStrategy);
                   }}
@@ -565,7 +567,7 @@ export function QualityCleaningPanel({
               </div>
             )}
 
-            {action === "fill_missing" && strategy === "constant" && (
+            {action === "fill_missing" && effectiveStrategy === "constant" && (
               <div className="space-y-1.5">
                 <Label htmlFor="const-val">Giá trị điền</Label>
                 <Input

@@ -83,7 +83,9 @@ export default function BarChart({ payload }: { payload: BarChartPayload }) {
         <ChartTooltip x={mousePos.x} y={mousePos.y} containerWidth={width}>
           <div className="font-semibold break-words">{hovered.label}</div>
           <div className="mt-0.5 text-muted-foreground">
-            Số lượng:{" "}
+            {payload.columns.some((c) => c.kind === "numeric")
+              ? "Giá trị: "
+              : "Số lượng: "}
             <span className="font-medium text-foreground">
               {formatFullNumber(hovered.count)}
             </span>{" "}

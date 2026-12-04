@@ -11,10 +11,41 @@ function triggerDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export function exportSvgElement(svgEl: SVGSVGElement | null, filename: string) {
-  if (!svgEl) return;
+function cloneSvgWithComputedStyles(svgEl: SVGSVGElement): SVGSVGElement {
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+
+  const origNodes = [svgEl, ...Array.from(svgEl.querySelectorAll("*"))];
+  const cloneNodes = [clone, ...Array.from(clone.querySelectorAll("*"))];
+
+  for (let i = 0; i < origNodes.length; i++) {
+    const orig = origNodes[i];
+    const target = cloneNodes[i];
+    if (!target) continue;
+
+    if (orig.getAttribute("data-export-ignore") === "true") {
+      target.remove();
+      continue;
+    }
+
+    const cs = window.getComputedStyle(orig);
+    if (orig.getAttribute("fill") === "currentColor") {
+      target.setAttribute("fill", cs.color);
+    }
+    if (orig.getAttribute("stroke") === "currentColor") {
+      target.setAttribute("stroke", cs.color);
+    }
+  }
+
+  const rootStyle = window.getComputedStyle(svgEl);
+  clone.style.color = rootStyle.color;
+  clone.style.fontFamily = rootStyle.fontFamily;
+  return clone;
+}
+
+export function exportSvgElement(svgEl: SVGSVGElement | null, filename: string) {
+  if (!svgEl) return;
+  const clone = cloneSvgWithComputedStyles(svgEl);
   const serialized = new XMLSerializer().serializeToString(clone);
   const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
   triggerDownload(
@@ -44,8 +75,14 @@ export function exportPngFromSvg(svgEl: SVGSVGElement | null, filename: string) 
   const width = Math.max(400, Math.floor(rect.width));
   const height = Math.max(240, Math.floor(rect.height));
 
-  const clone = svgEl.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const surfaceBg =
+    window.getComputedStyle(document.body).backgroundColor || "#09090b";
+  const resolvedBg =
+    surfaceBg === "rgba(0, 0, 0, 0)" || surfaceBg === "transparent"
+      ? "#09090b"
+      : surfaceBg;
+
+  const clone = cloneSvgWithComputedStyles(svgEl);
   const serialized = new XMLSerializer().serializeToString(clone);
   const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
 
@@ -58,7 +95,7 @@ export function exportPngFromSvg(svgEl: SVGSVGElement | null, filename: string) 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.scale(scale, scale);
-    ctx.fillStyle = "#09090b";
+    ctx.fillStyle = resolvedBg;
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
     canvas.toBlob((blob) => {

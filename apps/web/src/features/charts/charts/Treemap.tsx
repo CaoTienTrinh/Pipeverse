@@ -81,10 +81,12 @@ export default function Treemap({ payload }: { payload: TreemapPayload }) {
             const w = Math.max(0, leaf.x1 - leaf.x0);
             const h = Math.max(0, leaf.y1 - leaf.y0);
             const branch = resolveBranchName(leaf);
-            const isOther = branch.startsWith("Khác (");
+            const isOther =
+              branch.startsWith("Khác") || leaf.data.name === "Khác";
             const fill = isOther
               ? CHART_UI_COLORS.otherBar
               : colorScale(branch);
+            const textColor = isOther ? "#f8fafc" : "#09090b";
             const val = leaf.value ?? 0;
             const share = val / total;
             const canShowTitle = w >= 54 && h >= 26;
@@ -112,7 +114,7 @@ export default function Treemap({ payload }: { payload: TreemapPayload }) {
                     y={16}
                     fontSize={11}
                     fontWeight={600}
-                    fill="#09090b"
+                    fill={textColor}
                     pointerEvents="none"
                   >
                     {truncateLabel(
@@ -128,8 +130,8 @@ export default function Treemap({ payload }: { payload: TreemapPayload }) {
                     x={7}
                     y={32}
                     fontSize={10.5}
-                    fill="#09090b"
-                    fillOpacity={0.82}
+                    fill={textColor}
+                    fillOpacity={0.85}
                     pointerEvents="none"
                   >
                     {formatCompactNumber(val)} ({formatRatioPercent(share)})

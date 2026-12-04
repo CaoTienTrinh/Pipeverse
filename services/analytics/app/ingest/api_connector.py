@@ -40,8 +40,14 @@ def validate_public_http_url(url: str) -> str:
         raise ValueError(f"Hostname '{hostname}' resolved to no addresses")
 
     for info in addr_infos:
-        ip_str = info[4][0]
-        ip_obj = ipaddress.ip_address(ip_str)
+        ip_raw = str(info[4][0])
+        ip_str = ip_raw.split("%", 1)[0]
+        try:
+            ip_obj = ipaddress.ip_address(ip_str)
+        except ValueError as exc:
+            raise ValueError(
+                f"Target address '{ip_raw}' for '{hostname}' is invalid"
+            ) from exc
         if (
             ip_obj.is_private
             or ip_obj.is_loopback

@@ -164,11 +164,23 @@ export default function HomePage() {
   }, [user, activeWorkspaceId]);
 
   useEffect(() => {
-    fetchHealth();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) void fetchHealth();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchHealth]);
 
   useEffect(() => {
-    fetchDatasets();
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) void fetchDatasets();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [fetchDatasets]);
 
   async function pollJobUntilDone(jobId: string, datasetId: string) {

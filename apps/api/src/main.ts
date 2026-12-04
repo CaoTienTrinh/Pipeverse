@@ -2,10 +2,31 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
+import * as express from 'express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  const jsonParser = express.json({
+    limit: '10mb',
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  });
+  const urlencodedParser = express.urlencoded({ extended: true, limit: '10mb' });
+
+  // Skip body-parser on local raw binary/JSON file uploads so files up to 50MB stream untouched
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/storage/local-upload/')) {
+      return next();
+    }
+    return jsonParser(req, res, (err) => {
+      if (err) return next(err);
+      return urlencodedParser(req, res, next);
+    });
+  });
+
   const config = app.get(ConfigService);
 
   const webOrigin = config.get<string>('WEB_ORIGIN', 'http://localhost:3000');

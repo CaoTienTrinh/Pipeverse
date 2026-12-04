@@ -6,7 +6,7 @@ import { scaleLinear, scaleTime } from "d3-scale";
 import { select } from "d3-selection";
 import { area, curveMonotoneX, line } from "d3-shape";
 import { RotateCcw } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AxisBottom, AxisLeft } from "../core/Axis";
 import { formatDateByInterval, formatFullNumber } from "../core/format";
@@ -31,12 +31,18 @@ export default function TimeSeries({
 }: {
   payload: TimeSeriesPayload;
 }) {
+  const clipId = useId().replace(/:/g, "");
   const { ref, width } = useChartSize<HTMLDivElement>();
   const brushGroupRef = useRef<SVGGElement>(null);
 
   const [hoverPt, setHoverPt] = useState<ParsedPoint | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const [zoomDomain, setZoomDomain] = useState<[Date, Date] | null>(null);
+  const [zoomState, setZoomState] = useState<{
+    payload: TimeSeriesPayload;
+    domain: [Date, Date];
+  } | null>(null);
+
+  const zoomDomain = zoomState?.payload === payload ? zoomState.domain : null;
 
   const parsed = useMemo<ParsedPoint[]>(
     () =>
@@ -50,11 +56,6 @@ export default function TimeSeries({
     [payload.data.points],
   );
 
-  // Reset zoom when payload changes
-  useEffect(() => {
-    setZoomDomain(null);
-  }, [payload]);
-
   const iw = Math.max(0, width - M.left - M.right);
   const ih = H - M.top - M.bottom;
 
@@ -65,11 +66,25 @@ export default function TimeSeries({
 
   const activeDomain = zoomDomain ?? fullDomain;
 
+  // Include surrounding boundary points so zoomed curve intersects left/right plot edges cleanly inside clipPath
   const visiblePoints = useMemo(() => {
     if (!activeDomain) return [];
     const [d0, d1] = activeDomain;
     return parsed.filter((p) => p.date >= d0 && p.date <= d1);
   }, [parsed, activeDomain]);
+
+  const renderPoints = useMemo(() => {
+    if (!activeDomain || parsed.length === 0) return [];
+    if (!zoomDomain) return parsed;
+    const [d0, d1] = activeDomain;
+    let firstIdx = parsed.findIndex((p) => p.date >= d0);
+    let lastIdx = parsed.findLastIndex((p) => p.date <= d1);
+    if (firstIdx === -1) firstIdx = parsed.length - 1;
+    if (lastIdx === -1) lastIdx = 0;
+    const from = Math.max(0, firstIdx - 1);
+    const to = Math.min(parsed.length - 1, lastIdx + 1);
+    return from <= to ? parsed.slice(from, to + 1) : [];
+  }, [parsed, activeDomain, zoomDomain]);
 
   const x = useMemo(() => {
     const dom = activeDomain ?? [new Date(), new Date()];
@@ -94,7 +109,7 @@ export default function TimeSeries({
         const nextStart = x.invert(px0);
         const nextEnd = x.invert(px1);
         if (nextEnd > nextStart) {
-          setZoomDomain([nextStart, nextEnd]);
+          setZoomState({ payload, domain: [nextStart, nextEnd] });
           setHoverPt(null);
         }
       });
@@ -104,12 +119,12 @@ export default function TimeSeries({
     return () => {
       sel.on(".brush", null);
     };
-  }, [iw, ih, parsed.length, x]);
+  }, [iw, ih, parsed.length, x, payload]);
 
   if (parsed.length === 0 || !activeDomain) return null;
 
-  const ptsForScale = visiblePoints.length > 0 ? visiblePoints : parsed;
-  const yMax = max(ptsForScale, (d) => d.value ?? 0) ?? 1;
+  const hoverCandidates = visiblePoints.length > 0 ? visiblePoints : renderPoints;
+  const yMax = max(hoverCandidates, (d) => d.value ?? 0) ?? 1;
   const y = scaleLinear()
     .domain([0, yMax > 0 ? yMax : 1])
     .nice()
@@ -148,7 +163,7 @@ export default function TimeSeries({
           <Button
             variant="outline"
             size="xs"
-            onClick={() => setZoomDomain(null)}
+            onClick={() => setZoomState(null)}
           >
             <RotateCcw className="size-3" />
             Đặt lại Zoom
@@ -169,17 +184,23 @@ export default function TimeSeries({
               const my = e.clientY - rect.top;
               setMousePos({ x: mx, y: my });
               const innerX = mx - M.left;
-              if (innerX < 0 || innerX > iw || ptsForScale.length === 0) {
+              if (innerX < 0 || innerX > iw || hoverCandidates.length === 0) {
                 setHoverPt(null);
                 return;
               }
               const hoveredDate = x.invert(innerX);
-              const idx = bisectDate(ptsForScale, hoveredDate);
-              setHoverPt(ptsForScale[idx] ?? null);
+              const idx = bisectDate(hoverCandidates, hoveredDate);
+              setHoverPt(hoverCandidates[idx] ?? null);
             }}
             onMouseLeave={() => setHoverPt(null)}
           >
             <g transform={`translate(${M.left},${M.top})`}>
+              <defs>
+                <clipPath id={clipId}>
+                  <rect x={0} y={0} width={iw} height={ih} />
+                </clipPath>
+              </defs>
+
               <AxisLeft scale={y} innerWidth={iw} />
               <g transform={`translate(0,${ih})`}>
                 <AxisBottom
@@ -193,30 +214,33 @@ export default function TimeSeries({
                 />
               </g>
 
-              <path
-                d={areaGen(ptsForScale) ?? ""}
-                fill={color}
-                fillOpacity={0.14}
-              />
-              <path
-                d={lineGen(ptsForScale) ?? ""}
-                fill="none"
-                stroke={color}
-                strokeWidth={2}
-              />
-
-              {ptsForScale.length === 1 && ptsForScale[0].value !== null && (
-                <circle
-                  cx={x(ptsForScale[0].date)}
-                  cy={y(ptsForScale[0].value)}
-                  r={4}
+              <g clipPath={`url(#${clipId})`}>
+                <path
+                  d={areaGen(renderPoints) ?? ""}
                   fill={color}
+                  fillOpacity={0.14}
                 />
-              )}
+                <path
+                  d={lineGen(renderPoints) ?? ""}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={2}
+                />
+
+                {hoverCandidates.length === 1 &&
+                  hoverCandidates[0].value !== null && (
+                    <circle
+                      cx={x(hoverCandidates[0].date)}
+                      cy={y(hoverCandidates[0].value)}
+                      r={4}
+                      fill={color}
+                    />
+                  )}
+              </g>
 
               {/* Crosshair & active point */}
               {hoverPt && (
-                <g pointerEvents="none">
+                <g pointerEvents="none" clipPath={`url(#${clipId})`}>
                   <line
                     x1={x(hoverPt.date)}
                     x2={x(hoverPt.date)}
@@ -240,7 +264,11 @@ export default function TimeSeries({
               )}
 
               {/* Interactive D3 Brush Layer */}
-              <g ref={brushGroupRef} className="cursor-crosshair" />
+              <g
+                ref={brushGroupRef}
+                data-export-ignore="true"
+                className="cursor-crosshair"
+              />
             </g>
           </svg>
         )}

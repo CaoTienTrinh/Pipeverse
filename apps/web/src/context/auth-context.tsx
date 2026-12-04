@@ -41,21 +41,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = getStoredToken();
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-    api
-      .me()
-      .then((res) => {
-        setUser(res.user);
-        setWorkspaces(res.workspaces);
-      })
-      .catch(() => {
-        setStoredToken(null);
-      })
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      const token = getStoredToken();
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+      api
+        .me()
+        .then((res) => {
+          if (cancelled) return;
+          setUser(res.user);
+          setWorkspaces(res.workspaces);
+        })
+        .catch(() => {
+          if (!cancelled) setStoredToken(null);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const setSession = useCallback(

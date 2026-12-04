@@ -293,18 +293,18 @@ def run_business_analysis(
                     }
                 )
 
+        prod_chart_cols = [prod_col, rev_col] if rev_col else [prod_col]
         bar_chart = build_chart_payload(
             df,
             kind="bar",
-            columns=[prod_col],
+            columns=prod_chart_cols,
             column_types=resolved_types,
             options=ChartOptions(topN=10),
         )
-        treemap_cols = [prod_col, rev_col] if rev_col else [prod_col]
         treemap_chart = build_chart_payload(
             df,
             kind="treemap",
-            columns=treemap_cols,
+            columns=prod_chart_cols,
             column_types=resolved_types,
             options=ChartOptions(topN=12),
         )

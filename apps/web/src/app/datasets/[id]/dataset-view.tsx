@@ -19,7 +19,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -155,17 +155,28 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   const [loadingChart, setLoadingChart] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
 
+  const chartReqSeq = useRef(0);
+
   const loadOverview = useCallback(async () => {
     try {
       setError(null);
       const res = await api.getDatasetOverview(datasetId);
       setData(res);
+      const colNames = new Set(res.columns.map((c) => c.name));
       if (res.columns.length > 0) {
-        setPrimaryCol((prev) => {
-          if (prev) return prev;
-          const firstNonId = res.columns.find((c) => c.effectiveType !== "id");
-          return (firstNonId ?? res.columns[0]).name;
-        });
+        const firstNonId = res.columns.find((c) => c.effectiveType !== "id");
+        const fallbackCol = (firstNonId ?? res.columns[0]).name;
+        setPrimaryCol((prev) => (prev && colNames.has(prev) ? prev : fallbackCol));
+        setSecondaryCol((prev) =>
+          prev !== NONE_EXTRA_COL && colNames.has(prev) ? prev : NONE_EXTRA_COL,
+        );
+        setTertiaryCol((prev) =>
+          prev !== NONE_EXTRA_COL && colNames.has(prev) ? prev : NONE_EXTRA_COL,
+        );
+      } else {
+        setPrimaryCol("");
+        setSecondaryCol(NONE_EXTRA_COL);
+        setTertiaryCol(NONE_EXTRA_COL);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không tải được dataset");
@@ -175,17 +186,34 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   }, [datasetId]);
 
   useEffect(() => {
-    loadOverview();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadOverview();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadOverview]);
 
   useEffect(() => {
     if (data?.dataset.status !== "READY") return;
-    setLoadingPreview(true);
-    api
-      .getDatasetPreview(datasetId, previewPage, 20)
-      .then(setPreview)
-      .catch(() => {})
-      .finally(() => setLoadingPreview(false));
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      setLoadingPreview(true);
+      api
+        .getDatasetPreview(datasetId, previewPage, 20)
+        .then((res) => {
+          if (active) setPreview(res);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingPreview(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
   }, [datasetId, data?.dataset.status, data?.version?.id, previewPage]);
 
   const fetchChart = useCallback(
@@ -199,6 +227,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
       if (data?.dataset.status !== "READY") return;
       if (mode === "columns" && !col1 && kind !== "missing_matrix") return;
 
+      const seq = ++chartReqSeq.current;
       setLoadingChart(true);
       setChartError(null);
       try {
@@ -231,22 +260,35 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
           kind: reqKind,
           columns: cols,
         });
-        setChartPayload(res);
+        if (seq === chartReqSeq.current) {
+          setChartPayload(res);
+        }
       } catch (err) {
-        setChartError(
-          err instanceof Error ? err.message : "Không thể dựng biểu đồ",
-        );
+        if (seq === chartReqSeq.current) {
+          setChartError(
+            err instanceof Error ? err.message : "Không thể dựng biểu đồ",
+          );
+        }
       } finally {
-        setLoadingChart(false);
+        if (seq === chartReqSeq.current) {
+          setLoadingChart(false);
+        }
       }
     },
     [datasetId, data?.dataset.status],
   );
 
   useEffect(() => {
-    if (activeTab === "visualize") {
-      fetchChart(presetMode, primaryCol, secondaryCol, tertiaryCol, chartKind);
-    }
+    if (activeTab !== "visualize") return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void fetchChart(presetMode, primaryCol, secondaryCol, tertiaryCol, chartKind);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [
     activeTab,
     presetMode,
@@ -254,6 +296,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
     secondaryCol,
     tertiaryCol,
     chartKind,
+    data?.version?.id,
     fetchChart,
   ]);
 
@@ -720,6 +763,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
           <TabsContent value="quality">
             <QualityCleaningPanel
               datasetId={datasetId}
+              versionId={data.version?.id}
               columns={data.columns}
               profile={profile ?? null}
               onVersionChanged={handleVersionChanged}
@@ -916,6 +960,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
           <TabsContent value="business">
             <BusinessAnalystPanel
               datasetId={datasetId}
+              versionId={data.version?.id}
               columns={data.columns}
             />
           </TabsContent>

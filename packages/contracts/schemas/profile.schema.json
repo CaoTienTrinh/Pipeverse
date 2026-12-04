@@ -49,6 +49,8 @@
               "boolean"
             ]
           },
+          "sub_type": { "type": ["string", "null"] },
+          "unit": { "type": ["string", "null"] },
           "missing": { "type": "number", "minimum": 0, "maximum": 1 },
           "unique": { "type": "integer", "minimum": 0 },
           "unique_ratio": { "type": "number", "minimum": 0, "maximum": 1 },

@@ -7,7 +7,19 @@
   "properties": {
     "type": {
       "type": "string",
-      "enum": ["histogram", "boxplot", "bar", "timeseries"]
+      "enum": [
+        "histogram",
+        "boxplot",
+        "bar",
+        "timeseries",
+        "scatter",
+        "heatmap",
+        "treemap",
+        "donut",
+        "likert",
+        "qqplot",
+        "missing_matrix"
+      ]
     },
     "version": { "type": "integer", "const": 1 },
     "title": { "type": "string" },

@@ -26,11 +26,17 @@ _LIKERT_SCORE_KEYWORDS: list[tuple[str, int]] = [
     ("rất không đồng ý", 1),
     ("hoàn toàn không đồng ý", 1),
     ("strongly disagree", 1),
+    ("rất không hài lòng", 1),
+    ("very dissatisfied", 1),
     ("rất tệ", 1),
     ("rất kém", 1),
     ("rất thấp", 1),
+    ("chưa hài lòng", 2),
     ("không hài lòng", 2),
+    ("không thích", 2),
     ("không đồng ý", 2),
+    ("dissatisfied", 2),
+    ("unhappy", 2),
     ("disagree", 2),
     ("kém", 2),
     ("thấp", 2),
@@ -324,10 +330,83 @@ def _build_boxplot(
 
 def _build_bar(
     df: pl.DataFrame,
-    col: ChartColumnInfo,
+    cols: list[ChartColumnInfo],
     options: ChartOptions,
 ) -> ChartPayloadModel:
+    num_cols = [c for c in cols if c.kind == "numeric"]
+    cat_cols = [c for c in cols if c.kind != "numeric"]
+    col = cat_cols[0] if cat_cols else cols[0]
+    weight_col = num_cols[0] if num_cols and cat_cols else None
+
     total = df.height
+    if weight_col is not None:
+        work = (
+            df.select(
+                [
+                    pl.col(col.name).cast(pl.Utf8).alias("_k"),
+                    pl.col(weight_col.name).cast(pl.Float64, strict=False).alias("_w"),
+                ]
+            )
+            .drop_nulls(["_k", "_w"])
+            .filter(pl.col("_w").is_finite() & (pl.col("_w") >= 0))
+        )
+        n = work.height
+        missing = total - n
+        if n == 0:
+            return ChartPayloadModel(
+                type="bar",
+                title=f"Tổng {weight_col.name} theo {col.name}",
+                columns=cols,
+                data={"items": []},
+                stats={"count": 0, "missing": missing, "unique": 0},
+                meta=ChartMeta(rowsUsed=0, sampled=False),
+            )
+
+        agg = (
+            work.group_by("_k")
+            .agg(pl.col("_w").sum().alias("val"))
+            .sort("val", descending=True)
+        )
+        unique_total = agg.height
+        grand_total = float(agg["val"].sum() or 0.0)
+        denom = grand_total if grand_total > 0 else 1.0
+        top_df = agg.head(options.topN)
+
+        items: list[dict[str, Any]] = []
+        top_sum = 0.0
+        for row in top_df.select(["_k", "val"]).iter_rows():
+            val_f = float(row[1])
+            top_sum += val_f
+            items.append(
+                {
+                    "label": str(row[0]),
+                    "count": _num(val_f),
+                    "ratio": round(val_f / denom, 4),
+                    "isOther": False,
+                }
+            )
+
+        other_val = grand_total - top_sum
+        if other_val > 1e-6 and unique_total > options.topN:
+            items.append(
+                {
+                    "label": f"Khác ({unique_total - options.topN} nhóm)",
+                    "count": _num(other_val),
+                    "ratio": round(other_val / denom, 4),
+                    "isOther": True,
+                }
+            )
+
+        return ChartPayloadModel(
+            type="bar",
+            title=f"Top {col.name} theo tổng {weight_col.name}",
+            subtitle=f"{unique_total} nhóm • Tổng: {_num(grand_total):g}",
+            columns=cols,
+            data={"items": items},
+            stats={"count": int(n), "missing": int(missing), "unique": int(unique_total)},
+            meta=ChartMeta(rowsUsed=int(n), sampled=False),
+        )
+
     s = df[col.name]
     non_null = s.drop_nulls().cast(pl.Utf8)
     n = non_null.len()
@@ -348,7 +427,7 @@ def _build_bar(
     unique_total = vc.height
     top_df = vc.head(options.topN)
 
-    items: list[dict[str, Any]] = []
+    items = []
     top_sum = 0
     for row in top_df.select([val_col, cnt_col]).iter_rows():
         cnt = int(row[1])
@@ -639,25 +718,30 @@ def _build_scatter(
 
     r_squared = _num(pearson_r * pearson_r)
 
-    # Compute 2D density grid (20x20) when there is spread
+    # Compute 2D density grid (20x20) vectorized in Polars when there is spread
     density_bins: list[dict[str, Any]] = []
     if n >= 10 and x_max > x_min and y_max > y_min:
         grid_n = 20
         dx = (x_max - x_min) / grid_n
         dy = (y_max - y_min) / grid_n
-        counts_2d: dict[tuple[int, int], int] = {}
-        for rx, ry in work.select(["_x", "_y"]).iter_rows():
-            bx = min(grid_n - 1, max(0, int((float(rx) - x_min) / dx)))
-            by = min(grid_n - 1, max(0, int((float(ry) - y_min) / dy)))
-            counts_2d[(bx, by)] = counts_2d.get((bx, by), 0) + 1
-        for (bx, by), cnt in counts_2d.items():
+        binned = (
+            work.with_columns(
+                [
+                    ((pl.col("_x") - x_min) / dx).floor().clip(0, grid_n - 1).cast(pl.Int32).alias("_bx"),
+                    ((pl.col("_y") - y_min) / dy).floor().clip(0, grid_n - 1).cast(pl.Int32).alias("_by"),
+                ]
+            )
+            .group_by(["_bx", "_by"])
+            .agg(pl.len().alias("cnt"))
+        )
+        for bx, by, cnt in binned.select(["_bx", "_by", "cnt"]).iter_rows():
             density_bins.append(
                 {
-                    "x0": _num(x_min + bx * dx),
-                    "x1": _num(x_min + (bx + 1) * dx),
-                    "y0": _num(y_min + by * dy),
-                    "y1": _num(y_min + (by + 1) * dy),
-                    "count": cnt,
+                    "x0": _num(x_min + int(bx) * dx),
+                    "x1": _num(x_min + (int(bx) + 1) * dx),
+                    "y0": _num(y_min + int(by) * dy),
+                    "y1": _num(y_min + (int(by) + 1) * dy),
+                    "count": int(cnt),
                 }
             )
 
@@ -936,14 +1020,13 @@ def _build_treemap(
     if len(cols) == 0:
         raise ValueError("Biểu đồ Treemap cần chọn ít nhất 1 cột phân nhóm.")
 
-    # Separate grouping columns (1..2) from optional numeric weight column
-    weight_col: ChartColumnInfo | None = None
-    group_cols: list[ChartColumnInfo] = []
-    if len(cols) >= 2 and cols[-1].kind == "numeric":
-        weight_col = cols[-1]
-        group_cols = cols[:-1][:2]
-    else:
-        group_cols = cols[:2]
+    # Separate categorical/grouping columns (1..2) from optional numeric weight column regardless of order
+    num_cols = [c for c in cols if c.kind == "numeric"]
+    cat_cols = [c for c in cols if c.kind != "numeric"]
+    if not cat_cols:
+        raise ValueError("Biểu đồ Treemap cần ít nhất 1 cột phân nhóm (không phải cột số đơn thuần).")
+    weight_col: ChartColumnInfo | None = num_cols[0] if num_cols else None
+    group_cols: list[ChartColumnInfo] = cat_cols[:2]
 
     g1 = group_cols[0]
     g2 = group_cols[1] if len(group_cols) >= 2 else None
@@ -1016,27 +1099,47 @@ def _build_treemap(
             work.group_by("_g1")
             .agg(pl.col("_w").sum().alias("val") if weight_col else pl.len().cast(pl.Float64).alias("val"))
             .sort("val", descending=True)
-            .head(min(cap, 10))
         )
-        top_parents = [str(x) for x in parent_agg["_g1"].to_list()]
+        total_val = float(parent_agg["val"].sum() or 0.0)
+        parent_cap = min(cap, 10)
+        top_parents_df = parent_agg.head(parent_cap)
+        top_parents = [str(x) for x in top_parents_df["_g1"].to_list()]
+        top_parent_sum = float(top_parents_df["val"].sum() or 0.0)
+
         sub_work = work.filter(pl.col("_g1").is_in(top_parents))
         pair_agg = (
             sub_work.group_by(["_g1", "_g2"])
             .agg(pl.col("_w").sum().alias("val") if weight_col else pl.len().cast(pl.Float64).alias("val"))
             .sort("val", descending=True)
         )
-        total_val = 0.0
-        for p_name in top_parents:
-            p_rows = pair_agg.filter(pl.col("_g1") == p_name).head(8)
+        for p_name, p_total_raw in top_parents_df.select(["_g1", "val"]).iter_rows():
+            p_str = str(p_name)
+            p_all = pair_agg.filter(pl.col("_g1") == p_str)
+            p_rows = p_all.head(8)
             sub_children = []
+            sub_sum = 0.0
             for sub_nm, val in p_rows.select(["_g2", "val"]).iter_rows():
                 fv = _num(val)
                 if fv > 0:
                     sub_children.append({"name": str(sub_nm), "value": fv})
-                    total_val += fv
+                    sub_sum += float(val)
                     leaf_count += 1
+            sub_rem = float(p_total_raw) - sub_sum
+            if sub_rem > 1e-6 and p_all.height > 8:
+                sub_children.append({"name": "Khác", "value": _num(sub_rem)})
+                leaf_count += 1
             if sub_children:
-                children_nodes.append({"name": p_name, "children": sub_children})
+                children_nodes.append({"name": p_str, "children": sub_children})
+
+        rem_parents_val = total_val - top_parent_sum
+        if rem_parents_val > 1e-6 and parent_agg.height > parent_cap:
+            children_nodes.append(
+                {
+                    "name": f"Khác ({parent_agg.height - parent_cap} nhóm)",
+                    "value": _num(rem_parents_val),
+                }
+            )
+            leaf_count += 1
         title = (
             f"Phân cấp {g1.name} → {g2.name} (theo {weight_col.name})"
             if weight_col
@@ -1068,8 +1171,14 @@ def _build_donut(
     if len(cols) == 0:
         raise ValueError("Biểu đồ Donut cần chọn ít nhất 1 cột phân loại hoặc boolean.")
 
-    cat_col = cols[0]
-    weight_col = cols[1] if len(cols) >= 2 and cols[1].kind == "numeric" else None
+    num_cols = [c for c in cols if c.kind == "numeric"]
+    cat_cols = [c for c in cols if c.kind != "numeric"]
+    cat_col = cat_cols[0] if cat_cols else cols[0]
+    weight_col = (
+        num_cols[0]
+        if num_cols and cat_cols
+        else (cols[1] if len(cols) >= 2 and cols[1].kind == "numeric" else None)
+    )
     metric: Literal["count", "sum"] = "sum" if weight_col is not None else "count"
 
     if weight_col is not None:
@@ -1354,7 +1463,8 @@ def _build_qqplot(
         )
 
     mean_v = float(valid.mean())  # type: ignore[arg-type]
-    std_v = float(valid.std() or 1.0)
+    raw_std = valid.std()
+    std_v = float(raw_std) if raw_std is not None else 0.0
     skew_v = _num(valid.skew())
     kurt_v = _num(valid.kurtosis() if n >= 4 else 0.0)
 
@@ -1384,7 +1494,7 @@ def _build_qqplot(
         data={
             "points": points,
             "line": {
-                "slope": _num(std_v if std_v > 1e-12 else 1.0),
+                "slope": _num(std_v),
                 "intercept": _num(mean_v),
                 "minTheoretical": min_z,
                 "maxTheoretical": max_z,
@@ -1419,6 +1529,7 @@ def _build_missing_matrix(
         ]
 
     total_rows = df.height
+    actual_total_cols = df.width
     total_cols = len(target_cols)
     if total_rows == 0 or total_cols == 0:
         return ChartPayloadModel(
@@ -1428,7 +1539,7 @@ def _build_missing_matrix(
             data={"columns": [], "rowBands": 0, "rowSpan": 1, "grid": []},
             stats={
                 "totalRows": total_rows,
-                "totalCols": total_cols,
+                "totalCols": actual_total_cols,
                 "rowsWithAnyMissing": 0,
                 "overallMissingRatio": 0.0,
             },
@@ -1472,10 +1583,16 @@ def _build_missing_matrix(
 
     overall_ratio = round(total_missing_cells / (total_rows * total_cols), 4)
 
+    col_limit_note = (
+        f" • Hiển thị {total_cols}/{actual_total_cols} cột đầu"
+        if actual_total_cols > total_cols and len(cols) == 0
+        else ""
+    )
+
     return ChartPayloadModel(
         type="missing_matrix",
         title="Bản đồ Dữ liệu Thiếu (Canvas Missing Matrix)",
-        subtitle=f"{any_missing_rows}/{total_rows} dòng có ô trống • Tỷ lệ thiếu chung: {overall_ratio * 100:.1f}%",
+        subtitle=f"{any_missing_rows}/{total_rows} dòng có ô trống • Tỷ lệ thiếu chung: {overall_ratio * 100:.1f}%{col_limit_note}",
         columns=target_cols,
         data={
             "columns": col_summaries,
@@ -1485,7 +1602,7 @@ def _build_missing_matrix(
         },
         stats={
             "totalRows": total_rows,
-            "totalCols": total_cols,
+            "totalCols": actual_total_cols,
             "rowsWithAnyMissing": any_missing_rows,
             "overallMissingRatio": overall_ratio,
         },
@@ -1546,4 +1663,4 @@ def build_chart_payload(
         return _build_boxplot(df, col_infos, options)
     if resolved_type == "timeseries":
         return _build_timeseries(df, col_infos, options)
-    return _build_bar(df, col_infos[0], options)
+    return _build_bar(df, col_infos, options)

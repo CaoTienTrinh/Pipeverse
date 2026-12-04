@@ -273,3 +273,45 @@ def test_expanded_seven_d3_chart_builders() -> None:
     assert mm.type == "missing_matrix"
     assert mm.stats["rowsWithAnyMissing"] == 1
     assert len(mm.data["grid"]) == 8
+
+    # 8. Regression checks: reversed column order for Treemap/Donut + constant QQPlot + weighted Bar
+    rev_tree = build_chart_payload(
+        df,
+        kind="treemap",
+        columns=["revenue", "category"],
+        column_types={"revenue": "numeric", "category": "categorical"},
+        options=ChartOptions(),
+    )
+    assert rev_tree.stats["metric"] == "sum"
+    assert rev_tree.stats["totalValue"] == 1960.0
+
+    rev_donut = build_chart_payload(
+        df,
+        kind="donut",
+        columns=["revenue", "category"],
+        column_types={"revenue": "numeric", "category": "categorical"},
+        options=ChartOptions(),
+    )
+    assert rev_donut.stats["metric"] == "sum"
+    assert rev_donut.stats["unique"] == 3
+
+    weighted_bar = build_chart_payload(
+        df,
+        kind="bar",
+        columns=["category", "revenue"],
+        column_types={"category": "categorical", "revenue": "numeric"},
+        options=ChartOptions(),
+    )
+    assert weighted_bar.data["items"][0]["label"] == "Food"
+    assert weighted_bar.data["items"][0]["count"] == 750.0
+
+    const_df = pl.DataFrame({"c": [5.0, 5.0, 5.0, 5.0]})
+    qq_const = build_chart_payload(
+        const_df,
+        kind="qqplot",
+        columns=["c"],
+        column_types={"c": "numeric"},
+        options=ChartOptions(),
+    )
+    assert qq_const.stats["std"] == 0.0
+    assert qq_const.data["line"]["slope"] == 0.0
