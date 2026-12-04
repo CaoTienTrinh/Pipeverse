@@ -223,6 +223,32 @@ class ChartPayloadModel(BaseModel):
     hints: ChartHints | None = None
 
 
+VisualBoardSection = Literal["overview", "relationships", "distributions"]
+
+
+class InternalVisualBoardRequest(BaseModel):
+    workspace_id: str
+    parquet_path: str
+    column_types: dict[str, ColumnSemanticType] = Field(default_factory=dict)
+    column_sub_types: dict[str, ColumnSubType] = Field(default_factory=dict)
+
+
+class VisualBoardItemModel(BaseModel):
+    id: str
+    section: VisualBoardSection
+    span: Literal[1, 2] = 1
+    columnRef: str | None = None
+    payload: ChartPayloadModel
+
+
+class VisualBoardResponseModel(BaseModel):
+    generatedAt: str
+    totalCharts: int
+    totalColumnsCovered: int
+    datasetCols: int
+    items: list[VisualBoardItemModel]
+
+
 CleaningActionType = Literal[
     "drop_duplicates",
     "fill_missing",

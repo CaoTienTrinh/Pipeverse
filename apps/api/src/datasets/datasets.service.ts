@@ -534,48 +534,10 @@ export class DatasetsService {
     });
   }
 
-  async buildChart(userId: string, datasetId: string, dto: CreateChartDto) {
-    const workspaceIds = await this.getUserWorkspaceIds(userId);
-    const dataset = await this.prisma.dataset.findFirst({
-      where: { id: datasetId, workspaceId: { in: workspaceIds } },
-      include: {
-        currentVersion: {
-          include: { columns: true },
-        },
-      },
-    });
-    if (!dataset || !dataset.currentVersion?.parquetPath) {
-      throw new NotFoundException('Dataset is not ready for charting');
-    }
-
-    const columnTypes: Record<string, ColumnSemanticType> = {};
-    const columnSubTypes: Record<string, ColumnSubType> = {};
-    for (const col of dataset.currentVersion.columns) {
-      columnTypes[col.name] = (col.userType ??
-        col.inferredType) as ColumnSemanticType;
-      const stats = col.statsJson as ColumnProfile | null;
-      const sub = col.userSubType ?? col.inferredSubType ?? stats?.sub_type;
-      if (sub) {
-        columnSubTypes[col.name] = sub as ColumnSubType;
-      }
-    }
-
-    return this.pythonClient.generateChart({
-      workspace_id: dataset.workspaceId,
-      parquet_path: dataset.currentVersion.parquetPath,
-      kind: dto.kind ?? 'auto',
-      columns: dto.columns,
-      column_types: columnTypes,
-      column_sub_types: columnSubTypes,
-      filters: dto.filters ?? [],
-      options: dto.options,
-    });
-  }
-
-  async runBusinessAnalysis(
+  private async loadReadyDatasetContext(
     userId: string,
     datasetId: string,
-    dto: RunBusinessAnalysisDto,
+    notReadyMsg: string,
   ) {
     const workspaceIds = await this.getUserWorkspaceIds(userId);
     const dataset = await this.prisma.dataset.findFirst({
@@ -587,7 +549,7 @@ export class DatasetsService {
       },
     });
     if (!dataset || !dataset.currentVersion?.parquetPath) {
-      throw new NotFoundException('Dataset is not ready for business analysis');
+      throw new NotFoundException(notReadyMsg);
     }
 
     const columnTypes: Record<string, ColumnSemanticType> = {};
@@ -602,17 +564,69 @@ export class DatasetsService {
       }
     }
 
+    return {
+      workspaceId: dataset.workspaceId,
+      versionId: dataset.currentVersion.id,
+      parquetPath: dataset.currentVersion.parquetPath,
+      columnTypes,
+      columnSubTypes,
+    };
+  }
+
+  async buildChart(userId: string, datasetId: string, dto: CreateChartDto) {
+    const ctx = await this.loadReadyDatasetContext(
+      userId,
+      datasetId,
+      'Dataset is not ready for charting',
+    );
+    return this.pythonClient.generateChart({
+      workspace_id: ctx.workspaceId,
+      parquet_path: ctx.parquetPath,
+      kind: dto.kind ?? 'auto',
+      columns: dto.columns,
+      column_types: ctx.columnTypes,
+      column_sub_types: ctx.columnSubTypes,
+      filters: dto.filters ?? [],
+      options: dto.options,
+    });
+  }
+
+  async getVisualBoard(userId: string, datasetId: string) {
+    const ctx = await this.loadReadyDatasetContext(
+      userId,
+      datasetId,
+      'Dataset is not ready for visual board',
+    );
+    return this.pythonClient.generateVisualBoard({
+      workspace_id: ctx.workspaceId,
+      parquet_path: ctx.parquetPath,
+      column_types: ctx.columnTypes,
+      column_sub_types: ctx.columnSubTypes,
+    });
+  }
+
+  async runBusinessAnalysis(
+    userId: string,
+    datasetId: string,
+    dto: RunBusinessAnalysisDto,
+  ) {
+    const ctx = await this.loadReadyDatasetContext(
+      userId,
+      datasetId,
+      'Dataset is not ready for business analysis',
+    );
+
     const report = await this.pythonClient.runBusinessAnalysis({
-      workspace_id: dataset.workspaceId,
-      parquet_path: dataset.currentVersion.parquetPath,
-      column_types: columnTypes,
-      column_sub_types: columnSubTypes,
+      workspace_id: ctx.workspaceId,
+      parquet_path: ctx.parquetPath,
+      column_types: ctx.columnTypes,
+      column_sub_types: ctx.columnSubTypes,
       mapping: dto.mapping,
     });
 
     const saved = await this.prisma.analysis.create({
       data: {
-        datasetVersionId: dataset.currentVersion.id,
+        datasetVersionId: ctx.versionId,
         kind: 'business_retail_overview',
         paramsJson: (dto.mapping ?? {}) as Prisma.InputJsonValue,
       },

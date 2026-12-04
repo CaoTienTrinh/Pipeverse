@@ -6,7 +6,7 @@ from pathlib import Path
 import polars as pl
 from httpx import ASGITransport, AsyncClient
 
-from app.charts.builder import build_chart_payload
+from app.charts.builder import build_chart_payload, build_visual_board
 from app.contracts.models import ChartOptions
 from app.core.config import Settings, get_settings
 from app.core.security import (
@@ -315,3 +315,88 @@ def test_expanded_seven_d3_chart_builders() -> None:
     )
     assert qq_const.stats["std"] == 0.0
     assert qq_const.data["line"]["slope"] == 0.0
+
+
+async def test_visual_board_single_pass_and_endpoint(tmp_path: Path) -> None:
+    df = pl.DataFrame(
+        {
+            "order_id": ["O1", "O2", "O3", "O4", "O5", "O6"],
+            "order_time": [
+                "2026-06-01 09:00:00",
+                "2026-06-02 10:00:00",
+                "2026-06-03 11:00:00",
+                "2026-06-04 12:00:00",
+                "2026-06-05 13:00:00",
+                "2026-06-06 14:00:00",
+            ],
+            "category": ["Drink", "Drink", "Food", "Food", "Merch", "Drink"],
+            "sub_category": ["Coffee", "Tea", "Bread", "Cake", "Cup", "Coffee"],
+            "revenue_vnd": [100.0, 150.0, 200.0, 250.0, 300.0, 350.0],
+            "ad_spend": [10.0, 15.0, 20.0, 25.0, 30.0, 35.0],
+            "is_vip": [True, False, True, True, False, True],
+            "rating": [5, 4, 3, 5, 2, 4],
+            "all_null": [None, None, None, None, None, None],
+        }
+    )
+
+    board = build_visual_board(
+        df,
+        column_types={
+            "order_id": "id",
+            "order_time": "datetime",
+            "category": "categorical",
+            "sub_category": "categorical",
+            "revenue_vnd": "numeric",
+            "ad_spend": "numeric",
+            "is_vip": "boolean",
+            "rating": "ordinal",
+        },
+        column_sub_types={"revenue_vnd": "currency", "rating": "likert"},
+    )
+
+    assert board["totalCharts"] >= 9
+    assert board["datasetCols"] == 9
+    chart_types = [it["payload"]["type"] for it in board["items"]]
+    sections = {it["section"] for it in board["items"]}
+    assert sections == {"overview", "relationships", "distributions"}
+    for expected in ("missing_matrix", "heatmap", "likert", "timeseries", "scatter", "boxplot", "treemap", "histogram", "qqplot", "donut", "bar"):
+        assert expected in chart_types
+
+    # Verify ID column is excluded from per-column distribution cards
+    dist_cols = [it["columnRef"] for it in board["items"] if it["section"] == "distributions"]
+    assert "order_id" not in dist_cols
+    assert "all_null" not in dist_cols
+
+    # Verify HTTP /internal/visual-board endpoint
+    local_root = tmp_path / "storage"
+    parquet_rel = "workspaces/ws_vb/parquet/ds1/v1.parquet"
+    parquet_abs = local_root / parquet_rel
+    parquet_abs.parent.mkdir(parents=True, exist_ok=True)
+    df.write_parquet(parquet_abs)
+
+    settings = Settings(storage_driver="local", local_storage_dir=str(local_root))
+    app = create_app()
+    app.state.storage_client = ObjectStorageClient(settings)
+
+    payload = {
+        "workspace_id": "ws_vb",
+        "parquet_path": parquet_rel,
+        "column_types": {"order_id": "id", "revenue_vnd": "numeric", "ad_spend": "numeric"},
+    }
+    raw = json.dumps(payload).encode("utf-8")
+    secret = get_settings().internal_service_secret.get_secret_value()
+    ts, sig = sign_internal_request(secret, "POST", "/internal/visual-board", raw)
+    headers = {
+        "Content-Type": "application/json",
+        HEADER_TIMESTAMP: ts,
+        HEADER_SIGNATURE: sig,
+        HEADER_WORKSPACE_ID: "ws_vb",
+    }
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.post("/internal/visual-board", content=raw, headers=headers)
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["totalCharts"] >= 7

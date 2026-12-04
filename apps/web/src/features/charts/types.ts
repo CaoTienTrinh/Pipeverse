@@ -33,4 +33,7 @@ export type {
   TimeSeriesPoint,
   TreemapNode,
   TreemapPayload,
+  VisualBoardItem,
+  VisualBoardResponse,
+  VisualBoardSection,
 } from "@pipeverse/contracts";

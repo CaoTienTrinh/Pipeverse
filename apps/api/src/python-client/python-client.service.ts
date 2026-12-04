@@ -13,6 +13,7 @@ import {
   HealthCheckResponse,
   INTERNAL_AUTH_HEADERS,
   JobAcceptedResponse,
+  VisualBoardResponse,
 } from '@pipeverse/contracts';
 import { signInternalRequest } from '../common/security/internal-signature';
 
@@ -156,6 +157,22 @@ export class PythonClientService {
       body: payload,
       workspaceId: payload.workspace_id,
       timeoutMs: 12_000,
+      retries: 1,
+    });
+  }
+
+  async generateVisualBoard(payload: {
+    workspace_id: string;
+    parquet_path: string;
+    column_types: Record<string, ColumnSemanticType>;
+    column_sub_types: Record<string, ColumnSubType>;
+  }): Promise<VisualBoardResponse> {
+    return this.request<VisualBoardResponse>({
+      method: 'POST',
+      path: '/internal/visual-board',
+      body: payload,
+      workspaceId: payload.workspace_id,
+      timeoutMs: 20_000,
       retries: 1,
     });
   }

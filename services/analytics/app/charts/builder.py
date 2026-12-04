@@ -1664,3 +1664,256 @@ def build_chart_payload(
     if resolved_type == "timeseries":
         return _build_timeseries(df, col_infos, options)
     return _build_bar(df, col_infos, options)
+
+
+def build_visual_board(
+    df: pl.DataFrame,
+    *,
+    column_types: dict[str, ColumnSemanticType] | None = None,
+    column_sub_types: dict[str, ColumnSubType] | None = None,
+) -> dict[str, Any]:
+    """Build a complete zero-filter visual board in a single pass over the DataFrame."""
+    type_overrides = column_types or {}
+    sub_overrides = column_sub_types or {}
+    default_opts = ChartOptions()
+
+    resolved: list[tuple[str, ColumnSemanticType, ColumnSubType | None, int]] = []
+    for col_name in df.columns:
+        kind, sub, _ = _resolve_semantics(df, col_name, type_overrides, sub_overrides)
+        n_uniq = int(df[col_name].drop_nulls().n_unique()) if df.height > 0 else 0
+        resolved.append((col_name, kind, sub, n_uniq))
+
+    numeric_cols = [c for c, k, _, u in resolved if k == "numeric" and u > 0]
+    datetime_cols = [c for c, k, _, u in resolved if k == "datetime" and u > 0]
+    ordinal_cols = [c for c, k, _, u in resolved if k == "ordinal" and u > 0]
+
+    # Prefer currency / revenue-like column as primary quantitative measure
+    primary_num: str | None = next(
+        (c for c, k, s, u in resolved if k == "numeric" and s == "currency" and u > 0),
+        numeric_cols[0] if numeric_cols else None,
+    )
+
+    items: list[dict[str, Any]] = []
+    covered_cols: set[str] = set()
+    used_counter = 0
+
+    def _append_chart(
+        *,
+        section: Literal["overview", "relationships", "distributions"],
+        kind: ChartKindRequest,
+        cols: list[str],
+        span: Literal[1, 2] = 1,
+        col_ref: str | None = None,
+        options: ChartOptions | None = None,
+    ) -> ChartPayloadModel | None:
+        nonlocal used_counter
+        try:
+            payload = build_chart_payload(
+                df,
+                kind=kind,
+                columns=cols,
+                column_types=type_overrides,
+                column_sub_types=sub_overrides,
+                options=options or default_opts,
+            )
+        except ValueError:
+            return None
+
+        if payload.meta.rowsUsed == 0 and payload.type != "missing_matrix":
+            return None
+        used_counter += 1
+        items.append(
+            {
+                "id": f"vb-{section}-{payload.type}-{used_counter}",
+                "section": section,
+                "span": span,
+                "columnRef": col_ref,
+                "payload": payload.model_dump(),
+            }
+        )
+        for c in cols:
+            covered_cols.add(c)
+        return payload
+
+    # 1. OVERVIEW (dataset-wide)
+    if df.height > 0 and df.width > 0:
+        _append_chart(
+            section="overview",
+            kind="missing_matrix",
+            cols=[],
+            span=2,
+        )
+
+    if len(numeric_cols) >= 2:
+        corr_span: Literal[1, 2] = 2 if len(numeric_cols) >= 5 else 1
+        _append_chart(
+            section="overview",
+            kind="heatmap",
+            cols=numeric_cols[:15],
+            span=corr_span,
+        )
+
+    if ordinal_cols:
+        _append_chart(
+            section="overview",
+            kind="likert",
+            cols=ordinal_cols[:10],
+            span=2 if len(ordinal_cols) >= 2 else 1,
+            col_ref=ordinal_cols[0] if len(ordinal_cols) == 1 else None,
+        )
+
+    # 2. RELATIONSHIPS (cross-column multivariate)
+    for dt_col in datetime_cols[:1]:
+        ts_cols = [dt_col, primary_num] if primary_num else [dt_col]
+        _append_chart(
+            section="relationships",
+            kind="timeseries",
+            cols=ts_cols,
+            span=2,
+            col_ref=dt_col,
+        )
+
+    # Pick strongest correlated numeric pair for Scatter (+ color group if clean)
+    cat_for_group = [
+        c
+        for c, k, _, u in resolved
+        if k in ("categorical", "boolean", "ordinal") and 2 <= u <= 8
+    ]
+    if len(numeric_cols) >= 2 and df.height >= 3:
+        best_pair: tuple[str, str] | None = None
+        best_abs_r = -1.0
+        candidates = numeric_cols[:8]
+        for i in range(len(candidates)):
+            for j in range(i + 1, len(candidates)):
+                ca, cb = candidates[i], candidates[j]
+                pair_df = df.select(
+                    [
+                        pl.col(ca).cast(pl.Float64, strict=False).alias("_a"),
+                        pl.col(cb).cast(pl.Float64, strict=False).alias("_b"),
+                    ]
+                ).drop_nulls()
+                if pair_df.height < 3:
+                    continue
+                sa = float(pair_df["_a"].std() or 0.0)
+                sb = float(pair_df["_b"].std() or 0.0)
+                if sa <= 1e-12 or sb <= 1e-12:
+                    continue
+                r_raw = pair_df.select(pl.corr("_a", "_b", method="pearson")).item()
+                if r_raw is not None and math.isfinite(float(r_raw)):
+                    abs_r = abs(float(r_raw))
+                    if abs_r > best_abs_r:
+                        best_abs_r = abs_r
+                        best_pair = (ca, cb)
+
+        if best_pair is None:
+            best_pair = (candidates[0], candidates[1])
+        scatter_cols = (
+            [best_pair[0], best_pair[1], cat_for_group[0]]
+            if cat_for_group
+            else [best_pair[0], best_pair[1]]
+        )
+        _append_chart(
+            section="relationships",
+            kind="scatter",
+            cols=scatter_cols,
+            span=1,
+        )
+
+    # Grouped BoxPlot (primary numeric vs cleanest group)
+    box_groups = [
+        c
+        for c, k, _, u in resolved
+        if k in ("categorical", "ordinal", "boolean") and 2 <= u <= 10
+    ]
+    if primary_num and box_groups:
+        _append_chart(
+            section="relationships",
+            kind="boxplot",
+            cols=[primary_num, box_groups[0]],
+            span=1,
+        )
+
+    # Crosstab Heatmap (top 2 categorical/boolean/ordinal dims)
+    crosstab_dims = [
+        c
+        for c, k, s, u in resolved
+        if (k in ("categorical", "ordinal", "boolean") or (k == "geo" and s != "coordinate"))
+        and 2 <= u <= 12
+    ]
+    if len(crosstab_dims) >= 2:
+        ct_cols = (
+            [crosstab_dims[0], crosstab_dims[1], primary_num]
+            if primary_num
+            else [crosstab_dims[0], crosstab_dims[1]]
+        )
+        _append_chart(
+            section="relationships",
+            kind="heatmap",
+            cols=ct_cols,
+            span=1,
+        )
+
+    # Treemap hierarchy
+    tree_dims = [
+        c
+        for c, k, s, u in resolved
+        if (k == "categorical" or (k == "geo" and s != "coordinate"))
+        and 2 <= u <= 30
+    ]
+    if tree_dims:
+        tree_cols = [*tree_dims[:2], *([primary_num] if primary_num else [])]
+        _append_chart(
+            section="relationships",
+            kind="treemap",
+            cols=tree_cols,
+            span=1,
+        )
+
+    # 3. PER-COLUMN DISTRIBUTIONS (skip ID & free_text; cap at 12 columns for speed)
+    dist_candidates = [
+        (c, k)
+        for c, k, s, u in resolved
+        if u > 0
+        and k in ("numeric", "categorical", "boolean", "geo", "ordinal")
+        and not (k == "geo" and s == "coordinate")
+    ]
+    for col_name, col_kind in dist_candidates[:12]:
+        if col_kind == "numeric":
+            _append_chart(
+                section="distributions",
+                kind="histogram",
+                cols=[col_name],
+                span=1,
+                col_ref=col_name,
+            )
+            _append_chart(
+                section="distributions",
+                kind="qqplot",
+                cols=[col_name],
+                span=1,
+                col_ref=col_name,
+            )
+        elif col_kind == "boolean":
+            _append_chart(
+                section="distributions",
+                kind="donut",
+                cols=[col_name],
+                span=1,
+                col_ref=col_name,
+            )
+        else:
+            _append_chart(
+                section="distributions",
+                kind="bar",
+                cols=[col_name],
+                span=1,
+                col_ref=col_name,
+            )
+
+    return {
+        "generatedAt": dt.datetime.now(dt.UTC).isoformat(),
+        "totalCharts": len(items),
+        "totalColumnsCovered": len(covered_cols),
+        "datasetCols": df.width,
+        "items": items,
+    }

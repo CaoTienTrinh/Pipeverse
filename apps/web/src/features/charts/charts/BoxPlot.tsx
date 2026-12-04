@@ -10,8 +10,6 @@ import { ChartTooltip } from "../core/Tooltip";
 import { useChartSize } from "../core/useChartSize";
 import type { BoxPlotPayload } from "../types";
 
-const M = { top: 14, right: 20, bottom: 32, left: 130 };
-
 export default function BoxPlot({ payload }: { payload: BoxPlotPayload }) {
   const { ref, width } = useChartSize<HTMLDivElement>();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -20,6 +18,9 @@ export default function BoxPlot({ payload }: { payload: BoxPlotPayload }) {
   const { groups } = payload.data;
   if (groups.length === 0) return null;
 
+  const leftM =
+    width > 0 ? Math.min(126, Math.max(84, Math.floor(width * 0.26))) : 115;
+  const M = { top: 14, right: 18, bottom: 32, left: leftM };
   const H = Math.max(160, groups.length * 46 + M.top + M.bottom);
   const iw = Math.max(0, width - M.left - M.right);
   const ih = H - M.top - M.bottom;
@@ -56,9 +57,15 @@ export default function BoxPlot({ payload }: { payload: BoxPlotPayload }) {
           }}
         >
           <g transform={`translate(${M.left},${M.top})`}>
-            <AxisLeftBand scale={y} />
+            <AxisLeftBand
+              scale={y}
+              maxChars={Math.max(10, Math.floor(leftM / 7.2))}
+            />
             <g transform={`translate(0,${ih})`}>
-              <AxisBottom scale={x} />
+              <AxisBottom
+                scale={x}
+                tickCount={Math.max(3, Math.floor(iw / 85))}
+              />
             </g>
 
             {groups.map((g, idx) => {

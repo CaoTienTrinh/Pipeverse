@@ -1,8 +1,6 @@
 "use client";
 
 import type {
-  ChartKindRequest,
-  ChartPayload,
   ColumnSemanticType,
   ColumnSubType,
   DatasetKind,
@@ -15,11 +13,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Layers,
-  Loader2,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -48,7 +45,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BusinessAnalystPanel } from "@/features/business/BusinessAnalystPanel";
-import { ChartRenderer } from "@/features/charts/ChartRenderer";
+import { VisualBoard } from "@/features/charts/VisualBoard";
 import { Sparkline } from "@/features/charts/charts/Sparkline";
 import { QualityCleaningPanel } from "@/features/cleaning/QualityCleaningPanel";
 import {
@@ -90,25 +87,6 @@ const DATASET_KIND_LABELS: Record<DatasetKind, string> = {
   geo: "Địa lý (Geo Dataset)",
 };
 
-const CHART_KIND_OPTIONS: Array<{ value: ChartKindRequest; label: string }> = [
-  { value: "auto", label: "Tự động gợi ý (Auto)" },
-  { value: "histogram", label: "Histogram (Freedman–Diaconis)" },
-  { value: "boxplot", label: "BoxPlot (IQR & Ngoại lệ)" },
-  { value: "bar", label: "Bar Chart (Top-N + Khác)" },
-  { value: "donut", label: "Donut Chart (Tỷ trọng vòng)" },
-  { value: "treemap", label: "Treemap (Phân cấp d3-hierarchy)" },
-  { value: "timeseries", label: "Time Series (Resample + Brush Zoom)" },
-  { value: "scatter", label: "Scatter Plot (Delaunay + Hồi quy)" },
-  { value: "heatmap", label: "Heatmap (Tương quan / Bảng chéo)" },
-  { value: "likert", label: "Likert Diverging Bar (Thang thứ tự)" },
-  { value: "qqplot", label: "QQ-Plot (Kiểm tra chuẩn tắc)" },
-  { value: "missing_matrix", label: "Missing Matrix (Canvas dữ liệu thiếu)" },
-];
-
-type VisualPresetMode = "columns" | "correlation" | "missing_matrix" | "likert_all";
-
-const NONE_EXTRA_COL = "__none__";
-
 function formatBytes(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined) return "—";
   if (bytes < 1024) return `${bytes} B`;
@@ -145,39 +123,18 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [updatingCol, setUpdatingCol] = useState<string | null>(null);
 
-  // D3 Visual Explorer state
-  const [presetMode, setPresetMode] = useState<VisualPresetMode>("columns");
-  const [primaryCol, setPrimaryCol] = useState<string>("");
-  const [secondaryCol, setSecondaryCol] = useState<string>(NONE_EXTRA_COL);
-  const [tertiaryCol, setTertiaryCol] = useState<string>(NONE_EXTRA_COL);
-  const [chartKind, setChartKind] = useState<ChartKindRequest>("auto");
-  const [chartPayload, setChartPayload] = useState<ChartPayload | null>(null);
-  const [loadingChart, setLoadingChart] = useState(false);
-  const [chartError, setChartError] = useState<string | null>(null);
-
-  const chartReqSeq = useRef(0);
+  // All-in-one D3 Visual Board state (no filters)
+  const [focusTarget, setFocusTarget] = useState<{
+    column: string;
+    seq: number;
+  } | null>(null);
+  const [boardRevision, setBoardRevision] = useState(0);
 
   const loadOverview = useCallback(async () => {
     try {
       setError(null);
       const res = await api.getDatasetOverview(datasetId);
       setData(res);
-      const colNames = new Set(res.columns.map((c) => c.name));
-      if (res.columns.length > 0) {
-        const firstNonId = res.columns.find((c) => c.effectiveType !== "id");
-        const fallbackCol = (firstNonId ?? res.columns[0]).name;
-        setPrimaryCol((prev) => (prev && colNames.has(prev) ? prev : fallbackCol));
-        setSecondaryCol((prev) =>
-          prev !== NONE_EXTRA_COL && colNames.has(prev) ? prev : NONE_EXTRA_COL,
-        );
-        setTertiaryCol((prev) =>
-          prev !== NONE_EXTRA_COL && colNames.has(prev) ? prev : NONE_EXTRA_COL,
-        );
-      } else {
-        setPrimaryCol("");
-        setSecondaryCol(NONE_EXTRA_COL);
-        setTertiaryCol(NONE_EXTRA_COL);
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không tải được dataset");
     } finally {
@@ -216,90 +173,6 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
     };
   }, [datasetId, data?.dataset.status, data?.version?.id, previewPage]);
 
-  const fetchChart = useCallback(
-    async (
-      mode: VisualPresetMode,
-      col1: string,
-      col2: string,
-      col3: string,
-      kind: ChartKindRequest,
-    ) => {
-      if (data?.dataset.status !== "READY") return;
-      if (mode === "columns" && !col1 && kind !== "missing_matrix") return;
-
-      const seq = ++chartReqSeq.current;
-      setLoadingChart(true);
-      setChartError(null);
-      try {
-        let reqKind: ChartKindRequest = kind;
-        let cols: string[] = [];
-
-        if (mode === "correlation") {
-          reqKind = "heatmap";
-          cols = [];
-        } else if (mode === "missing_matrix") {
-          reqKind = "missing_matrix";
-          cols = [];
-        } else if (mode === "likert_all") {
-          reqKind = "likert";
-          cols = [];
-        } else if (kind === "missing_matrix") {
-          cols = [];
-        } else {
-          const picked = [col1];
-          if (col2 && col2 !== NONE_EXTRA_COL && !picked.includes(col2)) {
-            picked.push(col2);
-          }
-          if (col3 && col3 !== NONE_EXTRA_COL && !picked.includes(col3)) {
-            picked.push(col3);
-          }
-          cols = picked;
-        }
-
-        const res = await api.createChart(datasetId, {
-          kind: reqKind,
-          columns: cols,
-        });
-        if (seq === chartReqSeq.current) {
-          setChartPayload(res);
-        }
-      } catch (err) {
-        if (seq === chartReqSeq.current) {
-          setChartError(
-            err instanceof Error ? err.message : "Không thể dựng biểu đồ",
-          );
-        }
-      } finally {
-        if (seq === chartReqSeq.current) {
-          setLoadingChart(false);
-        }
-      }
-    },
-    [datasetId, data?.dataset.status],
-  );
-
-  useEffect(() => {
-    if (activeTab !== "visualize") return;
-    let active = true;
-    Promise.resolve().then(() => {
-      if (active) {
-        void fetchChart(presetMode, primaryCol, secondaryCol, tertiaryCol, chartKind);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [
-    activeTab,
-    presetMode,
-    primaryCol,
-    secondaryCol,
-    tertiaryCol,
-    chartKind,
-    data?.version?.id,
-    fetchChart,
-  ]);
-
   async function handleTypeChange(
     colName: string,
     userType: ColumnSemanticType,
@@ -312,6 +185,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
         userSubType: defaultSub,
       });
       await loadOverview();
+      setBoardRevision((r) => r + 1);
     } finally {
       setUpdatingCol(null);
     }
@@ -325,46 +199,22 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
     try {
       await api.updateColumnType(datasetId, colName, { userSubType });
       await loadOverview();
+      setBoardRevision((r) => r + 1);
     } finally {
       setUpdatingCol(null);
     }
   }
 
   function handleQuickVisualizeColumn(colName: string) {
-    setPresetMode("columns");
-    setPrimaryCol(colName);
-    setSecondaryCol(NONE_EXTRA_COL);
-    setTertiaryCol(NONE_EXTRA_COL);
-    setChartKind("auto");
+    setFocusTarget((prev) => ({ column: colName, seq: (prev?.seq ?? 0) + 1 }));
     setActiveTab("visualize");
-  }
-
-  function handleChartKindChange(nextKind: ChartKindRequest) {
-    setChartKind(nextKind);
-    if (!data) return;
-    // Auto-pick a sensible 2nd column if user picks scatter or crosstab heatmap with only 1 col selected
-    if (
-      (nextKind === "scatter" || nextKind === "heatmap") &&
-      secondaryCol === NONE_EXTRA_COL
-    ) {
-      const candidate =
-        nextKind === "scatter"
-          ? data.columns.find(
-              (c) => c.name !== primaryCol && c.effectiveType === "numeric",
-            )
-          : data.columns.find(
-              (c) => c.name !== primaryCol && c.effectiveType !== "id",
-            );
-      if (candidate) {
-        setSecondaryCol(candidate.name);
-      }
-    }
   }
 
   async function handleVersionChanged() {
     setPreviewPage(1);
-    setChartPayload(null);
+    setFocusTarget(null);
     await loadOverview();
+    setBoardRevision((r) => r + 1);
   }
 
   const profile = data?.profile;
@@ -372,7 +222,7 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
     profile?.warnings.filter((w) => w.code !== "suspected_id").length ?? 0;
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <div className="space-y-2">
         <Link
           href="/"
@@ -435,18 +285,18 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
           }}
           className="space-y-6"
         >
-          <TabsList>
-            <TabsTrigger value="overview">Tổng quan (UC2)</TabsTrigger>
-            <TabsTrigger value="columns">Cột & Kiểu 3 tầng (UC1)</TabsTrigger>
+          <TabsList className="h-auto flex-wrap gap-1">
+            <TabsTrigger value="overview">Tổng quan</TabsTrigger>
+            <TabsTrigger value="columns">Cột & Kiểu dữ liệu</TabsTrigger>
             <TabsTrigger value="quality">
-              Chất lượng & Làm sạch (UC4)
+              Chất lượng & Làm sạch
               {actionableWarningCount > 0 && (
                 <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px]">
                   {actionableWarningCount}
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="visualize">Trực quan D3.js (UC3)</TabsTrigger>
+            <TabsTrigger value="visualize">Trực quan D3.js</TabsTrigger>
             <TabsTrigger value="business">Phân tích Kinh doanh</TabsTrigger>
           </TabsList>
 
@@ -770,190 +620,15 @@ export function DatasetView({ datasetId }: { datasetId: string }) {
             />
           </TabsContent>
 
-          {/* TAB 4: D3 VISUALIZATION (UC3) */}
+          {/* TAB 4: ALL-IN-ONE D3 VISUALIZATION BOARD (NO FILTERS) */}
           <TabsContent value="visualize" className="space-y-6">
-            <Card>
-              <CardHeader className="space-y-3">
-                <div>
-                  <CardTitle className="text-base">
-                    Studio Trực quan D3.js — 11 Loại Biểu đồ & Brush Zoom (UC3)
-                  </CardTitle>
-                  <CardDescription>
-                    Python tính toán thống kê & mật độ (Freedman–Diaconis, IQR,
-                    OLS, Pearson/Spearman, Hierarchy, Quantiles) • React dựng
-                    SVG/Canvas & D3 tính toán toán học.
-                  </CardDescription>
-                </div>
-
-                {/* Dataset-wide Quick Presets */}
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button
-                    size="xs"
-                    variant={presetMode === "columns" ? "default" : "outline"}
-                    onClick={() => setPresetMode("columns")}
-                  >
-                    Khám phá theo cột (1–3 biến)
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant={
-                      presetMode === "correlation" ? "default" : "outline"
-                    }
-                    onClick={() => setPresetMode("correlation")}
-                  >
-                    Ma trận Tương quan (Heatmap toàn bảng)
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant={
-                      presetMode === "missing_matrix" ? "default" : "outline"
-                    }
-                    onClick={() => setPresetMode("missing_matrix")}
-                  >
-                    Bản đồ Dữ liệu Thiếu (Canvas)
-                  </Button>
-                  <Button
-                    size="xs"
-                    variant={
-                      presetMode === "likert_all" ? "default" : "outline"
-                    }
-                    onClick={() => setPresetMode("likert_all")}
-                  >
-                    So sánh Thang đo Likert
-                  </Button>
-                </div>
-              </CardHeader>
-
-              {presetMode === "columns" && (
-                <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Cột 1 (Trục chính / Nhóm cha)
-                    </span>
-                    <Select
-                      value={primaryCol}
-                      onValueChange={(v) => {
-                        if (v) setPrimaryCol(v);
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Chọn cột" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {data.columns.map((c) => (
-                          <SelectItem key={c.id} value={c.name}>
-                            {c.name} ({c.effectiveType})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Cột 2 (Trục Y / Nhóm con / Giá trị)
-                    </span>
-                    <Select
-                      value={secondaryCol}
-                      onValueChange={(v) => {
-                        if (v) setSecondaryCol(v);
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NONE_EXTRA_COL}>
-                          (Không dùng cột 2)
-                        </SelectItem>
-                        {data.columns
-                          .filter((c) => c.name !== primaryCol)
-                          .map((c) => (
-                            <SelectItem key={c.id} value={c.name}>
-                              {c.name} ({c.effectiveType})
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Cột 3 (Màu nhóm / Trọng số — tùy chọn)
-                    </span>
-                    <Select
-                      value={tertiaryCol}
-                      onValueChange={(v) => {
-                        if (v) setTertiaryCol(v);
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NONE_EXTRA_COL}>
-                          (Không dùng cột 3)
-                        </SelectItem>
-                        {data.columns
-                          .filter(
-                            (c) =>
-                              c.name !== primaryCol && c.name !== secondaryCol,
-                          )
-                          .map((c) => (
-                            <SelectItem key={c.id} value={c.name}>
-                              {c.name} ({c.effectiveType})
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      Loại biểu đồ D3 (11 loại)
-                    </span>
-                    <Select
-                      value={chartKind}
-                      onValueChange={(v) => {
-                        if (v) handleChartKindChange(v as ChartKindRequest);
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CHART_KIND_OPTIONS.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </CardContent>
-              )}
-            </Card>
-
-            {loadingChart && (
-              <Card>
-                <CardContent className="flex h-64 items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" />
-                  Python đang tính toán payload biểu đồ...
-                </CardContent>
-              </Card>
-            )}
-
-            {chartError && !loadingChart && (
-              <Alert variant="destructive">
-                <AlertCircle className="size-4" />
-                <AlertTitle>Không thể vẽ biểu đồ</AlertTitle>
-                <AlertDescription>{chartError}</AlertDescription>
-              </Alert>
-            )}
-
-            {chartPayload && !loadingChart && !chartError && (
-              <ChartRenderer payload={chartPayload} />
-            )}
+            <VisualBoard
+              datasetId={datasetId}
+              versionId={data.version?.id}
+              revision={boardRevision}
+              focusTarget={focusTarget}
+              onClearFocus={() => setFocusTarget(null)}
+            />
           </TabsContent>
 
           {/* TAB 5: BUSINESS ANALYST (UC5 / UC7) */}

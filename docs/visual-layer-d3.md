@@ -23,7 +23,7 @@ Import theo từng module (`d3-scale`, `d3-array`, `d3-shape`, `d3-format`, `d3-
 
 ## 2. Hợp đồng dữ liệu giữa Python và Next
 
-**Yêu cầu vẽ** (`Next → Nest → Python`):
+**Yêu cầu vẽ đơn lẻ** (`Next → Nest → Python`):
 ```json
 POST /datasets/:id/charts
 {
@@ -33,6 +33,12 @@ POST /datasets/:id/charts
   "options": { "topN": 12, "bins": "auto", "resample": "auto" }
 }
 ```
+
+**Bảng Toàn cảnh 1-Pass (Auto-Dashboard không filter):**
+```json
+POST /datasets/:id/visual-board
+```
+Python đọc Parquet một lần duy nhất và trả về `VisualBoardResponse` gồm 3 nhóm biểu đồ hiển thị cùng lúc (`overview`, `relationships`, `distributions`) qua `VisualBoard.tsx`.
 
 **Payload trả về** có phong bì chung, phần `data` và `stats` tùy theo `type` (`histogram`, `boxplot`, `bar`, `timeseries`...), kèm `meta` (`rowsUsed`, `sampled`) và `hints` (`scale: "log"`, `reason`).
 

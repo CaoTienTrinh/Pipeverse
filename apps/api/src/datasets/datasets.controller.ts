@@ -96,6 +96,11 @@ export class DatasetsController {
     return this.datasetsService.buildChart(req.user.sub, id, dto);
   }
 
+  @Post(':id/visual-board')
+  getVisualBoard(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    return this.datasetsService.getVisualBoard(req.user.sub, id);
+  }
+
   @Post(':id/business-analysis')
   runBusinessAnalysis(
     @Req() req: AuthenticatedRequest,

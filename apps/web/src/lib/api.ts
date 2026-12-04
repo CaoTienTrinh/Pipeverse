@@ -10,6 +10,7 @@ import type {
   DatasetProfile,
   DatasetVersionItem,
   HealthCheckResponse,
+  VisualBoardResponse,
 } from "@pipeverse/contracts";
 
 const API_BASE_URL = (
@@ -255,6 +256,11 @@ export const api = {
     apiFetch<ChartPayload>(`/datasets/${datasetId}/charts`, {
       method: "POST",
       body: JSON.stringify(request),
+    }),
+
+  getVisualBoard: (datasetId: string) =>
+    apiFetch<VisualBoardResponse>(`/datasets/${datasetId}/visual-board`, {
+      method: "POST",
     }),
 
   runBusinessAnalysis: (datasetId: string, mapping?: BusinessColumnMapping) =>

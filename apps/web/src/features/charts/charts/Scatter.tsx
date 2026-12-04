@@ -102,27 +102,30 @@ export default function Scatter({ payload }: { payload: ScatterPayload }) {
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {groups.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            {groups.map((g) => (
-              <span key={g} className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block size-2.5 rounded-full"
-                  style={{
-                    backgroundColor:
-                      g === "Khác" ? CHART_UI_COLORS.otherBar : colorScale(g),
-                  }}
-                />
-                <span className="text-muted-foreground">{g}</span>
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            Rê chuột bất kỳ đâu trên biểu đồ để bắt điểm gần nhất (Delaunay)
-          </span>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-3">
+          {groups.map((g) => (
+            <span key={g} className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block size-2.5 rounded-full"
+                style={{
+                  backgroundColor:
+                    g === "Khác" ? CHART_UI_COLORS.otherBar : colorScale(g),
+                }}
+              />
+              <span className="text-muted-foreground">{g}</span>
+            </span>
+          ))}
+          {regression && (
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <span
+                className="inline-block w-3.5 border-t-2 border-dashed"
+                style={{ borderColor: CHART_UI_COLORS.regressionLine }}
+              />
+              Hồi quy OLS
+            </span>
+          )}
+        </div>
 
         {densityBins.length > 0 && (
           <Button
@@ -182,7 +185,10 @@ export default function Scatter({ payload }: { payload: ScatterPayload }) {
               </defs>
               <AxisLeft scale={y} innerWidth={iw} />
               <g transform={`translate(0,${ih})`}>
-                <AxisBottom scale={x} />
+                <AxisBottom
+                  scale={x}
+                  tickCount={Math.max(3, Math.floor(iw / 85))}
+                />
               </g>
 
               <g clipPath={`url(#${clipId})`}>

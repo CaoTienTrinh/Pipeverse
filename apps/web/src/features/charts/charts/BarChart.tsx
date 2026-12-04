@@ -10,8 +10,6 @@ import { ChartTooltip } from "../core/Tooltip";
 import { useChartSize } from "../core/useChartSize";
 import type { BarChartPayload } from "../types";
 
-const M = { top: 10, right: 24, bottom: 30, left: 140 };
-
 export default function BarChart({ payload }: { payload: BarChartPayload }) {
   const { ref, width } = useChartSize<HTMLDivElement>();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -20,6 +18,9 @@ export default function BarChart({ payload }: { payload: BarChartPayload }) {
   const { items } = payload.data;
   if (items.length === 0) return null;
 
+  const leftM =
+    width > 0 ? Math.min(132, Math.max(84, Math.floor(width * 0.27))) : 120;
+  const M = { top: 10, right: 20, bottom: 30, left: leftM };
   const H = Math.max(180, items.length * 34 + M.top + M.bottom);
   const iw = Math.max(0, width - M.left - M.right);
   const ih = H - M.top - M.bottom;
@@ -49,9 +50,15 @@ export default function BarChart({ payload }: { payload: BarChartPayload }) {
           }}
         >
           <g transform={`translate(${M.left},${M.top})`}>
-            <AxisLeftBand scale={y} maxChars={20} />
+            <AxisLeftBand
+              scale={y}
+              maxChars={Math.max(10, Math.floor(leftM / 7.2))}
+            />
             <g transform={`translate(0,${ih})`}>
-              <AxisBottom scale={x} />
+              <AxisBottom
+                scale={x}
+                tickCount={Math.max(3, Math.floor(iw / 85))}
+              />
             </g>
 
             {items.map((it, idx) => {

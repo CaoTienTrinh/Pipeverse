@@ -51,7 +51,9 @@ export default function LikertBar({ payload }: { payload: LikertPayload }) {
 
   if (items.length === 0 || categories.length === 0) return null;
 
-  const M = { top: 12, right: 78, bottom: 32, left: 128 };
+  const leftM =
+    width > 0 ? Math.min(126, Math.max(84, Math.floor(width * 0.25))) : 115;
+  const M = { top: 12, right: 64, bottom: 32, left: leftM };
   const rowH = 38;
   const H = Math.max(180, items.length * rowH + M.top + M.bottom);
   const iw = Math.max(0, width - M.left - M.right);
@@ -96,11 +98,14 @@ export default function LikertBar({ payload }: { payload: LikertPayload }) {
             }}
           >
             <g transform={`translate(${M.left},${M.top})`}>
-              <AxisLeftBand scale={yBand} maxChars={18} />
+              <AxisLeftBand
+                scale={yBand}
+                maxChars={Math.max(10, Math.floor(leftM / 7.2))}
+              />
               <g transform={`translate(0,${ih})`}>
                 <AxisBottom
                   scale={x}
-                  tickCount={5}
+                  tickCount={Math.min(5, Math.max(3, Math.floor(iw / 85)))}
                   formatTick={(v) => `${Math.round(Math.abs(Number(v)) * 100)}%`}
                 />
               </g>

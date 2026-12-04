@@ -44,88 +44,110 @@ export default function Histogram({
   const meanX = x(payload.stats.mean);
 
   return (
-    <div ref={ref} className="relative w-full" style={{ height: H }}>
-      {width > 0 && (
-        <svg
-          width={width}
-          height={H}
-          role="img"
-          aria-label={`Histogram ${payload.columns[0]?.name}, trung vị ${payload.stats.median}`}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-          }}
-        >
-          <g transform={`translate(${M.left},${M.top})`}>
-            <AxisLeft scale={y} innerWidth={iw} />
-            <g transform={`translate(0,${ih})`}>
-              <AxisBottom scale={x} />
-            </g>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="inline-block w-3.5 border-t-2 border-dashed"
+            style={{ borderColor: CHART_UI_COLORS.medianLine }}
+          />
+          Trung vị ({formatFullNumber(payload.stats.median)})
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="inline-block w-3.5 border-t-2 border-dotted"
+            style={{ borderColor: CHART_UI_COLORS.meanLine }}
+          />
+          Trung bình ({formatFullNumber(payload.stats.mean)})
+        </span>
+      </div>
 
-            {bins.map((b, i) => {
-              const bx = x(b.x0) + 0.5;
-              const bw = Math.max(1, x(b.x1) - x(b.x0) - 1);
-              const by = y(b.count);
-              const bh = Math.max(0, ih - by);
-              return (
-                <rect
-                  key={i}
-                  x={bx}
-                  y={by}
-                  width={bw}
-                  height={bh}
-                  rx={2}
-                  fill={SEMANTIC_TYPE_COLORS.numeric}
-                  fillOpacity={hoverIdx === i ? 1 : 0.78}
-                  className="transition-opacity"
-                  onMouseEnter={() => setHoverIdx(i)}
-                  onMouseLeave={() => setHoverIdx(null)}
+      <div ref={ref} className="relative w-full" style={{ height: H }}>
+        {width > 0 && (
+          <svg
+            width={width}
+            height={H}
+            role="img"
+            aria-label={`Histogram ${payload.columns[0]?.name}, trung vị ${payload.stats.median}`}
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+            }}
+          >
+            <g transform={`translate(${M.left},${M.top})`}>
+              <AxisLeft scale={y} innerWidth={iw} />
+              <g transform={`translate(0,${ih})`}>
+                <AxisBottom
+                  scale={x}
+                  tickCount={Math.max(3, Math.floor(iw / 85))}
                 />
-              );
-            })}
+              </g>
 
-            {/* Median reference line */}
-            {Number.isFinite(medianX) && medianX >= 0 && medianX <= iw && (
-              <line
-                x1={medianX}
-                x2={medianX}
-                y1={0}
-                y2={ih}
-                stroke={CHART_UI_COLORS.medianLine}
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
-              />
-            )}
+              {bins.map((b, i) => {
+                const bx = x(b.x0) + 0.5;
+                const bw = Math.max(1, x(b.x1) - x(b.x0) - 1);
+                const by = y(b.count);
+                const bh = Math.max(0, ih - by);
+                return (
+                  <rect
+                    key={i}
+                    x={bx}
+                    y={by}
+                    width={bw}
+                    height={bh}
+                    rx={2}
+                    fill={SEMANTIC_TYPE_COLORS.numeric}
+                    fillOpacity={hoverIdx === i ? 1 : 0.78}
+                    className="transition-opacity"
+                    onMouseEnter={() => setHoverIdx(i)}
+                    onMouseLeave={() => setHoverIdx(null)}
+                  />
+                );
+              })}
 
-            {/* Mean reference line */}
-            {Number.isFinite(meanX) && meanX >= 0 && meanX <= iw && (
-              <line
-                x1={meanX}
-                x2={meanX}
-                y1={0}
-                y2={ih}
-                stroke={CHART_UI_COLORS.meanLine}
-                strokeWidth={1.25}
-                strokeDasharray="2 3"
-              />
-            )}
-          </g>
-        </svg>
-      )}
+              {/* Median reference line */}
+              {Number.isFinite(medianX) && medianX >= 0 && medianX <= iw && (
+                <line
+                  x1={medianX}
+                  x2={medianX}
+                  y1={0}
+                  y2={ih}
+                  stroke={CHART_UI_COLORS.medianLine}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                />
+              )}
 
-      {hoveredBin && (
-        <ChartTooltip x={mousePos.x} y={mousePos.y} containerWidth={width}>
-          <div className="font-medium">
-            [{formatFullNumber(hoveredBin.x0)} – {formatFullNumber(hoveredBin.x1)}]
-          </div>
-          <div className="mt-0.5 text-muted-foreground">
-            Số lượng:{" "}
-            <span className="font-semibold text-foreground">
-              {formatFullNumber(hoveredBin.count)}
-            </span>
-          </div>
-        </ChartTooltip>
-      )}
+              {/* Mean reference line */}
+              {Number.isFinite(meanX) && meanX >= 0 && meanX <= iw && (
+                <line
+                  x1={meanX}
+                  x2={meanX}
+                  y1={0}
+                  y2={ih}
+                  stroke={CHART_UI_COLORS.meanLine}
+                  strokeWidth={1.25}
+                  strokeDasharray="2 3"
+                />
+              )}
+            </g>
+          </svg>
+        )}
+
+        {hoveredBin && (
+          <ChartTooltip x={mousePos.x} y={mousePos.y} containerWidth={width}>
+            <div className="font-medium">
+              [{formatFullNumber(hoveredBin.x0)} – {formatFullNumber(hoveredBin.x1)}]
+            </div>
+            <div className="mt-0.5 text-muted-foreground">
+              Số lượng:{" "}
+              <span className="font-semibold text-foreground">
+                {formatFullNumber(hoveredBin.count)}
+              </span>
+            </div>
+          </ChartTooltip>
+        )}
+      </div>
     </div>
   );
 }

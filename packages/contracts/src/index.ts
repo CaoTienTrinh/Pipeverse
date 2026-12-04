@@ -479,6 +479,27 @@ export type ChartPayload =
   | QQPlotPayload
   | MissingMatrixPayload;
 
+export type VisualBoardSection =
+  | 'overview'
+  | 'relationships'
+  | 'distributions';
+
+export interface VisualBoardItem {
+  id: string;
+  section: VisualBoardSection;
+  span?: 1 | 2;
+  columnRef?: string | null;
+  payload: ChartPayload;
+}
+
+export interface VisualBoardResponse {
+  generatedAt: string;
+  totalCharts: number;
+  totalColumnsCovered: number;
+  datasetCols: number;
+  items: VisualBoardItem[];
+}
+
 // ============================================================================
 // UC4: Guided Data Cleaning & Immutable Versioning Contracts
 // ============================================================================

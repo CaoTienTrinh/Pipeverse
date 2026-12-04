@@ -7,7 +7,7 @@ import {
   type HierarchyRectangularNode,
 } from "d3-hierarchy";
 import { scaleOrdinal } from "d3-scale";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   formatCompactNumber,
   formatFullNumber,
@@ -22,6 +22,7 @@ import type { TreemapNode, TreemapPayload } from "../types";
 const H = 310;
 
 export default function Treemap({ payload }: { payload: TreemapPayload }) {
+  const uid = useId().replace(/:/g, "");
   const { ref, width } = useChartSize<HTMLDivElement>();
   const [hoverLeaf, setHoverLeaf] =
     useState<HierarchyRectangularNode<TreemapNode> | null>(null);
@@ -89,8 +90,9 @@ export default function Treemap({ payload }: { payload: TreemapPayload }) {
             const textColor = isOther ? "#f8fafc" : "#09090b";
             const val = leaf.value ?? 0;
             const share = val / total;
-            const canShowTitle = w >= 54 && h >= 26;
-            const canShowValue = w >= 66 && h >= 44;
+            const canShowTitle = w >= 56 && h >= 26;
+            const canShowValue = w >= 72 && h >= 44;
+            const tileClipId = `${uid}-t-${i}`;
 
             return (
               <g
@@ -99,6 +101,11 @@ export default function Treemap({ payload }: { payload: TreemapPayload }) {
                 onMouseEnter={() => setHoverLeaf(leaf)}
                 onMouseLeave={() => setHoverLeaf(null)}
               >
+                <defs>
+                  <clipPath id={tileClipId}>
+                    <rect width={Math.max(0, w - 4)} height={h} rx={4} />
+                  </clipPath>
+                </defs>
                 <rect
                   width={w}
                   height={h}
@@ -108,35 +115,35 @@ export default function Treemap({ payload }: { payload: TreemapPayload }) {
                   stroke={hoverLeaf === leaf ? "#ffffff" : "none"}
                   strokeWidth={hoverLeaf === leaf ? 1.5 : 0}
                 />
-                {canShowTitle && (
-                  <text
-                    x={7}
-                    y={16}
-                    fontSize={11}
-                    fontWeight={600}
-                    fill={textColor}
-                    pointerEvents="none"
-                  >
-                    {truncateLabel(
-                      leaf.parent && leaf.parent.data.name !== "root"
-                        ? `${branch} / ${leaf.data.name}`
-                        : leaf.data.name,
-                      Math.max(6, Math.floor(w / 7)),
-                    )}
-                  </text>
-                )}
-                {canShowValue && (
-                  <text
-                    x={7}
-                    y={32}
-                    fontSize={10.5}
-                    fill={textColor}
-                    fillOpacity={0.85}
-                    pointerEvents="none"
-                  >
-                    {formatCompactNumber(val)} ({formatRatioPercent(share)})
-                  </text>
-                )}
+                <g clipPath={`url(#${tileClipId})`} pointerEvents="none">
+                  {canShowTitle && (
+                    <text
+                      x={7}
+                      y={16}
+                      fontSize={11}
+                      fontWeight={600}
+                      fill={textColor}
+                    >
+                      {truncateLabel(
+                        leaf.parent && leaf.parent.data.name !== "root"
+                          ? `${branch} / ${leaf.data.name}`
+                          : leaf.data.name,
+                        Math.max(5, Math.floor((w - 14) / 7.4)),
+                      )}
+                    </text>
+                  )}
+                  {canShowValue && (
+                    <text
+                      x={7}
+                      y={32}
+                      fontSize={10.5}
+                      fill={textColor}
+                      fillOpacity={0.85}
+                    >
+                      {formatCompactNumber(val)} ({formatRatioPercent(share)})
+                    </text>
+                  )}
+                </g>
               </g>
             );
           })}

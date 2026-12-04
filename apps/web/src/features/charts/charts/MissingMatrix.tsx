@@ -67,11 +67,13 @@ export default function MissingMatrix({
     if (!ctx) return;
 
     ctx.scale(dpr, dpr);
-    ctx.fillStyle = "#09090b";
+    const isDark = document.documentElement.classList.contains("dark");
+    ctx.fillStyle = isDark ? "#0c0f17" : "#f8fafc";
     ctx.fillRect(0, 0, width, H);
 
     const bw = colScale.bandwidth();
     const bandH = Math.max(1, ih / grid.length);
+    const showColLabels = bw >= 34;
 
     // Column headers + mini missing ratio bar
     ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
@@ -80,24 +82,26 @@ export default function MissingMatrix({
     columns.forEach((col) => {
       const cx = colScale(col.name) ?? 0;
       // Top mini-bar background
-      ctx.fillStyle = "#1e293b";
+      ctx.fillStyle = isDark ? "#1e293b" : "#e2e8f0";
       ctx.fillRect(cx, 24, bw, 8);
       // Missing ratio fill (rose-400)
       if (col.missingRatio > 0) {
         ctx.fillStyle = "#fb7185";
         ctx.fillRect(cx, 24, Math.max(2, bw * col.missingRatio), 8);
       }
-      ctx.fillStyle = "#cbd5e1";
-      ctx.fillText(
-        truncateLabel(col.name, Math.max(4, Math.floor(bw / 6.5))),
-        cx + bw / 2,
-        16,
-      );
+      if (showColLabels) {
+        ctx.fillStyle = isDark ? "#cbd5e1" : "#334155";
+        ctx.fillText(
+          truncateLabel(col.name, Math.max(4, Math.floor((bw - 4) / 6.8))),
+          cx + bw / 2,
+          16,
+        );
+      }
     });
 
     // Row index ticks on left
     ctx.textAlign = "right";
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = isDark ? "#94a3b8" : "#64748b";
     const tickCount = Math.min(5, grid.length);
     for (let t = 0; t <= tickCount; t++) {
       const bandIdx = Math.floor((t / tickCount) * (grid.length - 1));
@@ -106,7 +110,7 @@ export default function MissingMatrix({
       ctx.fillText(`#${rowNum}`, M.left - 8, yPos + 4);
     }
 
-    // Matrix bands: present = slate-800, missing intensity = rose/amber
+    // Matrix bands: present = slate-800/200, missing intensity = rose
     for (let r = 0; r < grid.length; r++) {
       const yPos = rowScale(r);
       const rowVals = grid[r];
@@ -114,7 +118,7 @@ export default function MissingMatrix({
         const cx = colScale(columns[c].name) ?? 0;
         const miss = rowVals[c] ?? 0;
         if (miss <= 0) {
-          ctx.fillStyle = "#1e293b";
+          ctx.fillStyle = isDark ? "#1e293b" : "#e2e8f0";
         } else {
           const alpha = 0.35 + 0.65 * miss;
           ctx.fillStyle = `rgba(251, 113, 133, ${alpha.toFixed(2)})`;
