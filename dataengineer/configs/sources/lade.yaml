@@ -1,9 +1,11 @@
+# Cấu hình nguồn Pipeline 1: Bộ dữ liệu giao nhận chặng cuối Cainiao-AI/LaDe (HuggingFace)
 source_name: "lade"
 pipeline_id: "pipeline_1"
 source_type: "static_dataset"
 license: "Apache-2.0"
 repository_url: "https://huggingface.co/datasets/Cainiao-AI/LaDe"
 
+# 4 nhóm dữ liệu con của LaDe (tự động loại bỏ 3 file sample ở thư mục gốc)
 datasets:
   delivery:
     group: "LaDe-D"

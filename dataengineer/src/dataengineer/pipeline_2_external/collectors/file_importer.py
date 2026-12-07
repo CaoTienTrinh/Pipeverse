@@ -1,4 +1,4 @@
-"""External Multi-Format Dataset Importer (CSV, JSON, Parquet — Task 2.3 & AC-03)."""
+# Mục đích: Nhập các file dataset bên ngoài (CSV, TSV, JSON, Parquet) vào Raw Storage của Pipeline 2.
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from dataengineer.raw_storage.writer import RawStorageWriter
 
 
 class ExternalFileImporter(BaseCollector):
-    """Imports external static files (CSV, JSON, Parquet) into Pipeline 2 Raw Storage."""
+    # Bộ nhập file tĩnh bên ngoài, giữ nguyên file gốc trong original/ trước khi chuyển sang bảng
 
     def __init__(self, source_config: dict[str, Any], contract: dict[str, Any]) -> None:
         super().__init__(source_config, contract)
@@ -26,6 +26,7 @@ class ExternalFileImporter(BaseCollector):
         raw_bytes = path.read_bytes()
         suffix = path.suffix.lower()
 
+        # Tự chọn bộ đọc phù hợp với đuôi định dạng file
         if suffix == ".csv":
             df = parse_csv_bytes(raw_bytes)
         elif suffix == ".tsv":
@@ -37,7 +38,7 @@ class ExternalFileImporter(BaseCollector):
         elif suffix == ".parquet":
             df = parse_parquet_bytes(raw_bytes)
         else:
-            raise ValueError(f"Unsupported external file format: {suffix}")
+            raise ValueError(f"Chưa hỗ trợ định dạng file ngoài: {suffix}")
 
         return self.writer.write_dataframe_batch(
             batch_id=batch_id,
@@ -51,5 +52,5 @@ class ExternalFileImporter(BaseCollector):
         )
 
     def collect(self, *, sample: bool = True) -> list[RawBatchResult]:
-        paths = self.source_config.get("files", [])
-        return [self.import_file(p) for p in paths]
+        del sample
+        return [self.import_file(p) for p in self.source_config.get("files", [])]

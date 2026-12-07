@@ -1,4 +1,5 @@
-"""Task 5 — Format standardization: dual raw/2022 timestamps, nullable-by-design GPS flags, and road speeds."""
+# Mục đích: Chuẩn hóa kiểu dữ liệu, ngày chuẩn SQL DATE (`order_date`, `obs_date`, `traj_date`),
+# thời gian TIMESTAMP rõ nghĩa nghiệp vụ (năm 2022 theo KDD'24), cờ khuyết GPS và thuộc tính đường bộ.
 
 from __future__ import annotations
 
@@ -11,10 +12,24 @@ from .convert import haversine_km, parse_wkt_linestring_3857
 
 
 def parse_lade_timestamps(raw_series: pd.Series, ref_year: int = 2022) -> pd.Series:
+    # Gắn năm thu thập 2022 (theo công bố KDD 2024 của LaDe) vào chuỗi MM-DD HH:MM:SS để tạo cột TIMESTAMP
     s = raw_series.astype("string").str.strip()
     has_year = s.str.match(r"^\d{4}-\d{2}-\d{2}")
     prefixed = s.where(has_year.fillna(False), f"{ref_year}-" + s)
     return pd.to_datetime(prefixed, format="%Y-%m-%d %H:%M:%S", errors="coerce")
+
+
+def parse_lade_dates(raw_ds: pd.Series | None, fallback_ts: pd.Series, ref_year: int = 2022) -> pd.Series:
+    # Chuyển mã ngày `ds` gốc (vd: '0601' hoặc '321') sang kiểu ngày chuẩn SQL DATE (vd: 2022-06-01)
+    if raw_ds is None:
+        return fallback_ts.dt.date
+    s = raw_ds.astype("string").str.strip()
+    has_iso = s.str.match(r"^\d{4}-\d{2}-\d{2}$").fillna(False)
+    padded = s.str.zfill(4)
+    built = f"{ref_year}-" + padded.str.slice(0, 2) + "-" + padded.str.slice(2, 4)
+    candidates = s.where(has_iso, built)
+    parsed = pd.to_datetime(candidates, format="%Y-%m-%d", errors="coerce")
+    return parsed.fillna(fallback_ts.dt.normalize()).dt.date
 
 
 def transform_delivery_or_pickup(
@@ -28,20 +43,24 @@ def transform_delivery_or_pickup(
     ref_year = int(contract.get("execution_governance", {}).get("ref_year", 2022))
     work = df.copy()
 
+    done_time_col = "pickup_time" if task_type == "pickup" else "delivery_time"
+    done_lng_col = "pickup_gps_lng" if task_type == "pickup" else "delivery_gps_lng"
+    done_lat_col = "pickup_gps_lat" if task_type == "pickup" else "delivery_gps_lat"
+    has_done_gps_col = "has_pickup_gps" if task_type == "pickup" else "has_delivery_gps"
+
+    # Bước 1: Chuẩn hóa kiểu định danh và tọa độ
     work["order_id"] = work["order_id"].astype(str).str.strip()
-    work["ds"] = work["ds"].astype(str).str.strip().str.zfill(4)
     for col in ("region_id", "courier_id", "aoi_id", "aoi_type"):
         work[col] = pd.to_numeric(work[col], errors="coerce").astype("Int64")
-    for col in ("lng", "lat", "accept_gps_lng", "accept_gps_lat", "finish_gps_lng", "finish_gps_lat"):
-        if col in work.columns:
-            work[col] = pd.to_numeric(work[col], errors="coerce")
-        else:
-            work[col] = np.nan
+    for col in ("lng", "lat", "accept_gps_lng", "accept_gps_lat", done_lng_col, done_lat_col):
+        work[col] = pd.to_numeric(work[col], errors="coerce") if col in work.columns else np.nan
 
-    work["accept_ts"] = parse_lade_timestamps(work["accept_time_raw"], ref_year=ref_year)
-    work["finish_ts"] = parse_lade_timestamps(work["finish_time_raw"], ref_year=ref_year)
+    # Bước 2: Chuyển thời gian sang TIMESTAMP rõ nghĩa nghiệp vụ và chuyển `ds` sang `order_date` kiểu DATE
+    work["accept_time"] = parse_lade_timestamps(work["accept_time"], ref_year=ref_year)
+    work[done_time_col] = parse_lade_timestamps(work[done_time_col], ref_year=ref_year)
+    work["order_date"] = parse_lade_dates(work.get("ds"), work["accept_time"], ref_year=ref_year)
 
-    bad_ts = work["accept_ts"].isna() | work["finish_ts"].isna() | work["city_std"].isna()
+    bad_ts = work["accept_time"].isna() | work[done_time_col].isna() | work["city_std"].isna() | pd.isna(work["order_date"])
     rejected = work.loc[bad_ts].copy()
     if not rejected.empty:
         rejected["_reject_reason"] = "UNPARSEABLE_TIMESTAMP_OR_CITY"
@@ -50,10 +69,10 @@ def transform_delivery_or_pickup(
     if work.empty:
         return work, rejected
 
-    # Preserve nullable-by-design GPS fields truthfully (CRISP-ML(Q) Phase 1 §A5 & C2)
+    # Bước 3: Bảo toàn NULL cho GPS bị khuyết tự nhiên (nullable by design), đánh dấu cờ boolean và tính khoảng cách / thời lượng
     work["has_accept_gps"] = work["accept_gps_lng"].notna() & work["accept_gps_lat"].notna()
-    work["has_finish_gps"] = work["finish_gps_lng"].notna() & work["finish_gps_lat"].notna()
-    work["duration_minutes"] = ((work["finish_ts"] - work["accept_ts"]).dt.total_seconds() / 60.0).round(2)
+    work[has_done_gps_col] = work[done_lng_col].notna() & work[done_lat_col].notna()
+    work["duration_minutes"] = ((work[done_time_col] - work["accept_time"]).dt.total_seconds() / 60.0).round(2)
     work["is_overnight_rollover"] = work["duration_minutes"] > 1440.0
 
     dist = pd.Series(np.nan, index=work.index, dtype=float)
@@ -72,37 +91,35 @@ def transform_delivery_or_pickup(
     work["batch_id"] = batch_id
     work["source_file"] = source_file
 
+    # Bước 4: Đóng gói đúng thứ tự cột [AI INPUT] -> [AI TARGET / POST-COMPLETION] -> [METADATA]
     if task_type == "pickup":
-        work["time_window_start_ts"] = parse_lade_timestamps(
-            work.get("time_window_start_raw", pd.Series(pd.NA, index=work.index)), ref_year=ref_year
+        work["time_window_start"] = parse_lade_timestamps(
+            work.get("time_window_start", pd.Series(pd.NA, index=work.index)), ref_year=ref_year
         )
-        work["time_window_end_ts"] = parse_lade_timestamps(
-            work.get("time_window_end_raw", pd.Series(pd.NA, index=work.index)), ref_year=ref_year
+        work["time_window_end"] = parse_lade_timestamps(
+            work.get("time_window_end", pd.Series(pd.NA, index=work.index)), ref_year=ref_year
         )
         work["sla_buffer_minutes"] = (
-            (work["time_window_end_ts"] - work["finish_ts"]).dt.total_seconds() / 60.0
+            (work["time_window_end"] - work["pickup_time"]).dt.total_seconds() / 60.0
         ).round(2)
         work["is_sla_breached"] = (
-            work["time_window_end_ts"].notna() & (work["finish_ts"] > work["time_window_end_ts"])
+            work["time_window_end"].notna() & (work["pickup_time"] > work["time_window_end"])
         )
         cols = [
-            "city_std", "order_id", "region_id", "courier_id", "aoi_id", "aoi_type",
-            "lng", "lat", "accept_time_raw", "finish_time_raw",
-            "time_window_start_raw", "time_window_end_raw",
-            "accept_ts", "finish_ts", "time_window_start_ts", "time_window_end_ts",
-            "accept_gps_lng", "accept_gps_lat", "finish_gps_lng", "finish_gps_lat",
-            "ds", "duration_minutes", "sla_buffer_minutes", "is_sla_breached",
-            "distance_km", "has_accept_gps", "has_finish_gps", "is_overnight_rollover",
+            "city_std", "order_id", "order_date", "region_id", "courier_id", "aoi_id", "aoi_type",
+            "lng", "lat", "accept_time", "time_window_start", "time_window_end",
+            "accept_gps_lng", "accept_gps_lat", "has_accept_gps", "distance_km",
+            "pickup_time", "pickup_gps_lng", "pickup_gps_lat", "has_pickup_gps",
+            "duration_minutes", "sla_buffer_minutes", "is_sla_breached", "is_overnight_rollover",
             "batch_id", "source_file",
         ]
     else:
         cols = [
-            "city_std", "order_id", "region_id", "courier_id", "aoi_id", "aoi_type",
-            "lng", "lat", "accept_time_raw", "finish_time_raw",
-            "accept_ts", "finish_ts",
-            "accept_gps_lng", "accept_gps_lat", "finish_gps_lng", "finish_gps_lat",
-            "ds", "duration_minutes", "distance_km",
-            "has_accept_gps", "has_finish_gps", "is_overnight_rollover",
+            "city_std", "order_id", "order_date", "region_id", "courier_id", "aoi_id", "aoi_type",
+            "lng", "lat", "accept_time",
+            "accept_gps_lng", "accept_gps_lat", "has_accept_gps", "distance_km",
+            "delivery_time", "delivery_gps_lng", "delivery_gps_lat", "has_delivery_gps",
+            "duration_minutes", "is_overnight_rollover",
             "batch_id", "source_file",
         ]
 
@@ -116,6 +133,7 @@ def transform_road_network(
     batch_id: str,
     source_file: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Chuẩn hóa bảng mạng lưới đường: thay maxspeed (khuyết 98.7%) bằng tốc độ suy từ cấp đường fclass
     speed_map = contract.get("road_fclass_speeds_kmh", {})
     default_speed = float(speed_map.get("default", 25.0))
     work = df.copy()
@@ -170,26 +188,28 @@ def transform_trajectory(
     batch_id: str,
     source_file: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Chuẩn hóa bảng quỹ đạo 20s: chuyển `ds` -> `traj_date` (DATE) và `gps_time` -> TIMESTAMP
     ref_year = int(contract.get("execution_governance", {}).get("ref_year", 2022))
     work = df.copy()
     work["postman_id"] = work["postman_id"].astype(str).str.strip()
-    work["ds"] = work["ds"].astype(str).str.strip()
-    work["gps_ts"] = parse_lade_timestamps(work["gps_time_raw"], ref_year=ref_year)
+    work["gps_time"] = parse_lade_timestamps(work["gps_time"], ref_year=ref_year)
+    work["traj_date"] = parse_lade_dates(work.get("ds"), work["gps_time"], ref_year=ref_year)
     work["x_local_m"] = pd.to_numeric(work["x_local_m"], errors="coerce")
     work["y_local_m"] = pd.to_numeric(work["y_local_m"], errors="coerce")
 
-    bad = work["gps_ts"].isna() | work["x_local_m"].isna() | work["y_local_m"].isna()
+    bad = work["gps_time"].isna() | pd.isna(work["traj_date"]) | work["x_local_m"].isna() | work["y_local_m"].isna()
     rejected = work.loc[bad].copy()
     if not rejected.empty:
         rejected["_reject_reason"] = "INVALID_TRAJECTORY_TS_OR_COORD"
     work = work.loc[~bad].copy()
     work["batch_id"] = batch_id
     work["source_file"] = source_file
-    cols = ["postman_id", "ds", "gps_time_raw", "gps_ts", "x_local_m", "y_local_m", "batch_id", "source_file"]
+    cols = ["postman_id", "traj_date", "gps_time", "x_local_m", "y_local_m", "batch_id", "source_file"]
     return work[cols].reset_index(drop=True), rejected
 
 
 def transform_openstreetmap(df: pd.DataFrame, *, batch_id: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Chuẩn hóa bảng địa điểm tiện ích OpenStreetMap sang schema source_external.geographic_data
     work = df.copy()
     work["osm_type"] = work["osm_type"].astype(str).str.strip().str.lower()
     work["osm_id"] = pd.to_numeric(work["osm_id"], errors="coerce").astype("Int64")
@@ -200,6 +220,7 @@ def transform_openstreetmap(df: pd.DataFrame, *, batch_id: str) -> tuple[pd.Data
         work["place_name"] = None
     if "subcategory" not in work.columns:
         work["subcategory"] = None
+
     bad = work["osm_id"].isna() | work["lat"].isna() | work["lng"].isna() | work["city_std"].isna()
     rej = work.loc[bad].copy()
     work = work.loc[~bad].copy()
@@ -213,6 +234,7 @@ def transform_openstreetmap(df: pd.DataFrame, *, batch_id: str) -> tuple[pd.Data
 
 
 def transform_weather(df: pd.DataFrame, *, batch_id: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Chuẩn hóa dữ liệu Open-Meteo và sinh cột `obs_date` (DATE) + `obs_hour` (0..23) khớp trực tiếp với `order_date`
     work = df.copy()
     work["obs_time"] = pd.to_datetime(work["obs_time"], errors="coerce")
     work["temperature_c"] = pd.to_numeric(work["temperature_c"], errors="coerce")
@@ -223,13 +245,13 @@ def transform_weather(df: pd.DataFrame, *, batch_id: str) -> tuple[pd.DataFrame,
     bad = work["obs_time"].isna() | work["temperature_c"].isna() | work["city_std"].isna()
     rej = work.loc[bad].copy()
     work = work.loc[~bad].copy()
-    work["ds"] = work["obs_time"].dt.strftime("%m%d")
+    work["obs_date"] = work["obs_time"].dt.date
     work["obs_hour"] = work["obs_time"].dt.hour.astype(int)
     work["is_rainy"] = work["precipitation_mm"] > 0.2
     work["batch_id"] = batch_id
     work["source_name"] = "weather"
     cols = [
-        "city_std", "obs_time", "ds", "obs_hour",
+        "city_std", "obs_time", "obs_date", "obs_hour",
         "temperature_c", "humidity_pct", "precipitation_mm", "wind_speed_kmh",
         "is_rainy", "batch_id", "source_name",
     ]

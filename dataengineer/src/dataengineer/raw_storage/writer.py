@@ -1,4 +1,4 @@
-"""Task 3 — Immutable Raw Storage Writer with SHA-256 checksum & metadata.json (AC-04, AC-10)."""
+# Mục đích: Lưu giữ nguyên bản gốc vào `original/`, bản trích xuất vào `extracted/` và ghi `metadata.json` (Task 3).
 
 from __future__ import annotations
 
@@ -15,16 +15,17 @@ from dataengineer.common.metadata import build_batch_metadata, compute_schema_ha
 
 
 class RawStorageWriter:
-    """Persists raw payloads immutably under raw_storage/<pipeline_id>/<source_name>/<batch_id>/."""
+    # Quản lý ghi dữ liệu gốc theo cấu trúc: raw_storage/<pipeline_id>/<source_name>/<batch_id>/
 
     def __init__(self, contract: dict[str, Any]) -> None:
         self.contract = contract
         self.raw_root = get_storage_path(contract, "raw_storage_dir", create=True)
 
     def _prepare_batch_dir(self, pipeline_id: str, source_name: str, batch_id: str) -> Path:
+        # Tạo thư mục riêng cho từng batch; chặn tuyệt đối việc ghi đè lên thư mục original/ cũ
         batch_dir = self.raw_root / pipeline_id / source_name / batch_id
         if (batch_dir / "original").exists():
-            raise FileExistsError(f"Immutable raw batch directory already exists: {batch_dir}")
+            raise FileExistsError(f"Thư mục Raw Batch đã tồn tại (cấm ghi đè bản gốc): {batch_dir}")
         (batch_dir / "original").mkdir(parents=True, exist_ok=False)
         (batch_dir / "extracted").mkdir(parents=True, exist_ok=True)
         return batch_dir
@@ -47,6 +48,7 @@ class RawStorageWriter:
         batch_dir = self._prepare_batch_dir(pipeline_id, source_name, batch_id)
         orig_target = batch_dir / "original" / original_filename
 
+        # Bước 1: Bảo toàn nguyên vẹn phản hồi API hoặc file gốc trong thư mục original/
         if raw_bytes is not None:
             orig_target.write_bytes(raw_bytes)
         elif source_file_path is not None and source_file_path.exists():
@@ -54,18 +56,22 @@ class RawStorageWriter:
         else:
             df.to_csv(orig_target, index=False, encoding="utf-8")
 
+        # Lưu thêm truy vấn gốc (ví dụ request.overpassql) nếu có để phục vụ truy vết
         if extra_files:
-            for rel_name, text_content in extra_files.items():
-                (batch_dir / rel_name).write_text(text_content, encoding="utf-8")
+            for rel_name, content in extra_files.items():
+                (batch_dir / rel_name).write_text(content, encoding="utf-8")
 
+        # Bước 2: Tính checksum SHA-256 trên file gốc vừa lưu
         checksum = compute_sha256_streaming(orig_target)
 
+        # Bước 3: Lưu bảng dữ liệu đã trích kèm 2 cột truy vết nguồn (batch_id, source_file)
         extracted_df = df.copy()
         extracted_df["batch_id"] = batch_id
         extracted_df["source_file"] = original_filename
         extracted_parquet = batch_dir / "extracted" / "records.parquet"
         extracted_df.to_parquet(extracted_parquet, index=False)
 
+        # Bước 4: Ghi thông tin quản lý lô vào metadata.json với trạng thái khởi tạo 'stored'
         files_info = [
             {
                 "path": f"original/{original_filename}",
@@ -114,6 +120,7 @@ class RawStorageWriter:
         dataset_group: str,
         error_message: str,
     ) -> RawBatchResult:
+        # Ghi nhận lô thu thập thất bại với trạng thái 'failed' để không chuyển sang bước xử lý sau
         batch_dir = self._prepare_batch_dir(pipeline_id, source_name, batch_id)
         meta = build_batch_metadata(
             batch_id=batch_id,

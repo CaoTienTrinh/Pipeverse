@@ -1,4 +1,4 @@
-"""Data type checking & coercion: reject unparseable numeric strings (e.g. 'twenty')."""
+# Mục đích: Kiểm tra và ép kiểu số; tách các bản ghi chứa chuỗi không phải số (ví dụ 'twenty') sang danh sách lỗi.
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def split_invalid_numeric_rows(
             continue
         orig_not_na = work[col].notna()
         coerced = pd.to_numeric(work[col], errors="coerce")
-        # Any non-null value that failed numeric parsing (e.g. "twenty") is invalid data!
+        # Giá trị ban đầu không rỗng nhưng không ép sang số được -> sai kiểu dữ liệu
         parse_failed = orig_not_na & coerced.isna()
         if col in req:
             parse_failed = parse_failed | coerced.isna()
@@ -35,5 +35,4 @@ def split_invalid_numeric_rows(
 
     rejected = df.loc[bad_mask].copy()
     rejected["_reject_reason"] = "INVALID_NUMERIC_TYPE"
-    cleaned = work.loc[~bad_mask].copy()
-    return cleaned, rejected
+    return work.loc[~bad_mask].copy(), rejected

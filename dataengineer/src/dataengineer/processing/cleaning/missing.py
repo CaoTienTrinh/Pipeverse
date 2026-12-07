@@ -1,4 +1,4 @@
-"""Missing value detection respecting `nullable_by_design` fields (Gate C2)."""
+# Mục đích: Phát hiện dòng thiếu trường bắt buộc (giữ nguyên các trường được phép null như GPS hoặc tên địa điểm OSM).
 
 from __future__ import annotations
 
@@ -19,5 +19,4 @@ def split_missing_required_rows(
 
     rejected = df.loc[missing_mask].copy()
     rejected["_reject_reason"] = "MISSING_REQUIRED_FIELD"
-    valid = df.loc[~missing_mask].copy()
-    return valid, rejected
+    return df.loc[~missing_mask].copy(), rejected

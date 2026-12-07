@@ -1,4 +1,4 @@
-"""Task 1.2 & 1.4 & CRISP-ML(Q) Gate B1/B3 — Streaming Manifest, SHA-256 & Key Validation K1-K6."""
+# Mục đích: Task 1.2 & 1.4 — Kiểm tra định dạng file, đối chiếu schema, xuất manifest SHA-256 và kiểm chứng khóa K1-K6.
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from dataengineer.common.logger import get_logger
 from dataengineer.common.metadata import compute_schema_hash, compute_sha256_streaming
 from dataengineer.pipeline_1_lade.identify import DiscoveredLaDeFile, identify_lade_files
 
+# Ánh xạ từng nhóm dữ liệu LaDe tới file đặc tả schema tương ứng
 SCHEMA_MAP = {
     "delivery": "dataengineer/configs/schemas/lade_delivery.yaml",
     "pickup": "dataengineer/configs/schemas/lade_pickup.yaml",
@@ -24,14 +25,14 @@ SCHEMA_MAP = {
 
 
 def detect_delimiter(file_path: Path) -> str:
+    # Tự động nhận diện dấu phân cách cột (dấu phẩy ',' ở đơn hàng vs ký tự TAB '\t' ở file roads)
     with file_path.open("r", encoding="utf-8", errors="replace") as f:
         first_line = f.readline()
-    if "\t" in first_line and first_line.count("\t") >= first_line.count(","):
-        return "\t"
-    return ","
+    return "\t" if ("\t" in first_line and first_line.count("\t") >= first_line.count(",")) else ","
 
 
 def count_lines_streaming(file_path: Path) -> int:
+    # Đếm tổng số dòng dữ liệu theo luồng nhị phân để không nạp cả file lớn vào RAM
     count = 0
     with file_path.open("rb") as f:
         for _ in f:
@@ -40,9 +41,10 @@ def count_lines_streaming(file_path: Path) -> int:
 
 
 def inspect_single_file(item: DiscoveredLaDeFile) -> dict[str, Any]:
+    # Kiểm tra một file nguồn: tồn tại, đọc được, đủ cột theo schema và tính mã băm SHA-256
     path = item.path
     if not path.exists():
-        raise FileNotFoundError(f"Missing LaDe file: {path}")
+        raise FileNotFoundError(f"Không tìm thấy file LaDe: {path}")
 
     sha256 = compute_sha256_streaming(path)
     size_bytes = path.stat().st_size
@@ -74,6 +76,7 @@ def inspect_single_file(item: DiscoveredLaDeFile) -> dict[str, Any]:
         "size_bytes": size_bytes,
         "row_count": row_count,
         "column_count": len(actual_cols),
+        "columns": actual_cols,
         "delimiter": "\\t" if delim == "\t" else delim,
         "sha256": sha256,
         "schema_hash": compute_schema_hash(actual_cols),
@@ -89,6 +92,7 @@ def run_key_validations_k1_to_k6(
     *,
     sample_rows: int = 10000,
 ) -> dict[str, Any]:
+    # Chạy 6 phép kiểm chứng khóa liên kết (K1-K6) trên dữ liệu thực tế để khóa quy tắc join bảng
     deliv_orders: set[str] = set()
     pickup_orders: set[str] = set()
     deliv_couriers: set[str] = set()
@@ -107,13 +111,11 @@ def run_key_validations_k1_to_k6(
             continue
 
         if item.dataset_type == "delivery":
-            dup = int(df.duplicated(subset=["order_id"]).sum())
-            duplicate_order_rows += dup
+            duplicate_order_rows += int(df.duplicated(subset=["order_id"]).sum())
             deliv_orders.update(df["order_id"].dropna().str.strip())
             deliv_couriers.update(df["courier_id"].dropna().str.strip())
         elif item.dataset_type == "pickup":
-            dup = int(df.duplicated(subset=["order_id"]).sum())
-            duplicate_order_rows += dup
+            duplicate_order_rows += int(df.duplicated(subset=["order_id"]).sum())
             pickup_orders.update(df["order_id"].dropna().str.strip())
             pickup_couriers.update(df["courier_id"].dropna().str.strip())
         elif item.dataset_type == "trajectory" and "postman_id" in df.columns:
@@ -122,24 +124,20 @@ def run_key_validations_k1_to_k6(
             for raw_c in df["city"].dropna().unique():
                 road_cities_mapped[str(raw_c)] = resolve_city_std(raw_c, contract)
 
-    order_overlap = len(deliv_orders & pickup_orders)
-    courier_csv_overlap = len(deliv_couriers & pickup_couriers)
-    csv_vs_traj_overlap = len((deliv_couriers | pickup_couriers) & traj_postmen)
-
     return {
         "K1_order_id_collision_delivery_vs_pickup": {
             "delivery_distinct_sampled": len(deliv_orders),
             "pickup_distinct_sampled": len(pickup_orders),
-            "colliding_order_ids": order_overlap,
-            "verdict": "FALSE_COLLISION_DO_NOT_JOIN_ON_ORDER_ID",
+            "colliding_order_ids": len(deliv_orders & pickup_orders),
+            "rule": "Cấm join delivery với pickup trên order_id; dùng khóa ghép (city_std, order_id)",
         },
         "K2_courier_identity_alignment": {
-            "csv_delivery_vs_pickup_shared_couriers": courier_csv_overlap,
-            "csv_courier_vs_trajectory_md5_overlap": csv_vs_traj_overlap,
-            "verdict": "JOIN_ALLOWED_WITHIN_CSV_BY_COURIER_DS__FORBIDDEN_ACROSS_TRAJECTORY",
+            "csv_delivery_vs_pickup_shared_couriers": len(deliv_couriers & pickup_couriers),
+            "csv_courier_vs_trajectory_md5_overlap": len((deliv_couriers | pickup_couriers) & traj_postmen),
+            "rule": "Gộp được ca làm việc (city_std, courier_id, ds) trong CSV; cấm join sang trajectory MD5",
         },
         "K3_K4_region_and_aoi_isolation": {
-            "verdict": "INTEGER_IDS_IN_CSV_ISOLATED_FROM_MD5_IN_PICKLE",
+            "rule": "ID số nguyên ở CSV tách biệt hoàn toàn với chuỗi băm MD5 ở nhánh quỹ đạo",
         },
         "K5_city_name_standardization": {
             "roads_raw_to_city_std": road_cities_mapped,
@@ -147,7 +145,7 @@ def run_key_validations_k1_to_k6(
         },
         "K6_within_source_order_uniqueness": {
             "duplicate_order_rows_detected_in_sample": duplicate_order_rows,
-            "verdict": "COMPOSITE_KEY_CITY_STD_ORDER_ID_ENFORCED",
+            "rule": "Khử trùng theo cặp khóa (city_std, order_id) khi làm sạch và nạp Warehouse",
         },
     }
 
@@ -157,31 +155,22 @@ def inspect_and_manifest_lade(
     *,
     sample: bool = True,
 ) -> dict[str, Any]:
+    # Thực hiện trọn gói bước khảo sát dữ liệu LaDe (phục vụ Notebook 00 và Gate B)
     logger = get_logger("pipeline_1.inspect")
     contract = load_contract(contract_path)
     discovered = identify_lade_files(contract, sample=sample)
     if not discovered:
-        raise RuntimeError("No LaDe files found in input or fallback directories.")
+        raise RuntimeError("Không tìm thấy file dữ liệu LaDe nào trong thư mục đầu vào.")
 
     manifest_dir = get_storage_path(contract, "manifest_dir", create=True)
     reports_dir = get_storage_path(contract, "reports_dir", create=True)
 
+    # Bước 1: Kiểm tra từng file và ghi bảng kê manifest.csv + raw.sha256
     records = [inspect_single_file(item) for item in discovered]
-
-    # Write Gate B1 manifest.csv and raw.sha256
     manifest_csv = manifest_dir / "manifest.csv"
     fieldnames = [
-        "dataset_type",
-        "city_std",
-        "file_name",
-        "size_bytes",
-        "row_count",
-        "column_count",
-        "delimiter",
-        "sha256",
-        "schema_hash",
-        "schema_valid",
-        "is_sample_slice",
+        "dataset_type", "city_std", "file_name", "size_bytes", "row_count",
+        "column_count", "delimiter", "sha256", "schema_hash", "schema_valid", "is_sample_slice",
     ]
     with manifest_csv.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
@@ -189,26 +178,38 @@ def inspect_and_manifest_lade(
         writer.writerows(records)
 
     sha_file = manifest_dir / "raw.sha256"
-    sha_lines = [f"{r['sha256']}  {r['file_path']}" for r in records]
-    sha_file.write_text("\n".join(sha_lines) + "\n", encoding="utf-8")
+    sha_file.write_text("\n".join(f"{r['sha256']}  {r['file_path']}" for r in records) + "\n", encoding="utf-8")
 
-    # Run Gate B3 Key Validation K1-K6
+    # Bước 2: Chạy kiểm chứng khóa K1-K6 và lưu báo cáo tổng quan cho cả 3 thành viên DE
     key_report = run_key_validations_k1_to_k6(discovered, contract)
-    key_json_path = reports_dir / "phase1_key_validation.json"
-    key_json_path.write_text(json.dumps(key_report, indent=2, ensure_ascii=False), encoding="utf-8")
+    (reports_dir / "phase1_key_validation.json").write_text(
+        json.dumps(key_report, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
-    logger.info("Inspected %d LaDe files; manifest written to %s", len(records), manifest_csv)
+    overview_payload = {
+        "collection_period_kdd24_paper": "2022-05-01 to 2022-10-31 (5 cities in China)",
+        "inspected_files_count": len(records),
+        "inspected_files": records,
+        "key_validation": key_report,
+    }
+    overview_file = reports_dir / "00_lade_schema_overview.json"
+    overview_file.write_text(
+        json.dumps(overview_payload, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+
+    logger.info("Đã kiểm tra %d file LaDe và xuất manifest tại %s", len(records), manifest_csv)
     return {
         "inspected_files": records,
         "manifest_csv": manifest_csv.as_posix(),
         "sha256_file": sha_file.as_posix(),
+        "schema_overview_json": overview_file.as_posix(),
         "key_validation": key_report,
     }
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inspect LaDe files and generate Gate B manifest + K1-K6 audit.")
-    parser.add_argument("--config", default=None, help="Path to contract.yaml")
+    parser = argparse.ArgumentParser(description="Khảo sát file LaDe, tạo manifest SHA-256 và kiểm chứng khóa K1-K6.")
+    parser.add_argument("--config", default=None, help="Đường dẫn tới contract.yaml")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--sample", action="store_true", default=True)
     mode.add_argument("--full", action="store_true", default=False)

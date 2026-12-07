@@ -1,4 +1,4 @@
-"""Base Collector contract enabling plug-and-play multi-source ingestion (AC-13)."""
+# Mục đích: Định nghĩa khung giao tiếp chuẩn (BaseCollector) giúp thêm nguồn dữ liệu mới không cần sửa code cũ (AC-13).
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import Any
 
 @dataclass
 class RawBatchResult:
+    # Kết quả chuẩn trả về sau khi một bộ thu thập lưu xong dữ liệu vào Raw Storage
     batch_id: str
     pipeline_id: str
     source_name: str
@@ -26,7 +27,7 @@ class RawBatchResult:
 
 
 class BaseCollector(ABC):
-    """Common interface for Pipeline 1 (Static Dataset) and Pipeline 2 (External Sources)."""
+    # Lớp cơ sở chung cho cả Pipeline 1 (LaDe có sẵn) và Pipeline 2 (API / Web / File ngoài)
 
     def __init__(self, source_config: dict[str, Any], contract: dict[str, Any]) -> None:
         self.source_config = source_config
@@ -37,4 +38,5 @@ class BaseCollector(ABC):
 
     @abstractmethod
     def collect(self, *, sample: bool = True) -> list[RawBatchResult]:
-        """Execute source collection and persist immutable raw batches."""
+        # Thu thập dữ liệu từ nguồn và ghi thành các Raw Batch bất biến
+        raise NotImplementedError

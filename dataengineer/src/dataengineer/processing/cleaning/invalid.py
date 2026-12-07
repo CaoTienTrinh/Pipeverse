@@ -1,10 +1,10 @@
-"""Invalid structural record handling (completely blank rows or corrupted WKT geometry)."""
+# Mục đích: Tách các dòng rỗng hoàn toàn hoặc chuỗi hình học đường bộ WKT bị hỏng cấu trúc.
 
 from __future__ import annotations
 
 import pandas as pd
 
-META_COLS = {"source_file", "ingested_at", "batch_id", "row_number_in_file"}
+META_COLS = {"source_file", "batch_id"}
 
 
 def split_structurally_invalid_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -12,16 +12,16 @@ def split_structurally_invalid_rows(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.
         return df, pd.DataFrame()
 
     data_cols = [c for c in df.columns if c not in META_COLS]
-    all_blank = df[data_cols].isna().all(axis=1)
+    invalid_mask = df[data_cols].isna().all(axis=1)
 
+    # Với bảng mạng lưới đường, cột geometry bắt buộc bắt đầu bằng từ khóa LINESTRING
     if "geometry" in df.columns:
         bad_wkt = df["geometry"].isna() | (~df["geometry"].astype(str).str.upper().str.startswith("LINESTRING"))
-        all_blank = all_blank | bad_wkt
+        invalid_mask = invalid_mask | bad_wkt
 
-    if not all_blank.any():
+    if not invalid_mask.any():
         return df, pd.DataFrame()
 
-    rejected = df.loc[all_blank].copy()
+    rejected = df.loc[invalid_mask].copy()
     rejected["_reject_reason"] = "STRUCTURAL_CORRUPTION"
-    valid = df.loc[~all_blank].copy()
-    return valid, rejected
+    return df.loc[~invalid_mask].copy(), rejected

@@ -1,10 +1,13 @@
+# Tập quy tắc kiểm định chất lượng cho dữ liệu điểm POI từ OpenStreetMap Overpass API
 source_name: "openstreetmap"
 batch_fail_threshold: 0.10
 
+# Tên địa điểm và phân loại phụ trên OSM có thể khuyết trên thực tế
 nullable_by_design_columns:
   - "place_name"
   - "subcategory"
 
+# Kiểm tra bắt buộc tọa độ WGS84 nằm trong phạm vi lãnh thổ hợp lệ
 rules:
   required_fields:
     fields: ["osm_type", "osm_id", "city_std", "lat", "lng", "category"]

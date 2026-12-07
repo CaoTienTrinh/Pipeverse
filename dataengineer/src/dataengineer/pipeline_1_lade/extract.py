@@ -1,8 +1,7 @@
-"""Task 1.3, 1.5, 1.6 — Memory-bounded LaDe Extraction & Raw Batch Persistence."""
+# Mục đích: Task 1.3, 1.5, 1.6 — Đọc dữ liệu LaDe theo lô giới hạn RAM và lưu thành Raw Batch bất biến.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -16,7 +15,7 @@ from dataengineer.raw_storage.writer import RawStorageWriter
 
 
 class LaDeBatchExtractor(BaseCollector):
-    """Extracts LaDe datasets in memory-bounded chunks and persists immutable Raw Batches."""
+    # Bộ trích xuất dữ liệu LaDe (Pipeline 1) không cần crawler, đọc trực tiếp từ file cục bộ
 
     def __init__(self, source_config: dict[str, Any], contract: dict[str, Any]) -> None:
         super().__init__(source_config, contract)
@@ -24,9 +23,8 @@ class LaDeBatchExtractor(BaseCollector):
         self.writer = RawStorageWriter(contract)
 
     def _read_bounded_dataframe(self, item: DiscoveredLaDeFile, *, sample: bool) -> pd.DataFrame:
-        max_rows = int(
-            self.contract.get("execution_governance", {}).get("sample_max_rows_per_file", 5000)
-        )
+        # Giới hạn số dòng ở chế độ sample hoặc đọc theo từng chunk để bảo vệ RAM máy cá nhân
+        max_rows = int(self.contract.get("execution_governance", {}).get("sample_max_rows_per_file", 5000))
         chunk_size = int(self.contract.get("execution_governance", {}).get("chunk_size", 50000))
         path = item.path
 
@@ -42,9 +40,10 @@ class LaDeBatchExtractor(BaseCollector):
         if sample:
             return pd.read_csv(path, sep=delim, nrows=max_rows, dtype=str, low_memory=False)
 
-        chunks: list[pd.DataFrame] = []
-        for chunk in pd.read_csv(path, sep=delim, chunksize=chunk_size, dtype=str, low_memory=False):
-            chunks.append(chunk)
+        chunks = [
+            chunk
+            for chunk in pd.read_csv(path, sep=delim, chunksize=chunk_size, dtype=str, low_memory=False)
+        ]
         return pd.concat(chunks, ignore_index=True) if chunks else pd.DataFrame()
 
     def collect(
@@ -64,9 +63,10 @@ class LaDeBatchExtractor(BaseCollector):
             batch_id = generate_batch_id("lade", tag=tag)
 
             try:
+                # Bước 1: Kiểm tra cấu trúc cột trước khi đọc; nếu sai schema thì đánh dấu batch 'failed'
                 inspection = inspect_single_file(item)
                 if not inspection["schema_valid"]:
-                    msg = f"Schema mismatch in {item.path.name}: missing {inspection['missing_columns']}"
+                    msg = f"Thiếu cột bắt buộc trong {item.path.name}: {inspection['missing_columns']}"
                     self.logger.error(msg)
                     results.append(
                         self.writer.write_failed_batch(
@@ -80,8 +80,8 @@ class LaDeBatchExtractor(BaseCollector):
                     )
                     continue
 
+                # Bước 2: Đọc dữ liệu và lưu bản gốc + metadata vào Raw Storage
                 df = self._read_bounded_dataframe(item, sample=sample)
-                # In sample mode write exact sampled slice as raw batch payload; in full mode copy original
                 res = self.writer.write_dataframe_batch(
                     batch_id=batch_id,
                     pipeline_id="pipeline_1",
@@ -99,7 +99,7 @@ class LaDeBatchExtractor(BaseCollector):
                     },
                 )
                 self.logger.info(
-                    "Stored LaDe raw batch %s (%s/%s): %d rows",
+                    "Đã lưu Raw Batch LaDe %s (%s/%s): %d dòng",
                     res.batch_id,
                     item.dataset_type,
                     item.city_std,
@@ -107,7 +107,7 @@ class LaDeBatchExtractor(BaseCollector):
                 )
                 results.append(res)
             except Exception as exc:
-                self.logger.exception("Failed extracting %s", item.path)
+                self.logger.exception("Lỗi khi đọc file LaDe %s", item.path)
                 results.append(
                     self.writer.write_failed_batch(
                         batch_id=batch_id,

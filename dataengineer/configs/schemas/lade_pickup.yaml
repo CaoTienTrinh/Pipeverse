@@ -1,6 +1,8 @@
+# Đặc tả schema đầu vào (Raw) -> đầu ra chuẩn hóa (Warehouse: `source_lade.pickup_data`)
 table_name: "pickup_data"
 target_schema: "source_lade"
 task_type: "pickup"
+# Khóa chính tổ hợp theo quy tắc K1 (cấm join trực tiếp với delivery qua order_id)
 primary_key: ["city_std", "order_id"]
 crs: "EPSG:4326"
 
@@ -26,33 +28,34 @@ raw_required_columns:
   - "ds"
 
 target_columns:
-  city_std: {dtype: "string", nullable: false}
-  order_id: {dtype: "string", nullable: false}
-  region_id: {dtype: "int64", nullable: false}
-  courier_id: {dtype: "int64", nullable: false}
-  aoi_id: {dtype: "int64", nullable: false}
-  aoi_type: {dtype: "int64", nullable: false}
-  lng: {dtype: "float64", nullable: false, unit: "degrees_wgs84"}
-  lat: {dtype: "float64", nullable: false, unit: "degrees_wgs84"}
-  accept_time_raw: {dtype: "string", nullable: false}
-  finish_time_raw: {dtype: "string", nullable: false}
-  time_window_start_raw: {dtype: "string", nullable: true, nullable_by_design: true}
-  time_window_end_raw: {dtype: "string", nullable: true, nullable_by_design: true}
-  accept_ts: {dtype: "timestamp", nullable: false}
-  finish_ts: {dtype: "timestamp", nullable: false}
-  time_window_start_ts: {dtype: "timestamp", nullable: true, nullable_by_design: true}
-  time_window_end_ts: {dtype: "timestamp", nullable: true, nullable_by_design: true}
-  accept_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true}
-  accept_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true}
-  finish_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true}
-  finish_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true}
-  ds: {dtype: "string", nullable: false}
-  duration_minutes: {dtype: "float64", nullable: false}
-  sla_buffer_minutes: {dtype: "float64", nullable: true, nullable_by_design: true}
-  is_sla_breached: {dtype: "bool", nullable: false}
-  distance_km: {dtype: "float64", nullable: true, nullable_by_design: true}
-  has_accept_gps: {dtype: "bool", nullable: false}
-  has_finish_gps: {dtype: "bool", nullable: false}
-  is_overnight_rollover: {dtype: "bool", nullable: false}
-  batch_id: {dtype: "string", nullable: false}
-  source_file: {dtype: "string", nullable: false}
+  # --- NHÓM 1: AI INPUT (Thông tin đơn, khung giờ khách hẹn & bối cảnh lúc nhận đơn) ---
+  city_std: {dtype: "string", nullable: false, ai_role: "input"}
+  order_id: {dtype: "string", nullable: false, ai_role: "id"}
+  order_date: {dtype: "date", nullable: false, ai_role: "input", description: "Ngày đơn hàng YYYY-MM-DD (chuyển từ cột ds gốc)"}
+  region_id: {dtype: "int64", nullable: false, ai_role: "input"}
+  courier_id: {dtype: "int64", nullable: false, ai_role: "input"}
+  aoi_id: {dtype: "int64", nullable: false, ai_role: "input"}
+  aoi_type: {dtype: "int64", nullable: false, ai_role: "input"}
+  lng: {dtype: "float64", nullable: false, ai_role: "input", unit: "degrees_wgs84"}
+  lat: {dtype: "float64", nullable: false, ai_role: "input", unit: "degrees_wgs84"}
+  accept_time: {dtype: "timestamp", nullable: false, ai_role: "input"}
+  time_window_start: {dtype: "timestamp", nullable: true, nullable_by_design: true, ai_role: "input"}
+  time_window_end: {dtype: "timestamp", nullable: true, nullable_by_design: true, ai_role: "input"}
+  accept_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "input"}
+  accept_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "input"}
+  has_accept_gps: {dtype: "bool", nullable: false, ai_role: "input"}
+  distance_km: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "input"}
+
+  # --- NHÓM 2: AI TARGET & KẾT QUẢ SAU KHI LẤY XONG (Cấm đưa vào Input dự đoán) ---
+  pickup_time: {dtype: "timestamp", nullable: false, ai_role: "post_completion", description: "Thời điểm lấy hàng thành công"}
+  pickup_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "post_completion"}
+  pickup_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "post_completion"}
+  has_pickup_gps: {dtype: "bool", nullable: false, ai_role: "post_completion"}
+  duration_minutes: {dtype: "float64", nullable: false, ai_role: "target"}
+  sla_buffer_minutes: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "post_completion"}
+  is_sla_breached: {dtype: "bool", nullable: false, ai_role: "target", description: "Nhãn cảnh báo trễ hẹn SLA"}
+  is_overnight_rollover: {dtype: "bool", nullable: false, ai_role: "post_completion"}
+
+  # --- NHÓM 3: TRUY VẾT DATA ENGINEERING ---
+  batch_id: {dtype: "string", nullable: false, ai_role: "metadata"}
+  source_file: {dtype: "string", nullable: false, ai_role: "metadata"}

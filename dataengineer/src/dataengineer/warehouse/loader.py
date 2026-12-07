@@ -1,4 +1,4 @@
-"""Task 7 — Warehouse Loader & Metadata Recorder (docs/dataengineer-docs.md §9, AC-08, AC-14)."""
+# Mục đích: Task 7 — Khởi tạo 4 schema của Data Warehouse, nạp batch đã kiểm định và ghi bảng metadata (AC-08, AC-10, AC-14).
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from dataengineer.quality.reports import QualityReporter
 from dataengineer.warehouse.connection import WarehouseConnection
 from dataengineer.warehouse.load_report import build_load_report
 
+# Danh sách các file DDL khởi tạo 4 schema (`staging`, `source_lade`, `source_external`, `metadata`)
 DDL_FILES = [
     "dataengineer/sql/ddl/01_schemas.sql",
     "dataengineer/sql/ddl/02_lade_tables.sql",
@@ -22,14 +23,16 @@ DDL_FILES = [
     "dataengineer/sql/ddl/05_staging_tables.sql",
 ]
 
+# Danh sách các View liên kết đa nguồn & tổng hợp KPI phục vụ Data Selection và Backend API (AC-12)
 VIEW_FILES = [
     "dataengineer/sql/views/lade_osm_combined.sql",
     "dataengineer/sql/views/lade_weather_combined.sql",
+    "dataengineer/sql/views/vw_daily_city_kpi.sql",
 ]
 
 
 class WarehouseLoader:
-    """Initializes 4-schema Warehouse + Combined Views and loads validated batches idempotently."""
+    # Quản lý khởi tạo cấu trúc kho dữ liệu và nạp dữ liệu chống trùng lặp (Idempotent Upsert)
 
     def __init__(self, connection: WarehouseConnection, contract: dict[str, Any]) -> None:
         self.conn = connection
@@ -38,6 +41,7 @@ class WarehouseLoader:
         self.reporter = QualityReporter(contract)
 
     def initialize_schema(self) -> None:
+        # Chạy toàn bộ script DDL và View theo đúng thứ tự phụ thuộc
         for ddl in DDL_FILES:
             self.conn.execute_sql_file(ddl)
         for view in VIEW_FILES:
@@ -52,6 +56,7 @@ class WarehouseLoader:
         target_table: str,
         pk_cols: list[str],
     ) -> dict[str, Any]:
+        # Nạp tập dữ liệu đã đạt chuẩn vào bảng đích và xuất file báo cáo `<batch_id>_load_report.json`
         t0 = time.perf_counter()
         stats = self.conn.upsert_dataframe(
             df,
@@ -71,7 +76,7 @@ class WarehouseLoader:
         )
         self.reporter.write_report(f"{batch_id}_load_report.json", report)
         self.logger.info(
-            "Loaded %s.%s [batch=%s]: inserted=%d, updated=%d, total=%d",
+            "Đã nạp %s.%s [batch=%s]: thêm_mới=%d, cập_nhật=%d, tổng_bảng=%d",
             target_schema,
             target_table,
             batch_id,
@@ -82,6 +87,7 @@ class WarehouseLoader:
         return report
 
     def record_metadata_rows(self, table_name: str, rows: list[dict[str, Any]], pk_cols: list[str]) -> None:
+        # Ghi hoặc cập nhật thông tin quản trị vào các bảng thuộc schema `metadata`
         if not rows:
             return
         df = pd.DataFrame(rows)
@@ -111,7 +117,8 @@ class WarehouseLoader:
             self.conn.duck_con.unregister("_meta_df")
 
     def log_ingestion_event(self, *, batch_id: str, stage: str, level: str, message: str) -> None:
-        now_iso = datetime.now(timezone.utc).isoformat()
+        # Ghi nhật ký sự kiện xử lý vào bảng `metadata.ingestion_logs`
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         log_id = make_deterministic_id("log", batch_id, stage, level, message)
         self.record_metadata_rows(
             "ingestion_logs",

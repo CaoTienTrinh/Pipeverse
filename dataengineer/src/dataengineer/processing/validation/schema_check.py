@@ -1,4 +1,4 @@
-"""Schema completeness validation."""
+# Mục đích: Kiểm tra bảng sau biến đổi có đầy đủ các trường theo đặc tả trong `configs/schemas/*.yaml`.
 
 from __future__ import annotations
 

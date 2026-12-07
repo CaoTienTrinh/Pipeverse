@@ -1,4 +1,4 @@
-"""Pytest configuration ensuring `dataengineer` package is importable without global install."""
+# Mục đích: Tự động gắn thư mục `dataengineer/src` vào `sys.path` khi chạy `pytest`.
 
 from __future__ import annotations
 

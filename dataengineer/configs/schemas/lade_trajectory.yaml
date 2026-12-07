@@ -1,6 +1,7 @@
+# Đặc tả schema quỹ đạo chi tiết shipper 20 giây (`source_lade.courier_trajectory` — tách biệt tọa độ ẩn danh theo K2)
 table_name: "courier_trajectory"
 target_schema: "source_lade"
-primary_key: ["postman_id", "ds", "gps_time_raw"]
+primary_key: ["postman_id", "gps_time"]
 crs: "LOCAL_ANONYMIZED_METERS"
 
 raw_required_columns:
@@ -11,10 +12,9 @@ raw_required_columns:
   - "lng"
 
 target_columns:
-  postman_id: {dtype: "string", nullable: false, description: "32-char MD5 (K2: isolated from CSV courier_id)"}
-  ds: {dtype: "string", nullable: false, description: "321..420 window"}
-  gps_time_raw: {dtype: "string", nullable: false}
-  gps_ts: {dtype: "timestamp", nullable: false}
+  postman_id: {dtype: "string", nullable: false, description: "Mã băm MD5 32 ký tự (K2: không join với courier_id số nguyên của CSV)"}
+  traj_date: {dtype: "date", nullable: false, description: "Ngày quỹ đạo chuẩn DATE (chuyển từ ds 321..420 năm 2022)"}
+  gps_time: {dtype: "timestamp", nullable: false, description: "Thời điểm tín hiệu GPS 20 giây"}
   x_local_m: {dtype: "float64", nullable: false}
   y_local_m: {dtype: "float64", nullable: false}
   batch_id: {dtype: "string", nullable: false}

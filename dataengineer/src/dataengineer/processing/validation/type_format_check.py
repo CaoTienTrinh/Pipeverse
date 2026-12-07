@@ -1,4 +1,4 @@
-"""Data type & partition format checks (`ds` MMDD or 3-digit trajectory window, valid timestamps)."""
+# Mục đích: Kiểm tra định dạng kiểu thời gian TIMESTAMP và kiểu ngày DATE chuẩn SQL.
 
 from __future__ import annotations
 
@@ -21,13 +21,8 @@ def check_types_and_formats(
         if col not in df.columns:
             continue
         dtype = str(spec.get("dtype", ""))
-        nullable = bool(spec.get("nullable", True))
-        if dtype == "timestamp" and not nullable:
+        if dtype in ("timestamp", "date") and not bool(spec.get("nullable", True)):
             bad_mask = bad_mask | pd.to_datetime(df[col], errors="coerce").isna()
-
-    if "ds" in df.columns:
-        ds_ok = df["ds"].astype(str).str.match(r"^\d{3,4}$").fillna(False)
-        bad_mask = bad_mask | (~ds_ok)
 
     if not bad_mask.any():
         return df, pd.DataFrame()

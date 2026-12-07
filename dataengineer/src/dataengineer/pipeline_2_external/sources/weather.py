@@ -1,4 +1,4 @@
-"""Open-Meteo Historical Weather Collector for LaDe cities (Pipeline 2)."""
+# Mục đích: Thu thập dữ liệu khí tượng lịch sử theo giờ (năm 2022) từ Open-Meteo Archive API cho các đô thị LaDe.
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from dataengineer.raw_storage.writer import RawStorageWriter
 
 
 class WeatherCollector(BaseCollector):
-    """Collects hourly historical meteorological records matching LaDe city coordinates."""
+    # Gọi Open-Meteo API lấy nhiệt độ, độ ẩm, lượng mưa, tốc độ gió khớp giai đoạn 05/2022-10/2022 của LaDe
 
     def __init__(self, source_config: dict[str, Any], contract: dict[str, Any]) -> None:
         super().__init__(source_config, contract)
@@ -37,6 +37,7 @@ class WeatherCollector(BaseCollector):
 
     @staticmethod
     def extract_hourly_records(payload: dict[str, Any], city_std: str) -> pd.DataFrame:
+        # Chuyển mảng chuỗi thời gian theo giờ của Open-Meteo thành bảng dòng và khử trùng (city_std, obs_time)
         hourly = payload.get("hourly") or {}
         times = hourly.get("time") or []
         temps = hourly.get("temperature_2m") or [None] * len(times)
@@ -55,7 +56,10 @@ class WeatherCollector(BaseCollector):
             }
             for i, t in enumerate(times)
         ]
-        return pd.DataFrame(rows)
+        df = pd.DataFrame(rows)
+        if not df.empty:
+            df = df.drop_duplicates(subset=["city_std", "obs_time"], keep="last").reset_index(drop=True)
+        return df
 
     def collect(self, *, sample: bool = True) -> list[RawBatchResult]:
         targets = list(self.source_config.get("target_cities", []))
@@ -84,10 +88,14 @@ class WeatherCollector(BaseCollector):
             try:
                 if idx > 0:
                     time.sleep(sleep_sec)
+
+                # Bước 1: Gọi Open-Meteo API và bảo toàn nguyên vẹn file weather_response.json
                 raw_bytes = self.client.request_bytes("GET", self.endpoint, params=params)
                 payload = parse_json_bytes(raw_bytes)
                 if not isinstance(payload, dict):
-                    raise ValueError("Expected JSON object from Weather API")
+                    raise ValueError("Phản hồi từ Open-Meteo API không phải JSON object hợp lệ.")
+
+                # Bước 2: Bóc tách bảng giờ (chống trùng giữa các lần cào do Data Warehouse đảm nhiệm)
                 df = self.extract_hourly_records(payload, city_std)
                 res = self.writer.write_dataframe_batch(
                     batch_id=batch_id,
@@ -100,10 +108,10 @@ class WeatherCollector(BaseCollector):
                     original_filename="weather_response.json",
                     extra_meta={"city_std": city_std, "start_date": start_date, "end_date": end_date},
                 )
-                self.logger.info("Stored Weather raw batch %s (%s): %d hourly rows", res.batch_id, city_std, res.record_count)
+                self.logger.info("Đã lưu Raw Batch Open-Meteo %s (%s): %d dòng giờ", res.batch_id, city_std, res.record_count)
                 results.append(res)
             except Exception as exc:
-                self.logger.error("Weather collection failed for %s: %s", city_std, exc)
+                self.logger.error("Thu thập Open-Meteo thất bại tại %s: %s", city_std, exc)
                 record_collection_error(
                     reports_dir,
                     source_name="weather",

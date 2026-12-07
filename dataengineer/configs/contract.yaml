@@ -1,6 +1,8 @@
-contract_version: "1.0.0"
+# Hợp đồng dữ liệu trung tâm (Data Contract) dùng chung cho cả 3 Data Engineers, Backend và AI/Data Mining
+contract_version: "1.1.0"
 project_name: "LaDe Multi-Source Logistics Pipeline & Visualization Platform"
 
+# Cấu hình vận hành, giới hạn RAM máy cá nhân (4GB) và mốc năm tham chiếu 2022 của bộ dữ liệu LaDe (KDD 2024)
 execution_governance:
   random_seed: 42
   chunk_size: 50000
@@ -10,6 +12,7 @@ execution_governance:
   default_batch_fail_threshold: 0.05
   sample_max_rows_per_file: 5000
 
+# Quy hoạch đường dẫn lưu trữ tách biệt giữa các tầng xử lý
 storage_paths:
   input_dir: "dataengineer/data/input"
   fallback_raw_dirs:
@@ -25,6 +28,7 @@ storage_paths:
   logs_dir: "dataengineer/data/logs"
   duckdb_warehouse_path: "dataengineer/data/warehouse/lade_dwh.duckdb"
 
+# Nguồn dữ liệu gốc chuẩn của LaDe (loại trừ 3 file cắt mẫu ở gốc để tránh nhân đôi dữ liệu)
 source_of_truth:
   authoritative_lade_groups:
     - "delivery"
@@ -36,9 +40,10 @@ source_of_truth:
     - "pickup_five_cities.csv"
     - "courier_detailed_trajectory.zip"
 
+# Quy tắc khóa liên kết (K1..K6) và khóa chính chống trùng lặp trong Data Warehouse
 key_governance:
   K1_forbid_delivery_pickup_order_id_join: true
-  K1_allowed_shift_join_keys: ["city_std", "courier_id", "ds"]
+  K1_allowed_shift_join_keys: ["city_std", "courier_id", "order_date"]
   K2_K4_forbid_panorama_vs_trajectory_join: true
   K2_internal_trajectory_join_key:
     traj_pkl: "delivery_user_id"
@@ -47,10 +52,11 @@ key_governance:
     delivery_data: ["city_std", "order_id"]
     pickup_data: ["city_std", "order_id"]
     road_network: ["city_std", "osm_id"]
-    courier_trajectory: ["postman_id", "ds", "gps_time_raw"]
+    courier_trajectory: ["postman_id", "gps_time"]
     geographic_data: ["osm_type", "osm_id"]
     weather_data: ["city_std", "obs_time"]
 
+# Quy tắc hệ tọa độ không gian (CRS) giữa CSV (WGS84), Road Network (EPSG:3857) và Trajectory (mét ẩn danh)
 crs_governance:
   panorama_csv_crs: "EPSG:4326"
   road_network_crs: "EPSG:3857"
@@ -62,6 +68,7 @@ crs_governance:
     lat_min: 15.0
     lat_max: 55.0
 
+# Danh mục chuẩn hóa 5 thành phố LaDe (ánh xạ tên tiếng Trung/viết tắt về `city_std` theo quy tắc K5)
 city_registry:
   Chongqing:
     code: "cq"
@@ -94,6 +101,7 @@ city_registry:
     bbox: {lng_min: 125.50, lng_max: 128.00, lat_min: 42.50, lat_max: 44.70}
     osm_sample_bbox: [43.82, 126.52, 43.87, 126.59]
 
+# Bảng tra tốc độ mặc định (km/h) theo cấp đường `fclass` để bù 98.7% dòng thiếu `maxspeed` trong `roads.csv`
 road_fclass_speeds_kmh:
   motorway: 80.0
   motorway_link: 50.0

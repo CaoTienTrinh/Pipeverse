@@ -1,5 +1,7 @@
+# Đặc tả schema điểm tiện ích đô thị thu thập từ OpenStreetMap Overpass API (`source_external.geographic_data`)
 table_name: "geographic_data"
 target_schema: "source_external"
+# Khóa chính chống trùng lặp tại Data Warehouse khi chạy cào nhiều lần
 primary_key: ["osm_type", "osm_id"]
 crs: "EPSG:4326"
 

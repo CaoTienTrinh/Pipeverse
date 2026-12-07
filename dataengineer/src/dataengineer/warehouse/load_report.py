@@ -1,4 +1,4 @@
-"""Task 7 — Warehouse Load Report builder & reconciliation check (AC-08)."""
+# Mục đích: Task 7 — Đóng gói báo cáo nạp Data Warehouse và đối soát số dòng (inserted + updated == valid, AC-08).
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ def build_load_report(
     stats: dict[str, int],
     duration_ms: float,
 ) -> dict[str, Any]:
+    # Kiểm tra bảo toàn số dòng hợp lệ: tổng thêm mới + cập nhật phải khớp số dòng đưa vào nạp
     reconciled = stats["valid"] == (stats["inserted"] + stats["updated"])
     return {
         "batch_id": batch_id,
@@ -26,5 +27,5 @@ def build_load_report(
         "table_total_after": stats["total_after"],
         "reconciled": reconciled,
         "duration_ms": round(duration_ms, 2),
-        "loaded_at": datetime.now(timezone.utc).isoformat(),
+        "loaded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

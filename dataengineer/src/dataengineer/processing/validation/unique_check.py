@@ -1,4 +1,4 @@
-"""Composite primary key uniqueness validation."""
+# Mục đích: Đảm bảo khóa chính (Primary Key) không bị trùng lặp trước khi nạp vào Data Warehouse.
 
 from __future__ import annotations
 

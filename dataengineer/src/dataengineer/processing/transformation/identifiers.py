@@ -1,4 +1,4 @@
-"""Deterministic identifier generation guaranteeing idempotent reruns."""
+# Mục đích: Tạo mã định danh cố định bằng băm SHA-256 giúp chạy lại nhiều lần luôn ra đúng cùng một mã.
 
 from __future__ import annotations
 

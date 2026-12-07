@@ -1,3 +1,4 @@
+# Cấu hình nguồn Pipeline 2: Thu thập lịch sử thời tiết theo giờ năm 2022 từ Open-Meteo Archive API
 source_name: "weather"
 pipeline_id: "pipeline_2"
 source_type: "public_api"
@@ -10,18 +11,21 @@ retry_backoff_seconds: 1.5
 rate_limit_sleep_seconds: 0.5
 user_agent: "LaDe-DataEngineering-AcademicPipeline/1.0"
 
+# Khung thời gian khớp chính xác với giai đoạn thu thập 05/2022 - 10/2022 của bài báo LaDe (KDD 2024)
 date_range:
   sample_start_date: "2022-06-01"
   sample_end_date: "2022-06-14"
   full_start_date: "2022-05-01"
   full_end_date: "2022-10-31"
 
+# Các biến khí tượng theo giờ cần thu thập
 hourly_variables:
   - "temperature_2m"
   - "relative_humidity_2m"
   - "precipitation"
   - "wind_speed_10m"
 
+# Tọa độ tâm các thành phố LaDe cần lấy lịch sử thời tiết
 target_cities:
   - city_std: "Jilin"
     latitude: 43.8378

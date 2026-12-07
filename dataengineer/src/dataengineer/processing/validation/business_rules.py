@@ -1,4 +1,4 @@
-"""Domain plausibility & geospatial bounding-box validation (CRISP-ML(Q) Gate C2)."""
+# Mục đích: Kiểm tra quy tắc nghiệp vụ (thời lượng giao nhận hợp lệ 0..7 ngày, tọa độ nằm trong hộp bao từng đô thị).
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ def check_business_rules(
     rules = rules_cfg.get("rules") or {}
 
     if dataset_type in ("delivery", "pickup"):
+        # Quy tắc 1: Thời điểm hoàn tất không sớm hơn lúc nhận đơn và không treo quá 7 ngày
         dur_cfg = rules.get("positive_duration", {})
         min_m = float(dur_cfg.get("min_minutes", 0.0))
         max_m = float(dur_cfg.get("max_minutes", 10080.0))
@@ -28,19 +29,14 @@ def check_business_rules(
         reason_col = reason_col.where(~bad_dur, "DURATION_OUT_OF_BOUNDS")
         bad_mask = bad_mask | bad_dur
 
-        # City bounding box check
+        # Quy tắc 2: Tọa độ điểm dừng phải nằm trong khung địa lý của đúng thành phố đó
         city_reg = contract.get("city_registry") or {}
         coarse = contract.get("crs_governance", {}).get("china_coarse_bounds", {})
-        c_lng_min = float(coarse.get("lng_min", 70.0))
-        c_lng_max = float(coarse.get("lng_max", 140.0))
-        c_lat_min = float(coarse.get("lat_min", 15.0))
-        c_lat_max = float(coarse.get("lat_max", 55.0))
-
         bad_coord = (
-            (df["lng"] < c_lng_min)
-            | (df["lng"] > c_lng_max)
-            | (df["lat"] < c_lat_min)
-            | (df["lat"] > c_lat_max)
+            (df["lng"] < float(coarse.get("lng_min", 70.0)))
+            | (df["lng"] > float(coarse.get("lng_max", 140.0)))
+            | (df["lat"] < float(coarse.get("lat_min", 15.0)))
+            | (df["lat"] > float(coarse.get("lat_max", 55.0)))
         )
         for city_name, info in city_reg.items():
             bbox = info.get("bbox")
@@ -65,8 +61,7 @@ def check_business_rules(
         bad_mask = bad_mask | bad_len
 
     elif dataset_type == "trajectory":
-        t_cfg = rules.get("trajectory_Bounds_and_speed", {})
-        min_c = float(t_cfg.get("min_local_coord", 1000.0))
+        min_c = float(rules.get("trajectory_bounds_and_speed", {}).get("min_local_coord", 1000.0))
         bad_tr = (df["x_local_m"] <= min_c) | (df["y_local_m"] <= min_c)
         reason_col = reason_col.where(~bad_tr, "TRAJECTORY_COORD_NOISE")
         bad_mask = bad_mask | bad_tr

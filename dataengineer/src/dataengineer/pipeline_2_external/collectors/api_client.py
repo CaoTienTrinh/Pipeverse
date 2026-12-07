@@ -1,4 +1,4 @@
-"""Task 2.3 — Resilient HTTP API client with max-3 retries and env-var secret handling."""
+# Mục đích: Gọi HTTP API có cơ chế tự thử lại tối đa 3 lần khi timeout/lỗi mạng và lấy API key từ biến môi trường.
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from dataengineer.pipeline_2_external.error_handling import ExternalCollectionEr
 
 
 class ResilientAPIClient:
-    """Executes GET/POST requests with retry backoff and environment-based API keys."""
+    # Bộ gọi HTTP dùng chung cho cả OpenStreetMap Overpass API và Open-Meteo API
 
     def __init__(
         self,
@@ -28,6 +28,7 @@ class ResilientAPIClient:
         self.max_retries = max_retries
         self.retry_backoff_seconds = retry_backoff_seconds
         self.user_agent = user_agent
+        # Không bao giờ ghi cứng API key trong code; chỉ đọc từ biến môi trường nếu có
         self.api_key = os.getenv(api_key_env, "") if api_key_env else ""
         self.logger = get_logger("pipeline_2.api_client")
 
@@ -57,14 +58,15 @@ class ResilientAPIClient:
                     headers=req_headers,
                     timeout=self.timeout_seconds,
                 )
+                # Thử lại nếu máy chủ quá tải (429) hoặc lỗi phía server (5xx)
                 if resp.status_code >= 500 or resp.status_code == 429:
-                    raise ExternalCollectionError(f"HTTP {resp.status_code} from {url}")
+                    raise ExternalCollectionError(f"HTTP {resp.status_code} từ {url}")
                 resp.raise_for_status()
                 return resp.content
             except Exception as exc:
                 last_err = exc
                 self.logger.warning(
-                    "API request attempt %d/%d failed for %s: %s",
+                    "Lần gọi API %d/%d thất bại (%s): %s",
                     attempt,
                     self.max_retries,
                     url,
@@ -74,5 +76,5 @@ class ResilientAPIClient:
                     time.sleep(self.retry_backoff_seconds * attempt)
 
         raise ExternalCollectionError(
-            f"Exhausted {self.max_retries} retries for {url}: {last_err}"
+            f"Đã thử lại hết {self.max_retries} lần nhưng vẫn lỗi tại {url}: {last_err}"
         ) from last_err

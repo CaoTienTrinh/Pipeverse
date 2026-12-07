@@ -1,5 +1,7 @@
+# Đặc tả schema thời tiết lịch sử theo giờ thu thập từ Open-Meteo API (`source_external.weather_data`)
 table_name: "weather_data"
 target_schema: "source_external"
+# Khóa chính chống trùng lặp tại Data Warehouse theo thành phố và mốc giờ quan trắc
 primary_key: ["city_std", "obs_time"]
 
 raw_required_columns:
@@ -13,7 +15,7 @@ raw_required_columns:
 target_columns:
   city_std: {dtype: "string", nullable: false}
   obs_time: {dtype: "timestamp", nullable: false}
-  ds: {dtype: "string", nullable: false, description: "MMDD derived for optional LaDe ref_year=2022 join"}
+  obs_date: {dtype: "date", nullable: false, description: "Ngày quan trắc YYYY-MM-DD khớp trực tiếp với order_date của đơn hàng LaDe"}
   obs_hour: {dtype: "int64", nullable: false}
   temperature_c: {dtype: "float64", nullable: false}
   humidity_pct: {dtype: "float64", nullable: true, nullable_by_design: true}

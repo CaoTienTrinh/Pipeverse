@@ -1,4 +1,4 @@
-"""Task 5 — Data Transformation Engine (AC-06)."""
+# Mục đích: Task 5 — Biến đổi dữ liệu đã làm sạch sang đúng cấu trúc schema đích của từng nguồn (AC-06).
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from .standardize import (
 
 @dataclass
 class TransformationOutcome:
+    # Kết quả sau biến đổi: bảng khớp schema đích và các dòng chuyển đổi thất bại (nếu có)
     transformed_df: pd.DataFrame
     rejected_df: pd.DataFrame
 
@@ -36,8 +37,10 @@ def transform_dataset(
     if df.empty:
         return TransformationOutcome(transformed_df=df.copy(), rejected_df=pd.DataFrame())
 
+    # Bước 1: Ánh xạ tên cột nguồn và chuẩn hóa tên thành phố về city_std
     mapped = map_city_and_columns(df, dataset_type=dataset_type, contract=contract, source_file=source_file)
 
+    # Bước 2: Biến đổi kiểu dữ liệu, thời gian và tọa độ theo đặc thù riêng của từng nguồn
     if dataset_type in ("delivery", "pickup"):
         valid, rej = transform_delivery_or_pickup(
             mapped, task_type=dataset_type, contract=contract, batch_id=batch_id, source_file=source_file
@@ -51,7 +54,7 @@ def transform_dataset(
     elif dataset_type in ("weather", "weather_data"):
         valid, rej = transform_weather(mapped, batch_id=batch_id)
     else:
-        raise ValueError(f"Unsupported dataset_type for transformation: {dataset_type}")
+        raise ValueError(f"Chưa hỗ trợ loại dữ liệu transformation: {dataset_type}")
 
     return TransformationOutcome(transformed_df=valid, rejected_df=rej)
 

@@ -1,4 +1,4 @@
-"""Unit tests for Task 4 — Data Cleaning & strict row reconciliation (AC-05)."""
+# Mục đích: Kiểm thử đơn vị cho Task 4 — Làm sạch dữ liệu & đối soát tổng số bản ghi không thất thoát (AC-05).
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from dataengineer.processing.cleaning import clean_dataset
 def test_cleaning_trims_whitespace_rejects_bad_types_and_reconciles() -> None:
     df_dirty = pd.DataFrame(
         [
-            # Valid row with surrounding whitespace + nullable_by_design missing accept_gps_lng
+            # Dòng hợp lệ có khoảng trắng thừa + thiếu accept_gps_lng theo thiết kế (nullable_by_design)
             {
                 "city": "  Jilin  ",
                 "order_id": " 1001 ",
@@ -25,7 +25,7 @@ def test_cleaning_trims_whitespace_rejects_bad_types_and_reconciles() -> None:
                 "delivery_time": "06-01 09:00:00",
                 "ds": "0601",
             },
-            # Duplicate of order 1001 (later delivery_time -> kept)
+            # Bản sao trùng khóa (city, order_id=1001) nhưng delivery_time mới hơn -> giữ dòng này
             {
                 "city": "Jilin",
                 "order_id": "1001",
@@ -40,7 +40,7 @@ def test_cleaning_trims_whitespace_rejects_bad_types_and_reconciles() -> None:
                 "delivery_time": "06-01 09:15:00",
                 "ds": "0601",
             },
-            # Invalid numeric string ("twenty") -> must be rejected, not crash
+            # Cột số chứa chữ ("twenty") -> phải bị loại sang tập rejected, không gây sập pipeline
             {
                 "city": "Jilin",
                 "order_id": "1002",
@@ -55,7 +55,7 @@ def test_cleaning_trims_whitespace_rejects_bad_types_and_reconciles() -> None:
                 "delivery_time": "06-01 09:00:00",
                 "ds": "0601",
             },
-            # Missing required field (order_id is NULL) -> must be rejected
+            # Thiếu trường bắt buộc (order_id = "NULL") -> phải bị loại sang tập rejected
             {
                 "city": "Jilin",
                 "order_id": "NULL",
@@ -81,6 +81,7 @@ def test_cleaning_trims_whitespace_rejects_bad_types_and_reconciles() -> None:
         order_by_col="delivery_time",
     )
 
+    # Đối soát: 4 dòng vào == 1 dòng sạch + 1 dòng trùng bị loại + 2 dòng lỗi
     assert outcome.reconciled is True
     assert outcome.rows_input == 4
     assert outcome.rows_cleaned == 1

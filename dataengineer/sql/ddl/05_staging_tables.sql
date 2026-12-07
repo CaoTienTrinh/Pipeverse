@@ -1,6 +1,4 @@
--- ============================================================================
--- 05_staging_tables.sql — Ephemeral Staging Mirrors for Transactional Upsert
--- ============================================================================
+-- Mục đích: Khởi tạo các bảng tạm trong `staging` có cấu trúc giống hệt bảng đích để chạy Transactional Upsert
 
 CREATE TABLE IF NOT EXISTS staging.stg_delivery_data AS
 SELECT * FROM source_lade.delivery_data WHERE 1 = 0;

@@ -1,4 +1,4 @@
-"""Non-nullable field validation (ignores `nullable_by_design` fields)."""
+# Mục đích: Kiểm tra các trường bắt buộc không được rỗng (bỏ qua các cột `nullable_by_design`).
 
 from __future__ import annotations
 

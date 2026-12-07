@@ -1,4 +1,4 @@
-"""Quarantine storage for rejected/invalid records (docs/dataengineer-docs.md §6-8 & Phase 1 MD C3)."""
+# Mục đích: Lưu giữ riêng các bản ghi lỗi vào `data/quarantine/` kèm lý do thay vì xóa ngầm (AC-07).
 
 from __future__ import annotations
 
@@ -14,13 +14,14 @@ from dataengineer.common.config_loader import get_storage_path
 
 
 class QuarantineManager:
-    """Persists rejected records rather than silently dropping them (CRISP-ML(Q) §3.1.5)."""
+    # Mọi bản ghi không đạt Cleaning/Transformation/Validation đều đi vào đây để truy vết
 
     def __init__(self, contract: dict[str, Any]) -> None:
         self.quarantine_dir = get_storage_path(contract, "quarantine_dir", create=True)
 
     @staticmethod
     def _make_quarantine_id(batch_id: str, table_name: str, idx: int, rule: str) -> str:
+        # Sinh mã định danh ổn định cho từng dòng bị cách ly
         raw = f"{batch_id}|{table_name}|{idx}|{rule}"
         return "q_" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
@@ -37,9 +38,10 @@ class QuarantineManager:
         if df_rejected.empty:
             return None, []
 
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         records: list[dict[str, Any]] = []
 
+        # Đóng gói từng bản ghi lỗi kèm khóa, tọa độ (nếu có) và toàn bộ dữ liệu gốc dạng JSON
         for idx, (_, row) in enumerate(df_rejected.iterrows()):
             row_dict = {
                 k: (None if pd.isna(v) else str(v) if isinstance(v, pd.Timestamp) else v)
@@ -74,7 +76,6 @@ class QuarantineManager:
                 }
             )
 
-        out_df = pd.DataFrame(records)
         out_path = self.quarantine_dir / f"{batch_id}_{rule_violated.lower()}.parquet"
-        out_df.to_parquet(out_path, index=False)
+        pd.DataFrame(records).to_parquet(out_path, index=False)
         return out_path, records

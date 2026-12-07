@@ -1,4 +1,4 @@
-"""Pipeline 1 — Existing Dataset Ingestion (Cainiao-AI/LaDe)."""
+# Mục đích: Tiếp nhận bộ dữ liệu LaDe có sẵn (Pipeline 1 — Existing Dataset Ingestion).
 
 from .extract import LaDeBatchExtractor
 from .identify import DiscoveredLaDeFile, identify_lade_files

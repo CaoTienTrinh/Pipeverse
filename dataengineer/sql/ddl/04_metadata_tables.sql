@@ -1,8 +1,6 @@
--- ============================================================================
--- 04_metadata_tables.sql — Batch Management, Logs & Quarantine
--- Aligned with docs/dataengineer-docs.md (§9), Phase 1 MD (C3) & Backend PDF
--- ============================================================================
+-- Mục đích: Khởi tạo 4 bảng quản trị hệ thống thuộc schema `metadata` (AC-07, AC-10)
 
+-- 1. Danh mục các nguồn dữ liệu đã đăng ký vào hệ thống
 CREATE TABLE IF NOT EXISTS metadata.data_sources (
     source_name VARCHAR PRIMARY KEY,
     pipeline_id VARCHAR NOT NULL,
@@ -11,6 +9,7 @@ CREATE TABLE IF NOT EXISTS metadata.data_sources (
     registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 2. Sổ cái quản lý từng lô dữ liệu (Batch), mã kiểm toàn vẹn SHA-256 và trạng thái vòng đời
 CREATE TABLE IF NOT EXISTS metadata.ingestion_batches (
     batch_id VARCHAR PRIMARY KEY,
     pipeline_id VARCHAR NOT NULL,
@@ -24,6 +23,7 @@ CREATE TABLE IF NOT EXISTS metadata.ingestion_batches (
     ingested_at TIMESTAMP NOT NULL
 );
 
+-- 3. Nhật ký sự kiện chi tiết theo từng chặng xử lý của mỗi Batch
 CREATE TABLE IF NOT EXISTS metadata.ingestion_logs (
     log_id VARCHAR PRIMARY KEY,
     batch_id VARCHAR NOT NULL,
@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS metadata.ingestion_logs (
     logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 4. Kho lưu vết các bản ghi bị cách ly (Quarantine) kèm quy tắc vi phạm và lý do cụ thể
 CREATE TABLE IF NOT EXISTS metadata.quarantine_records (
     quarantine_id VARCHAR PRIMARY KEY,
     batch_id VARCHAR NOT NULL,

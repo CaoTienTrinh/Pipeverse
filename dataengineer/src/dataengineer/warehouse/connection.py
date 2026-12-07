@@ -1,4 +1,4 @@
-"""Dual-engine Warehouse Connection (PostgreSQL primary via SQLAlchemy + DuckDB 4GB-RAM mirror)."""
+# Mục đích: Kết nối Data Warehouse đa chế độ (ưu tiên PostgreSQL qua SQLAlchemy, tự động dùng DuckDB khi chạy cục bộ 4GB RAM).
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from dataengineer.common.logger import get_logger
 
 
 class WarehouseConnection:
-    """Provides unified SQL execution across PostgreSQL (production/Backend) and DuckDB (local 4GB RAM)."""
+    # Lớp kết nối thống nhất SQL cho cả PostgreSQL (môi trường tích hợp Backend) và DuckDB (chạy máy cá nhân)
 
     def __init__(
         self,
@@ -34,6 +34,7 @@ class WarehouseConnection:
         self.pg_engine: Engine | None = None
         self.duck_con: duckdb.DuckDBPyConnection | None = None
 
+        # Thử kết nối PostgreSQL nếu có cấu hình `DATABASE_URL`
         if mode in ("postgresql", "postgres", "auto") and db_url:
             try:
                 eng = create_engine(db_url, connect_args={"connect_timeout": 2})
@@ -41,12 +42,13 @@ class WarehouseConnection:
                     conn.execute(text("SELECT 1"))
                 self.pg_engine = eng
                 self.backend = "postgresql"
-                self.logger.info("Connected to PostgreSQL Data Warehouse.")
+                self.logger.info("Đã kết nối PostgreSQL Data Warehouse.")
             except Exception as exc:
                 if mode in ("postgresql", "postgres"):
                     raise
-                self.logger.info("PostgreSQL not reachable (%s); using local DuckDB Warehouse mirror.", exc)
+                self.logger.info("Không kết nối được PostgreSQL (%s); chuyển sang DuckDB Warehouse cục bộ.", exc)
 
+        # Khởi tạo DuckDB Warehouse cục bộ kèm giới hạn RAM an toàn (mặc định 512MB)
         if self.backend == "duckdb":
             if duckdb_path_override is not None:
                 db_path = Path(duckdb_path_override)
@@ -59,18 +61,25 @@ class WarehouseConnection:
             self.duckdb_path = db_path
 
     def execute_script(self, sql_script: str) -> None:
+        # Thực thi chuỗi lệnh SQL (bỏ qua các khối chỉ chứa dòng ghi chú `--`)
         if self.backend == "postgresql" and self.pg_engine is not None:
             with self.pg_engine.begin() as conn:
-                for stmt in [s.strip() for s in sql_script.split(";") if s.strip()]:
-                    conn.execute(text(stmt))
+                for raw_stmt in sql_script.split(";"):
+                    active_lines = [
+                        ln for ln in raw_stmt.splitlines() if ln.strip() and not ln.strip().startswith("--")
+                    ]
+                    if active_lines:
+                        conn.execute(text(raw_stmt.strip()))
         elif self.duck_con is not None:
             self.duck_con.execute(sql_script)
 
     def execute_sql_file(self, rel_or_abs_path: str | Path) -> None:
+        # Đọc và thực thi file `.sql` từ thư mục dự án
         path = resolve_repo_path(rel_or_abs_path)
         self.execute_script(path.read_text(encoding="utf-8"))
 
     def query_df(self, sql: str) -> pd.DataFrame:
+        # Truy vấn SQL và trả kết quả về dạng DataFrame
         if self.backend == "postgresql" and self.pg_engine is not None:
             with self.pg_engine.connect() as conn:
                 return pd.read_sql_query(text(sql), conn)
@@ -78,6 +87,7 @@ class WarehouseConnection:
         return self.duck_con.execute(sql).df()
 
     def query_scalar(self, sql: str) -> Any:
+        # Lấy giá trị đơn lẻ đầu tiên của câu truy vấn (vd: `SELECT COUNT(*)`)
         df = self.query_df(sql)
         return df.iloc[0, 0] if not df.empty else None
 
@@ -90,6 +100,7 @@ class WarehouseConnection:
         pk_cols: list[str],
         staging_table: str | None = None,
     ) -> dict[str, int]:
+        # Nạp chống trùng lặp qua bảng trung gian `staging` bằng `ON CONFLICT (pk) DO UPDATE` trong 1 transaction (AC-08, AC-14)
         if df.empty:
             total_now = int(self.query_scalar(f"SELECT COUNT(*) FROM {target_schema}.{target_table}") or 0)
             return {"valid": 0, "inserted": 0, "updated": 0, "total_after": total_now}
@@ -98,10 +109,11 @@ class WarehouseConnection:
         col_list = ", ".join(cols)
         pk_list = ", ".join(pk_cols)
         non_pk_cols = [c for c in cols if c not in pk_cols]
-        if non_pk_cols:
-            conflict_action = "DO UPDATE SET " + ", ".join(f"{c} = EXCLUDED.{c}" for c in non_pk_cols)
-        else:
-            conflict_action = "DO NOTHING"
+        conflict_action = (
+            "DO UPDATE SET " + ", ".join(f"{c} = EXCLUDED.{c}" for c in non_pk_cols)
+            if non_pk_cols
+            else "DO NOTHING"
+        )
 
         full_target = f"{target_schema}.{target_table}"
         stg_name = staging_table or f"stg_{target_table}"
@@ -151,6 +163,7 @@ class WarehouseConnection:
         }
 
     def close(self) -> None:
+        # Đóng kết nối an toàn, giải phóng khóa file DuckDB hoặc connection pool PostgreSQL
         if self.duck_con is not None:
             self.duck_con.close()
             self.duck_con = None

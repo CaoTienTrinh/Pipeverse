@@ -1,4 +1,4 @@
-"""Column mapping and canonical city standardization (K5)."""
+# Mục đích: Chuẩn hóa địa danh thành phố về `city_std` (K5) và ánh xạ tên trường tọa độ nguồn về tên chuẩn.
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ def map_city_and_columns(
     alias_map = build_city_alias_map(contract)
     fallback_city = resolve_city_std(None, contract, fallback_filename=source_file)
 
+    # Bước 1: Chuẩn hóa cột thành phố (tiếng Anh, tiếng Trung hoặc mã file) về 5 giá trị city_std thống nhất
     if "city_std" not in out.columns:
         if "city" in out.columns:
             out["city_std"] = (
@@ -33,27 +34,12 @@ def map_city_and_columns(
         elif fallback_city:
             out["city_std"] = fallback_city
 
-    if dataset_type == "delivery":
-        rename_map = {
-            "accept_time": "accept_time_raw",
-            "delivery_time": "finish_time_raw",
-            "delivery_gps_lng": "finish_gps_lng",
-            "delivery_gps_lat": "finish_gps_lat",
-        }
-        out = out.rename(columns={k: v for k, v in rename_map.items() if k in out.columns})
-    elif dataset_type == "pickup":
-        rename_map = {
-            "accept_time": "accept_time_raw",
-            "pickup_time": "finish_time_raw",
-            "pickup_gps_lng": "finish_gps_lng",
-            "pickup_gps_lat": "finish_gps_lat",
-            "time_window_start": "time_window_start_raw",
-            "time_window_end": "time_window_end_raw",
-        }
-        out = out.rename(columns={k: v for k, v in rename_map.items() if k in out.columns})
-    elif dataset_type in ("openstreetmap", "geographic_data"):
+    # Bước 2: Giữ nguyên tên cột thời gian rõ nghĩa nghiệp vụ (accept_time, delivery_time, pickup_time, gps_time);
+    # chỉ ánh xạ tên cột tọa độ đặc thù của OSM và Trajectory
+    if dataset_type in ("openstreetmap", "geographic_data"):
         out = out.rename(columns={"latitude": "lat", "longitude": "lng"})
     elif dataset_type == "trajectory":
-        out = out.rename(columns={"gps_time": "gps_time_raw", "lng": "x_local_m", "lat": "y_local_m"})
+        # Giữ nguyên postman_id (K2: không đổi sang courier_id vì 2 nhánh không cùng hệ định danh)
+        out = out.rename(columns={"lng": "x_local_m", "lat": "y_local_m"})
 
     return out

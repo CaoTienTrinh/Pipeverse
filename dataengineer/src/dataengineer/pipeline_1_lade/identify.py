@@ -1,4 +1,4 @@
-"""Task 1.1 — Identify authoritative LaDe dataset files and exclude legacy root slices (Gate B2)."""
+# Mục đích: Task 1.1 — Xác định các file LaDe hợp lệ cần nạp và loại bỏ 3 file trích mẫu dư thừa ở gốc.
 
 from __future__ import annotations
 
@@ -11,13 +11,15 @@ from dataengineer.common.config_loader import get_storage_path, resolve_city_std
 
 @dataclass(frozen=True)
 class DiscoveredLaDeFile:
+    # Thông tin một file nguồn LaDe đã được phân loại nhóm và thành phố chuẩn
     dataset_type: str  # 'delivery' | 'pickup' | 'road_network' | 'trajectory'
-    city_std: str      # canonical city or 'ALL'
+    city_std: str      # Tên thành phố chuẩn (Chongqing, Hangzhou, Shanghai, Yantai, Jilin) hoặc 'ALL'
     path: Path
     is_sample_slice: bool
 
 
 def _candidate_search_dirs(contract: dict[str, Any]) -> list[Path]:
+    # Ưu tiên quét thư mục dataengineer/data/input/lade, sau đó tới data/raw nếu có
     dirs: list[Path] = []
     input_dir = get_storage_path(contract, "input_dir", create=True) / "lade"
     input_dir.mkdir(parents=True, exist_ok=True)
@@ -36,6 +38,7 @@ def identify_lade_files(
     sample: bool = True,
     include_fixture_trajectory: bool = True,
 ) -> list[DiscoveredLaDeFile]:
+    # Bước 1: Lấy danh sách 3 file trích mẫu ở thư mục gốc cần loại bỏ để tránh nhiễu phiên bản
     excluded = {
         name.lower()
         for name in contract.get("source_of_truth", {}).get("excluded_root_sample_files", [])
@@ -44,6 +47,7 @@ def identify_lade_files(
 
     selected: dict[tuple[str, str], DiscoveredLaDeFile] = {}
 
+    # Bước 2: Quét các thư mục đầu vào và phân loại file vào đúng 4 nhóm LaDe
     for folder in _candidate_search_dirs(contract):
         for path in sorted(folder.rglob("*")):
             if not path.is_file():
@@ -72,6 +76,7 @@ def identify_lade_files(
             if dataset_type is None or city_std == "UNKNOWN":
                 continue
 
+            # Mỗi cặp (nhóm dữ liệu, thành phố) chỉ chọn 1 file phù hợp nhất với chế độ sample/full
             key = (dataset_type, city_std)
             candidate = DiscoveredLaDeFile(
                 dataset_type=dataset_type,
@@ -83,13 +88,12 @@ def identify_lade_files(
                 selected[key] = candidate
             else:
                 existing = selected[key]
-                # In full mode prefer non-sample file; in sample mode prefer lightweight sample slice
                 if (not sample and existing.is_sample_slice and not candidate.is_sample_slice) or (
                     sample and not existing.is_sample_slice and candidate.is_sample_slice
                 ):
                     selected[key] = candidate
 
-    # Fallback to lightweight trajectory fixture when 490MB .pkl.xz is not stored locally
+    # Bước 3: Dùng file mẫu trajectory nhỏ trong tests/fixtures khi chưa tải file .pkl.xz nặng 490MB
     if include_fixture_trajectory and ("trajectory", "ALL") not in selected:
         fixture_traj = resolve_repo_path("dataengineer/tests/fixtures/lade_trajectory_sample.csv")
         if fixture_traj.exists():

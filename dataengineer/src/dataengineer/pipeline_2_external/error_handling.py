@@ -1,4 +1,4 @@
-"""Task 2.6 — Error isolation, retry diagnostics, and structured error reporting."""
+# Mục đích: Task 2.6 — Ghi nhận báo cáo lỗi thu thập nguồn ngoài và cô lập lỗi khỏi Pipeline 1.
 
 from __future__ import annotations
 
@@ -9,7 +9,8 @@ from typing import Any
 
 
 class ExternalCollectionError(RuntimeError):
-    """Raised when an external source exhausts retries or returns malformed payload."""
+    # Ngoại lệ phát sinh khi API bên ngoài hết lượt retry hoặc trả về dữ liệu hỏng
+    pass
 
 
 def record_collection_error(
@@ -20,10 +21,11 @@ def record_collection_error(
     error_message: str,
     context: dict[str, Any] | None = None,
 ) -> Path:
+    # Ghi nối tiếp chi tiết lỗi vào file pipeline2_error_log.jsonl để dễ tra cứu
     reports_dir.mkdir(parents=True, exist_ok=True)
     report_file = reports_dir / "pipeline2_error_log.jsonl"
     entry = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source_name": source_name,
         "stage": stage,
         "error_message": error_message,

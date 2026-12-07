@@ -1,3 +1,4 @@
+# Tập quy tắc kiểm định chất lượng cho dữ liệu thời tiết theo giờ từ Open-Meteo
 source_name: "weather"
 batch_fail_threshold: 0.10
 
@@ -5,6 +6,7 @@ nullable_by_design_columns:
   - "humidity_pct"
   - "wind_speed_kmh"
 
+# Kiểm tra ngưỡng vật lý hợp lý của nhiệt độ (-50..55°C), lượng mưa (0..500mm) và độ ẩm (0..100%)
 rules:
   required_fields:
     fields: ["city_std", "obs_time", "temperature_c", "precipitation_mm"]

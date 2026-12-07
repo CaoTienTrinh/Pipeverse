@@ -1,4 +1,4 @@
-"""Immutable Raw Storage layer for Pipeline 1 and Pipeline 2."""
+# Mục đích: Cung cấp bộ ghi Raw Storage bất biến cho cả hai Pipeline.
 
 from .writer import RawStorageWriter
 

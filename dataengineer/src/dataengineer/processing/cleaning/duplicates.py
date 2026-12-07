@@ -1,4 +1,4 @@
-"""Business-key duplicate detection & deterministic deduplication."""
+# Mục đích: Phát hiện và loại bỏ bản ghi trùng theo khóa nghiệp vụ, giữ lại bản ghi mới nhất.
 
 from __future__ import annotations
 
@@ -21,5 +21,4 @@ def deduplicate_by_business_key(
 
     before = len(work)
     deduped = work.drop_duplicates(subset=present_keys, keep="last").reset_index(drop=True)
-    removed = before - len(deduped)
-    return deduped, removed
+    return deduped, (before - len(deduped))

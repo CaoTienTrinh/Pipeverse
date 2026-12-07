@@ -1,4 +1,4 @@
-"""External Data Collectors (API Client, Web Crawler, File Importer)."""
+# Mục đích: Tập hợp các phương thức thu thập dữ liệu ngoài (API Client, Web Crawler, File Importer).
 
 from .api_client import ResilientAPIClient
 from .file_importer import ExternalFileImporter

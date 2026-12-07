@@ -1,7 +1,5 @@
--- ============================================================================
--- lade_osm_combined.sql — Cross-Pipeline View (docs/dataengineer-docs.md §10)
--- Joins LaDe AOI locations with OpenStreetMap amenities on city_std & <= 1.0 km
--- ============================================================================
+-- Mục đích: View kết hợp không gian giữa cụm điểm giao nhận AOI (LaDe) và điểm POI (OpenStreetMap)
+-- Tiêu chí liên kết (AC-12): Cùng thành phố `city_std` VÀ khoảng cách Haversine WGS84 <= 1.0 km quanh tâm AOI
 
 CREATE OR REPLACE VIEW source_lade.lade_osm_combined AS
 WITH aoi_summary AS (

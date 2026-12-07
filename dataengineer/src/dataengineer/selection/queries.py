@@ -1,4 +1,4 @@
-"""Section 10 — Free Data Selection after Data Warehouse (AC-11 & AC-12, serving Data Mining)."""
+# Mục đích: Task 8 — Trích xuất tự do dữ liệu từ Data Warehouse ra `data/selected/` theo 3 chế độ độc lập & kết hợp (AC-11, AC-12).
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from dataengineer.warehouse.connection import WarehouseConnection
 
 
 class DataSelector:
-    """Exports curated datasets to `data/selected/` across the 3 official cases (Pipeline 1, Pipeline 2, Combined)."""
+    # Xuất các gói dữ liệu Parquet sạch từ Data Warehouse cho 3 kịch bản sử dụng: LaDe thuần, External thuần và Kết hợp đa nguồn
 
     def __init__(self, connection: WarehouseConnection, contract: dict[str, Any]) -> None:
         self.conn = connection
@@ -21,7 +21,7 @@ class DataSelector:
         self.logger = get_logger("selection.queries")
 
     def export_case1_pipeline1_lade_only(self) -> dict[str, Any]:
-        """Case 1 (AC-11): LaDe-only datasets (Delivery, Pickup, Road Network, Courier Trajectory)."""
+        # Trường hợp 1 (AC-11): Chỉ lấy dữ liệu từ Pipeline 1 (LaDe Delivery, Pickup, Road Network, Courier Trajectory)
         exports: dict[str, Any] = {}
         mapping = {
             "lade_delivery_selected.parquet": "SELECT * FROM source_lade.delivery_data",
@@ -37,7 +37,7 @@ class DataSelector:
         return exports
 
     def export_case2_pipeline2_external_only(self) -> dict[str, Any]:
-        """Case 2 (AC-11): External-only datasets (OpenStreetMap Geographic POIs & Weather)."""
+        # Trường hợp 2 (AC-11): Chỉ lấy dữ liệu từ Pipeline 2 (OpenStreetMap POIs & Thời tiết Open-Meteo)
         exports: dict[str, Any] = {}
         mapping = {
             "external_openstreetmap_selected.parquet": "SELECT * FROM source_external.geographic_data",
@@ -51,7 +51,7 @@ class DataSelector:
         return exports
 
     def export_case3_combined_multisource(self) -> dict[str, Any]:
-        """Case 3 (AC-12): Cross-pipeline joined views with explicit link criteria & match-rate audit."""
+        # Trường hợp 3 (AC-12): Kết hợp dữ liệu giữa Pipeline 1 và Pipeline 2 theo tiêu chí không gian & thời gian rõ ràng
         df_osm_comb = self.conn.query_df("SELECT * FROM source_lade.lade_osm_combined")
         osm_comb_path = self.selected_dir / "combined_lade_osm.parquet"
         df_osm_comb.to_parquet(osm_comb_path, index=False)
@@ -66,14 +66,14 @@ class DataSelector:
 
         summary = {
             "lade_plus_openstreetmap": {
-                "join_criteria": "Same city_std AND WGS84 Haversine distance <= 1.0 km around AOI centroid",
+                "join_criteria": "Cùng thành phố (city_std) VÀ khoảng cách Haversine WGS84 <= 1.0 km quanh tâm AOI",
                 "total_aoi_rows": len(df_osm_comb),
                 "aois_with_nearby_osm_poi": osm_matched,
                 "match_rate": osm_rate,
                 "output_path": osm_comb_path.as_posix(),
             },
             "lade_plus_weather": {
-                "join_criteria": "Joined on (city_std, ds, obs_hour) under documented ref_year=2022",
+                "join_criteria": "Liên kết trực tiếp theo (city_std, order_date = obs_date, obs_hour) chuẩn kiểu DATE năm 2022",
                 "total_hourly_region_rows": len(df_w_comb),
                 "rows_with_weather_matched": w_matched,
                 "match_rate": w_rate,
@@ -84,7 +84,7 @@ class DataSelector:
             json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
         )
         self.logger.info(
-            "Exported combined datasets: LaDe+OSM (%d rows, match=%.1f%%), LaDe+Weather (%d rows, match=%.1f%%)",
+            "Đã xuất bộ dữ liệu kết hợp: LaDe+OSM (%d dòng, khớp=%.1f%%), LaDe+Weather (%d dòng, khớp=%.1f%%)",
             len(df_osm_comb),
             osm_rate * 100,
             len(df_w_comb),
@@ -93,6 +93,7 @@ class DataSelector:
         return summary
 
     def export_all_modes(self) -> dict[str, Any]:
+        # Chạy đầy đủ cả 3 chế độ lựa chọn dữ liệu
         return {
             "case_1_pipeline1_lade_only": self.export_case1_pipeline1_lade_only(),
             "case_2_pipeline2_external_only": self.export_case2_pipeline2_external_only(),
