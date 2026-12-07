@@ -1,0 +1,23 @@
+# Core Data Processing & Memory-Bounded Columnar Engine
+pandas>=2.0.0
+pyarrow>=14.0.0
+duckdb>=1.0.0
+
+# External Data Collection & Parsing (Pipeline 2)
+requests>=2.31.0
+httpx>=0.27.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+
+# Configuration, Schema Contracts & Validation
+PyYAML>=6.0.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-dotenv>=1.0.0
+
+# Data Warehouse & PostgreSQL Connectivity
+SQLAlchemy>=2.0.0
+psycopg[binary]>=3.1.0
+
+# Testing & Quality Assurance
+pytest>=8.0.0

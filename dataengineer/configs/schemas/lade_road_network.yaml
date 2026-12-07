@@ -1,0 +1,40 @@
+table_name: "road_network"
+target_schema: "source_lade"
+primary_key: ["city_std", "osm_id"]
+crs: "EPSG:3857"
+
+raw_required_columns:
+  - "osm_id"
+  - "code"
+  - "fclass"
+  - "name"
+  - "ref"
+  - "oneway"
+  - "maxspeed"
+  - "layer"
+  - "bridge"
+  - "tunnel"
+  - "city"
+  - "geometry"
+
+target_columns:
+  city_std: {dtype: "string", nullable: false}
+  osm_id: {dtype: "int64", nullable: false}
+  code: {dtype: "int64", nullable: true}
+  fclass: {dtype: "string", nullable: false}
+  has_name: {dtype: "bool", nullable: false, description: "Derived from raw name (~60% empty)"}
+  has_ref: {dtype: "bool", nullable: false}
+  oneway: {dtype: "string", nullable: true}
+  layer: {dtype: "int64", nullable: true}
+  bridge: {dtype: "string", nullable: true}
+  tunnel: {dtype: "string", nullable: true}
+  assumed_speed_kmh: {dtype: "float64", nullable: false, description: "Imputed from fclass (raw maxspeed 98.7% zero/null)"}
+  length_m: {dtype: "float64", nullable: false}
+  travel_time_sec: {dtype: "float64", nullable: false}
+  start_lng_wgs84: {dtype: "float64", nullable: false}
+  start_lat_wgs84: {dtype: "float64", nullable: false}
+  end_lng_wgs84: {dtype: "float64", nullable: false}
+  end_lat_wgs84: {dtype: "float64", nullable: false}
+  geometry_wkt_3857: {dtype: "string", nullable: false}
+  batch_id: {dtype: "string", nullable: false}
+  source_file: {dtype: "string", nullable: false}

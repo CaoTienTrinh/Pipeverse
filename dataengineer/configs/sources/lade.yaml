@@ -1,0 +1,38 @@
+source_name: "lade"
+pipeline_id: "pipeline_1"
+source_type: "static_dataset"
+license: "Apache-2.0"
+repository_url: "https://huggingface.co/datasets/Cainiao-AI/LaDe"
+
+datasets:
+  delivery:
+    group: "LaDe-D"
+    format: "csv"
+    delimiter: ","
+    patterns: ["delivery_*.csv"]
+    excluded_files: ["delivery_five_cities.csv"]
+    schema_ref: "dataengineer/configs/schemas/lade_delivery.yaml"
+    rules_ref: "dataengineer/configs/rules/lade_rules.yaml"
+  pickup:
+    group: "LaDe-P"
+    format: "csv"
+    delimiter: ","
+    patterns: ["pickup_*.csv"]
+    excluded_files: ["pickup_five_cities.csv"]
+    schema_ref: "dataengineer/configs/schemas/lade_pickup.yaml"
+    rules_ref: "dataengineer/configs/rules/lade_rules.yaml"
+  road_network:
+    group: "Road Network"
+    format: "tsv_or_csv"
+    delimiter: "auto"
+    patterns: ["roads*.csv", "roads*.tsv"]
+    excluded_files: []
+    schema_ref: "dataengineer/configs/schemas/lade_road_network.yaml"
+    rules_ref: "dataengineer/configs/rules/lade_rules.yaml"
+  trajectory:
+    group: "Courier Trajectory"
+    format: "pickle_xz_or_parquet"
+    patterns: ["courier_detailed_trajectory_20s.pkl.xz", "trajectory_*.parquet"]
+    excluded_files: ["courier_detailed_trajectory.zip", "courier_detailed_trajectory.csv"]
+    schema_ref: "dataengineer/configs/schemas/lade_trajectory.yaml"
+    rules_ref: "dataengineer/configs/rules/lade_rules.yaml"

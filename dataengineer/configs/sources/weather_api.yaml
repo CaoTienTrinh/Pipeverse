@@ -1,0 +1,37 @@
+source_name: "weather"
+pipeline_id: "pipeline_2"
+source_type: "public_api"
+url_env: "WEATHER_API_BASE_URL"
+default_url: "https://archive-api.open-meteo.com/v1/archive"
+api_key_env: "WEATHER_API_KEY"
+timeout_seconds: 25
+max_retries: 3
+retry_backoff_seconds: 1.5
+rate_limit_sleep_seconds: 0.5
+user_agent: "LaDe-DataEngineering-AcademicPipeline/1.0"
+
+date_range:
+  sample_start_date: "2022-06-01"
+  sample_end_date: "2022-06-14"
+  full_start_date: "2022-05-01"
+  full_end_date: "2022-10-31"
+
+hourly_variables:
+  - "temperature_2m"
+  - "relative_humidity_2m"
+  - "precipitation"
+  - "wind_speed_10m"
+
+target_cities:
+  - city_std: "Jilin"
+    latitude: 43.8378
+    longitude: 126.5496
+  - city_std: "Yantai"
+    latitude: 37.4638
+    longitude: 121.4479
+  - city_std: "Chongqing"
+    latitude: 29.5630
+    longitude: 106.5516
+
+schema_ref: "dataengineer/configs/schemas/weather.yaml"
+rules_ref: "dataengineer/configs/rules/weather_rules.yaml"

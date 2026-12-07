@@ -1,0 +1,19 @@
+source_name: "weather"
+batch_fail_threshold: 0.10
+
+nullable_by_design_columns:
+  - "humidity_pct"
+  - "wind_speed_kmh"
+
+rules:
+  required_fields:
+    fields: ["city_std", "obs_time", "temperature_c", "precipitation_mm"]
+    severity: "record_quarantine"
+  plausible_ranges:
+    temperature_min_c: -50.0
+    temperature_max_c: 55.0
+    precipitation_min_mm: 0.0
+    precipitation_max_mm: 500.0
+    humidity_min_pct: 0.0
+    humidity_max_pct: 100.0
+    severity: "record_quarantine"

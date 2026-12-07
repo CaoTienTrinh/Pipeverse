@@ -1,0 +1,57 @@
+table_name: "pickup_data"
+target_schema: "source_lade"
+task_type: "pickup"
+primary_key: ["city_std", "order_id"]
+crs: "EPSG:4326"
+
+raw_required_columns:
+  - "order_id"
+  - "region_id"
+  - "city"
+  - "courier_id"
+  - "accept_time"
+  - "time_window_start"
+  - "time_window_end"
+  - "lng"
+  - "lat"
+  - "aoi_id"
+  - "aoi_type"
+  - "pickup_time"
+  - "pickup_gps_time"
+  - "pickup_gps_lng"
+  - "pickup_gps_lat"
+  - "accept_gps_time"
+  - "accept_gps_lng"
+  - "accept_gps_lat"
+  - "ds"
+
+target_columns:
+  city_std: {dtype: "string", nullable: false}
+  order_id: {dtype: "string", nullable: false}
+  region_id: {dtype: "int64", nullable: false}
+  courier_id: {dtype: "int64", nullable: false}
+  aoi_id: {dtype: "int64", nullable: false}
+  aoi_type: {dtype: "int64", nullable: false}
+  lng: {dtype: "float64", nullable: false, unit: "degrees_wgs84"}
+  lat: {dtype: "float64", nullable: false, unit: "degrees_wgs84"}
+  accept_time_raw: {dtype: "string", nullable: false}
+  finish_time_raw: {dtype: "string", nullable: false}
+  time_window_start_raw: {dtype: "string", nullable: true, nullable_by_design: true}
+  time_window_end_raw: {dtype: "string", nullable: true, nullable_by_design: true}
+  accept_ts: {dtype: "timestamp", nullable: false}
+  finish_ts: {dtype: "timestamp", nullable: false}
+  time_window_start_ts: {dtype: "timestamp", nullable: true, nullable_by_design: true}
+  time_window_end_ts: {dtype: "timestamp", nullable: true, nullable_by_design: true}
+  accept_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true}
+  accept_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true}
+  finish_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true}
+  finish_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true}
+  ds: {dtype: "string", nullable: false}
+  duration_minutes: {dtype: "float64", nullable: false}
+  sla_buffer_minutes: {dtype: "float64", nullable: true, nullable_by_design: true}
+  is_sla_breached: {dtype: "bool", nullable: false}
+  distance_km: {dtype: "float64", nullable: true}
+  gps_status: {dtype: "string", nullable: false}
+  is_overnight_rollover: {dtype: "bool", nullable: false}
+  batch_id: {dtype: "string", nullable: false}
+  source_file: {dtype: "string", nullable: false}

@@ -1,0 +1,24 @@
+table_name: "geographic_data"
+target_schema: "source_external"
+primary_key: ["osm_type", "osm_id"]
+crs: "EPSG:4326"
+
+raw_required_columns:
+  - "osm_type"
+  - "osm_id"
+  - "city_std"
+  - "latitude"
+  - "longitude"
+  - "category"
+
+target_columns:
+  osm_type: {dtype: "string", nullable: false}
+  osm_id: {dtype: "int64", nullable: false}
+  city_std: {dtype: "string", nullable: false}
+  lat: {dtype: "float64", nullable: false}
+  lng: {dtype: "float64", nullable: false}
+  place_name: {dtype: "string", nullable: true, nullable_by_design: true}
+  category: {dtype: "string", nullable: false}
+  subcategory: {dtype: "string", nullable: true, nullable_by_design: true}
+  batch_id: {dtype: "string", nullable: false}
+  source_name: {dtype: "string", nullable: false}

@@ -1,0 +1,90 @@
+"""Unit tests for Task 4 — Data Cleaning & strict row reconciliation (AC-05)."""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from dataengineer.processing.cleaning import clean_dataset
+
+
+def test_cleaning_trims_whitespace_rejects_bad_types_and_reconciles() -> None:
+    df_dirty = pd.DataFrame(
+        [
+            # Valid row with surrounding whitespace + nullable_by_design missing accept_gps_lng
+            {
+                "city": "  Jilin  ",
+                "order_id": " 1001 ",
+                "courier_id": "501",
+                "region_id": "1",
+                "aoi_id": "10",
+                "aoi_type": "1",
+                "lng": "126.55",
+                "lat": "43.84",
+                "accept_gps_lng": "nan",
+                "accept_time": "06-01 08:00:00",
+                "delivery_time": "06-01 09:00:00",
+                "ds": "0601",
+            },
+            # Duplicate of order 1001 (later delivery_time -> kept)
+            {
+                "city": "Jilin",
+                "order_id": "1001",
+                "courier_id": "501",
+                "region_id": "1",
+                "aoi_id": "10",
+                "aoi_type": "1",
+                "lng": "126.55",
+                "lat": "43.84",
+                "accept_gps_lng": "126.54",
+                "accept_time": "06-01 08:00:00",
+                "delivery_time": "06-01 09:15:00",
+                "ds": "0601",
+            },
+            # Invalid numeric string ("twenty") -> must be rejected, not crash
+            {
+                "city": "Jilin",
+                "order_id": "1002",
+                "courier_id": "twenty",
+                "region_id": "1",
+                "aoi_id": "10",
+                "aoi_type": "1",
+                "lng": "126.55",
+                "lat": "43.84",
+                "accept_gps_lng": "126.54",
+                "accept_time": "06-01 08:00:00",
+                "delivery_time": "06-01 09:00:00",
+                "ds": "0601",
+            },
+            # Missing required field (order_id is NULL) -> must be rejected
+            {
+                "city": "Jilin",
+                "order_id": "NULL",
+                "courier_id": "502",
+                "region_id": "1",
+                "aoi_id": "10",
+                "aoi_type": "1",
+                "lng": "126.55",
+                "lat": "43.84",
+                "accept_gps_lng": "nan",
+                "accept_time": "06-01 08:00:00",
+                "delivery_time": "06-01 09:00:00",
+                "ds": "0601",
+            },
+        ]
+    )
+
+    outcome = clean_dataset(
+        df_dirty,
+        required_cols=["order_id", "courier_id", "region_id", "aoi_id", "lng", "lat", "accept_time", "delivery_time", "ds"],
+        numeric_cols=["courier_id", "region_id", "aoi_id", "aoi_type", "lng", "lat"],
+        dedup_key_cols=["city", "order_id"],
+        order_by_col="delivery_time",
+    )
+
+    assert outcome.reconciled is True
+    assert outcome.rows_input == 4
+    assert outcome.rows_cleaned == 1
+    assert outcome.rows_duplicates_removed == 1
+    assert outcome.rows_rejected == 2
+    assert outcome.cleaned_df.iloc[0]["city"] == "Jilin"
+    assert outcome.cleaned_df.iloc[0]["delivery_time"] == "06-01 09:15:00"

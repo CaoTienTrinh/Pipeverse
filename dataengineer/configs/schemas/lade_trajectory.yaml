@@ -1,0 +1,21 @@
+table_name: "courier_trajectory"
+target_schema: "source_lade"
+primary_key: ["postman_id", "ds", "gps_time_raw"]
+crs: "LOCAL_ANONYMIZED_METERS"
+
+raw_required_columns:
+  - "ds"
+  - "postman_id"
+  - "gps_time"
+  - "lat"
+  - "lng"
+
+target_columns:
+  postman_id: {dtype: "string", nullable: false, description: "32-char MD5 (K2: isolated from CSV courier_id)"}
+  ds: {dtype: "string", nullable: false, description: "321..420 window"}
+  gps_time_raw: {dtype: "string", nullable: false}
+  gps_ts: {dtype: "timestamp", nullable: false}
+  x_local_m: {dtype: "float64", nullable: false}
+  y_local_m: {dtype: "float64", nullable: false}
+  batch_id: {dtype: "string", nullable: false}
+  source_file: {dtype: "string", nullable: false}

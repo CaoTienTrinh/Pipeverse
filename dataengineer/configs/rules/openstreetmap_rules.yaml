@@ -1,0 +1,17 @@
+source_name: "openstreetmap"
+batch_fail_threshold: 0.10
+
+nullable_by_design_columns:
+  - "place_name"
+  - "subcategory"
+
+rules:
+  required_fields:
+    fields: ["osm_type", "osm_id", "city_std", "lat", "lng", "category"]
+    severity: "record_quarantine"
+  coordinate_bounds:
+    lng_min: 70.0
+    lng_max: 140.0
+    lat_min: 15.0
+    lat_max: 55.0
+    severity: "record_quarantine"

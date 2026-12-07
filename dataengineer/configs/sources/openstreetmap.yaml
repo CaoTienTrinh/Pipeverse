@@ -1,0 +1,32 @@
+source_name: "openstreetmap"
+pipeline_id: "pipeline_2"
+source_type: "public_api"
+url_env: "OSM_OVERPASS_URL"
+default_url: "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+fallback_urls:
+  - "https://overpass.kumi.systems/api/interpreter"
+  - "https://overpass-api.de/api/interpreter"
+timeout_seconds: 15
+max_retries: 3
+retry_backoff_seconds: 1.0
+rate_limit_sleep_seconds: 1.0
+user_agent: "LaDe-DataEngineering-AcademicPipeline/1.0"
+
+target_cities:
+  - city_std: "Jilin"
+    bbox: [43.83, 126.53, 43.86, 126.58]
+  - city_std: "Yantai"
+    bbox: [37.46, 121.40, 37.50, 121.46]
+  - city_std: "Chongqing"
+    bbox: [29.55, 106.54, 29.58, 106.58]
+
+query_template: |
+  [out:json][timeout:25];
+  (
+    node["amenity"]({south},{west},{north},{east});
+    node["shop"]({south},{west},{north},{east});
+  );
+  out body 250;
+
+schema_ref: "dataengineer/configs/schemas/openstreetmap.yaml"
+rules_ref: "dataengineer/configs/rules/openstreetmap_rules.yaml"

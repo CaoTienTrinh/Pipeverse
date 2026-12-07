@@ -1,0 +1,19 @@
+# Ignore runtime & raw/processed data inside dataengineer/ (NEVER commit data)
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.pkl
+*.pkl.xz
+*.sha256
+
+# Keep small unit-test fixtures tracked
+!tests/fixtures/*.csv
+
+# Python / Jupyter / Env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+!.env.example

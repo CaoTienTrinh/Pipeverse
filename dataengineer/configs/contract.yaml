@@ -1,0 +1,119 @@
+contract_version: "1.0.0"
+project_name: "LaDe Multi-Source Logistics Pipeline & Visualization Platform"
+
+execution_governance:
+  random_seed: 42
+  chunk_size: 50000
+  duckdb_memory_limit: "512MB"
+  ref_year: 2022
+  timezone: "Asia/Shanghai"
+  default_batch_fail_threshold: 0.05
+  sample_max_rows_per_file: 5000
+
+storage_paths:
+  input_dir: "dataengineer/data/input"
+  fallback_raw_dirs:
+    - "data/raw"
+  manifest_dir: "dataengineer/data/manifest"
+  raw_storage_dir: "dataengineer/data/raw_storage"
+  processed_cleaned_dir: "dataengineer/data/processed/cleaned"
+  processed_transformed_dir: "dataengineer/data/processed/transformed"
+  processed_valid_dir: "dataengineer/data/processed/valid"
+  quarantine_dir: "dataengineer/data/quarantine"
+  reports_dir: "dataengineer/data/reports"
+  selected_dir: "dataengineer/data/selected"
+  logs_dir: "dataengineer/data/logs"
+  duckdb_warehouse_path: "dataengineer/data/warehouse/lade_dwh.duckdb"
+
+source_of_truth:
+  authoritative_lade_groups:
+    - "delivery"
+    - "pickup"
+    - "road_network"
+    - "trajectory_20s"
+  excluded_root_sample_files:
+    - "delivery_five_cities.csv"
+    - "pickup_five_cities.csv"
+    - "courier_detailed_trajectory.zip"
+
+key_governance:
+  K1_forbid_delivery_pickup_order_id_join: true
+  K1_allowed_shift_join_keys: ["city_std", "courier_id", "ds"]
+  K2_K4_forbid_panorama_vs_trajectory_join: true
+  K2_internal_trajectory_join_key:
+    traj_pkl: "delivery_user_id"
+    traj_20s: "postman_id"
+  primary_keys:
+    delivery_data: ["city_std", "order_id"]
+    pickup_data: ["city_std", "order_id"]
+    silver_task: ["task_type", "city_std", "order_id"]
+    road_network: ["city_std", "osm_id"]
+    courier_trajectory: ["postman_id", "ds", "gps_time_raw"]
+    geographic_data: ["osm_type", "osm_id"]
+    weather_data: ["city_std", "obs_time"]
+
+crs_governance:
+  panorama_csv_crs: "EPSG:4326"
+  road_network_crs: "EPSG:3857"
+  trajectory_pickle_crs: "LOCAL_ANONYMIZED_METERS"
+  forbid_trajectory_road_overlay: true
+  china_coarse_bounds:
+    lng_min: 70.0
+    lng_max: 140.0
+    lat_min: 15.0
+    lat_max: 55.0
+
+city_registry:
+  Chongqing:
+    code: "cq"
+    aliases: ["Chongqing", "chongqing", "cq", "重庆市", "重庆"]
+    center: {lat: 29.5630, lng: 106.5516}
+    bbox: {lng_min: 105.20, lng_max: 110.25, lat_min: 28.10, lat_max: 32.25}
+    osm_sample_bbox: [29.54, 106.52, 29.59, 106.58]
+  Hangzhou:
+    code: "hz"
+    aliases: ["Hangzhou", "hangzhou", "hz", "杭州市", "杭州"]
+    center: {lat: 30.2741, lng: 120.1551}
+    bbox: {lng_min: 118.30, lng_max: 120.90, lat_min: 29.15, lat_max: 30.65}
+    osm_sample_bbox: [30.25, 120.13, 30.30, 120.19]
+  Shanghai:
+    code: "sh"
+    aliases: ["Shanghai", "shanghai", "sh", "上海市", "上海"]
+    center: {lat: 31.2304, lng: 121.4737}
+    bbox: {lng_min: 120.80, lng_max: 122.25, lat_min: 30.65, lat_max: 31.95}
+    osm_sample_bbox: [31.21, 121.45, 31.26, 121.50]
+  Yantai:
+    code: "yt"
+    aliases: ["Yantai", "yantai", "yt", "烟台市", "烟台"]
+    center: {lat: 37.4638, lng: 121.4479}
+    bbox: {lng_min: 119.50, lng_max: 122.00, lat_min: 36.50, lat_max: 38.50}
+    osm_sample_bbox: [37.45, 121.38, 37.55, 121.48]
+  Jilin:
+    code: "jl"
+    aliases: ["Jilin", "jilin", "jl", "吉林市", "吉林"]
+    center: {lat: 43.8378, lng: 126.5496}
+    bbox: {lng_min: 125.50, lng_max: 128.00, lat_min: 42.50, lat_max: 44.70}
+    osm_sample_bbox: [43.82, 126.52, 43.87, 126.59]
+
+road_fclass_speeds_kmh:
+  motorway: 80.0
+  motorway_link: 50.0
+  trunk: 60.0
+  trunk_link: 40.0
+  primary: 50.0
+  primary_link: 35.0
+  secondary: 40.0
+  secondary_link: 30.0
+  tertiary: 30.0
+  tertiary_link: 25.0
+  unclassified: 25.0
+  residential: 20.0
+  living_street: 15.0
+  service: 15.0
+  cycleway: 15.0
+  track: 15.0
+  path: 8.0
+  footway: 6.0
+  pedestrian: 6.0
+  steps: 4.0
+  default: 25.0

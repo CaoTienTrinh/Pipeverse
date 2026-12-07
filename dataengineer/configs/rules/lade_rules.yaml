@@ -1,0 +1,40 @@
+source_name: "lade"
+batch_fail_threshold: 0.05
+
+nullable_by_design_columns:
+  - "accept_gps_lng"
+  - "accept_gps_lat"
+  - "accept_gps_time"
+  - "finish_gps_lng"
+  - "finish_gps_lat"
+  - "delivery_gps_lng"
+  - "delivery_gps_lat"
+  - "pickup_gps_lng"
+  - "pickup_gps_lat"
+  - "time_window_start_raw"
+  - "time_window_end_raw"
+  - "time_window_start_ts"
+  - "time_window_end_ts"
+  - "sla_buffer_minutes"
+  - "distance_km"
+
+rules:
+  required_fields_task:
+    fields: ["city_std", "order_id", "courier_id", "region_id", "aoi_id", "accept_ts", "finish_ts", "lng", "lat", "ds"]
+    severity: "record_quarantine"
+  positive_duration:
+    min_minutes: 0.0
+    max_minutes: 10080.0   # 7 days max plausibility bound (CRISP-ML(Q) C2 allows overnight rollover)
+    overnight_flag_threshold_minutes: 1440.0
+    severity: "record_quarantine"
+  pickup_time_window_order:
+    check: "time_window_start_ts <= time_window_end_ts"
+    severity: "flag_only"
+  city_bounding_box:
+    use_contract_city_bbox: true
+    severity: "record_quarantine"
+  trajectory_Bounds_and_speed:
+    min_local_coord: 1000.0
+    max_speed_mps: 100.0
+    gap_threshold_seconds: 120.0
+    severity: "record_quarantine"

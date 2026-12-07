@@ -1,0 +1,24 @@
+table_name: "weather_data"
+target_schema: "source_external"
+primary_key: ["city_std", "obs_time"]
+
+raw_required_columns:
+  - "city_std"
+  - "obs_time"
+  - "temperature_c"
+  - "humidity_pct"
+  - "precipitation_mm"
+  - "wind_speed_kmh"
+
+target_columns:
+  city_std: {dtype: "string", nullable: false}
+  obs_time: {dtype: "timestamp", nullable: false}
+  ds: {dtype: "string", nullable: false, description: "MMDD derived for optional LaDe ref_year=2022 join"}
+  obs_hour: {dtype: "int64", nullable: false}
+  temperature_c: {dtype: "float64", nullable: false}
+  humidity_pct: {dtype: "float64", nullable: true, nullable_by_design: true}
+  precipitation_mm: {dtype: "float64", nullable: false}
+  wind_speed_kmh: {dtype: "float64", nullable: true, nullable_by_design: true}
+  is_rainy: {dtype: "bool", nullable: false}
+  batch_id: {dtype: "string", nullable: false}
+  source_name: {dtype: "string", nullable: false}
