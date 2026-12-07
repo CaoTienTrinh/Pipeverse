@@ -230,6 +230,13 @@ def test_crawl_osm_and_open_meteo_warehouse_deduplication(tmp_path: Path) -> Non
         assert out_osm_2["load_report"]["rows_updated"] == 2
         assert out_osm_2["load_report"]["table_total_after"] == 3
 
+        # Xác nhận `source_lade.lade_osm_combined` là bảng tổng hợp vật lý (BASE TABLE) để Backend query nhanh
+        tbl_type = runner.conn.query_scalar(
+            "SELECT table_type FROM information_schema.tables "
+            "WHERE table_schema = 'source_lade' AND table_name = 'lade_osm_combined'"
+        )
+        assert str(tbl_type).upper() == "BASE TABLE"
+
         # --- 2. Kiểm chứng Open-Meteo API: cào 2 lần liên tiếp có khung giờ trùng ---
         w_payload_1 = {
             "hourly": {
@@ -324,5 +331,7 @@ def test_failure_isolation_and_extensibility(tmp_path: Path) -> None:
         assert len(summary["pipeline_1"]["batches"]) >= 1
         assert summary["pipeline_2"]["status"] == "partial_completed"
         assert any(b["status"] == "loaded" for b in summary["pipeline_2"]["batches"])
+        # Xác nhận bảng tổng hợp vật lý `source_lade.lade_osm_combined` đã được tự động làm mới sau run_all()
+        assert int(runner.conn.query_scalar("SELECT COUNT(*) FROM source_lade.lade_osm_combined") or 0) > 0
     finally:
         runner.close()

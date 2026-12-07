@@ -127,7 +127,7 @@ class MultiSourcePipelineRunner:
             ["batch_id"],
         )
 
-    def process_raw_batch(self, raw_batch: RawBatchResult) -> dict[str, Any]:
+    def process_raw_batch(self, raw_batch: RawBatchResult, *, refresh_summary: bool = True) -> dict[str, Any]:
         # Xử lý trọn vẹn 1 batch theo đúng 6 trạng thái: `stored -> cleaned -> transformed -> validated -> loaded` (hoặc `failed`)
         started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         self._upsert_batch_metadata(raw_batch, status=raw_batch.status, started_at=started_at, error=raw_batch.error_message)
@@ -276,6 +276,7 @@ class MultiSourcePipelineRunner:
             target_schema=target_schema,
             target_table=target_table,
             pk_cols=pk_cols,
+            refresh_summary=refresh_summary,
         )
         self.loader.log_ingestion_event(
             batch_id=raw_batch.batch_id,
@@ -354,7 +355,7 @@ class MultiSourcePipelineRunner:
                 lade_cfg = load_yaml("dataengineer/configs/sources/lade.yaml")
                 p1_extractor = LaDeBatchExtractor(lade_cfg, self.contract)
                 raw_batches_p1 = p1_extractor.collect(sample=sample)
-                p1_outcomes = [self.process_raw_batch(b) for b in raw_batches_p1]
+                p1_outcomes = [self.process_raw_batch(b, refresh_summary=False) for b in raw_batches_p1]
                 summary["pipeline_1"] = {"status": "completed", "batches": p1_outcomes}
             except Exception as exc:
                 self.logger.exception("Pipeline 1 gặp lỗi nhưng đã được cô lập, không ảnh hưởng Pipeline 2")
@@ -376,13 +377,16 @@ class MultiSourcePipelineRunner:
                 try:
                     raw_batches = col.collect(sample=sample)
                     for rb in raw_batches:
-                        p2_outcomes.append(self.process_raw_batch(rb))
+                        p2_outcomes.append(self.process_raw_batch(rb, refresh_summary=False))
                 except Exception as exc:
                     self.logger.error("Nguồn %s gặp lỗi nhưng đã cô lập an toàn: %s", col.source_name, exc)
                     p2_errors.append(f"{col.source_name}: {exc}")
 
             p2_status = "completed" if not p2_errors else ("partial_completed" if p2_outcomes else "failed")
             summary["pipeline_2"] = {"status": p2_status, "batches": p2_outcomes, "errors": p2_errors}
+
+        # Làm mới nguyên tử bảng tổng hợp không gian `source_lade.lade_osm_combined` 1 lần sau khi nạp xong các batch
+        self.loader.refresh_lade_osm_combined()
 
         # Task 8: Trích xuất dữ liệu đầu ra theo 3 chế độ (LaDe thuần, External thuần, Kết hợp)
         selector = DataSelector(self.conn, self.contract)

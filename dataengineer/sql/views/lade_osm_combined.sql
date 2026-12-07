@@ -1,7 +1,29 @@
--- Mục đích: View kết hợp không gian giữa cụm điểm giao nhận AOI (LaDe) và điểm POI (OpenStreetMap)
--- Tiêu chí liên kết (AC-12): Cùng thành phố `city_std` VÀ khoảng cách Haversine WGS84 <= 1.0 km quanh tâm AOI
+-- Mục đích: Kết hợp không gian giữa cụm điểm giao nhận AOI (LaDe) và điểm POI (OpenStreetMap)
+-- Tối ưu hiệu năng cho Backend Map API:
+--   1. Lưu sẵn kết quả vào bảng tổng hợp vật lý `source_lade.lade_osm_combined` (Materialized Summary Table, có PK & INDEX)
+--      để API Backend truy vấn trực tiếp < 5ms mà KHÔNG phải tính lại khoảng cách Haversine lúc SELECT
+--   2. View nguồn `source_lade.vw_lade_osm_combined_src` được `WarehouseLoader.refresh_lade_osm_combined()` chạy làm mới
+--      trong 1 transaction sau mỗi đợt nạp batch LaDe hoặc OpenStreetMap (tương thích đồng thời PostgreSQL & DuckDB)
 
-CREATE OR REPLACE VIEW source_lade.lade_osm_combined AS
+CREATE TABLE IF NOT EXISTS source_lade.lade_osm_combined (
+    city_std                 VARCHAR NOT NULL,
+    aoi_id                   BIGINT NOT NULL,
+    region_id                BIGINT NOT NULL,
+    dominant_aoi_type        BIGINT NOT NULL,
+    centroid_lng             DOUBLE PRECISION NOT NULL,
+    centroid_lat             DOUBLE PRECISION NOT NULL,
+    total_orders             BIGINT NOT NULL,
+    avg_duration_min         DOUBLE PRECISION NOT NULL,
+    nearby_osm_amenities_1km BIGINT NOT NULL,
+    amenity_count            BIGINT NOT NULL,
+    shop_count               BIGINT NOT NULL,
+    PRIMARY KEY (city_std, aoi_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_lade_osm_city_orders
+    ON source_lade.lade_osm_combined (city_std, total_orders);
+
+CREATE OR REPLACE VIEW source_lade.vw_lade_osm_combined_src AS
 WITH aoi_summary AS (
     SELECT
         city_std,
