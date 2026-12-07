@@ -18,7 +18,7 @@ def test_epsg3857_to_wgs84_hangzhou_reference() -> None:
     assert abs(float(lat) - 30.274756) < 1e-4
 
 
-def test_transformation_and_validation_quarantines_bad_records_and_keeps_overnight() -> None:
+def test_transformation_and_validation_quarantines_bad_records_and_preserves_nullable_gps() -> None:
     contract = load_contract()
     schema_cfg = load_yaml("dataengineer/configs/schemas/lade_delivery.yaml")
     rules_cfg = load_yaml("dataengineer/configs/rules/lade_rules.yaml")
@@ -28,7 +28,7 @@ def test_transformation_and_validation_quarantines_bad_records_and_keeps_overnig
     # Inject 1 negative duration record (should be quarantined, 1/11 = 9.09% > 5% threshold -> batch_passed False!)
     bad_row = df_raw.iloc[[0]].copy()
     bad_row["order_id"] = "99999"
-    bad_row["delivery_time"] = "06-01 07:00:00"  # earlier than 08:00:00 accept_time!
+    bad_row["delivery_time"] = "06-01 07:00:00"
     df_with_bad = pd.concat([df_raw, bad_row], ignore_index=True)
 
     cleaned = clean_dataset(
@@ -46,10 +46,10 @@ def test_transformation_and_validation_quarantines_bad_records_and_keeps_overnig
         source_file="lade_delivery_sample.csv",
     )
 
-    # Verify timeline GPS imputation rescued order 10002 (missing raw accept_gps, courier 501 had 08:00 ping 5m earlier!)
+    # Verify nullable-by-design missing accept_gps on order 10002 is truthfully preserved as NaN + has_accept_gps=False
     row_10002 = trf.transformed_df.loc[trf.transformed_df["order_id"] == "10002"].iloc[0]
-    assert row_10002["gps_status"] == "IMPUTED_TIMELINE_30M"
-    assert pd.notna(row_10002["accept_gps_lng"])
+    assert bool(row_10002["has_accept_gps"]) is False
+    assert pd.isna(row_10002["accept_gps_lng"])
 
     # Verify overnight rollover order 10005 (>24h, <=7d) is flagged, NOT dropped
     row_10005 = trf.transformed_df.loc[trf.transformed_df["order_id"] == "10005"].iloc[0]
@@ -71,7 +71,7 @@ def test_transformation_and_validation_quarantines_bad_records_and_keeps_overnig
 
     # Validation on clean 10 rows -> 0% fail rate -> batch_passed True!
     trf_clean = transform_dataset(
-        df_raw,
+        cleaned.cleaned_df.loc[cleaned.cleaned_df["order_id"] != "99999"].copy(),
         dataset_type="delivery",
         contract=contract,
         batch_id="test_batch_02",

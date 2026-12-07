@@ -18,7 +18,7 @@ class RawBatchResult:
     record_count: int
     batch_dir: Path
     original_file: Path | None
-    bronze_parquet: Path | None
+    extracted_parquet: Path | None
     checksum_sha256: str
     metadata_path: Path
     error_message: str | None = None

@@ -50,8 +50,9 @@ target_columns:
   duration_minutes: {dtype: "float64", nullable: false}
   sla_buffer_minutes: {dtype: "float64", nullable: true, nullable_by_design: true}
   is_sla_breached: {dtype: "bool", nullable: false}
-  distance_km: {dtype: "float64", nullable: true}
-  gps_status: {dtype: "string", nullable: false}
+  distance_km: {dtype: "float64", nullable: true, nullable_by_design: true}
+  has_accept_gps: {dtype: "bool", nullable: false}
+  has_finish_gps: {dtype: "bool", nullable: false}
   is_overnight_rollover: {dtype: "bool", nullable: false}
   batch_id: {dtype: "string", nullable: false}
   source_file: {dtype: "string", nullable: false}

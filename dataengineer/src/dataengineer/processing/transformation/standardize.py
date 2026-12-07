@@ -1,4 +1,4 @@
-"""Format standardization: dual raw/2022 timestamps, timeline GPS imputation, and road speeds."""
+"""Task 5 — Format standardization: dual raw/2022 timestamps, nullable-by-design GPS flags, and road speeds."""
 
 from __future__ import annotations
 
@@ -15,64 +15,6 @@ def parse_lade_timestamps(raw_series: pd.Series, ref_year: int = 2022) -> pd.Ser
     has_year = s.str.match(r"^\d{4}-\d{2}-\d{2}")
     prefixed = s.where(has_year.fillna(False), f"{ref_year}-" + s)
     return pd.to_datetime(prefixed, format="%Y-%m-%d %H:%M:%S", errors="coerce")
-
-
-def _impute_courier_timeline_gps(df: pd.DataFrame, max_gap_sec: float = 1800.0) -> pd.DataFrame:
-    """Impute missing accept_gps within <=30m of same courier's known pings on the same day."""
-    out = df.copy()
-    has_raw = out["accept_gps_lng"].notna() & out["accept_gps_lat"].notna()
-    out["gps_status"] = np.where(has_raw, "RAW_GPS", "MISSING_BY_DESIGN")
-
-    missing_idx = out.index[~has_raw]
-    if len(missing_idx) == 0:
-        return out
-
-    # Known pings: valid accept_gps + finish_gps (fallback to stop lng/lat at finish_ts)
-    p1 = out.loc[has_raw, ["courier_id", "ds", "accept_ts", "accept_gps_lng", "accept_gps_lat"]].rename(
-        columns={"accept_ts": "ping_ts", "accept_gps_lng": "p_lng", "accept_gps_lat": "p_lat"}
-    )
-    fin_lng = out["finish_gps_lng"].fillna(out["lng"])
-    fin_lat = out["finish_gps_lat"].fillna(out["lat"])
-    p2 = pd.DataFrame(
-        {
-            "courier_id": out["courier_id"],
-            "ds": out["ds"],
-            "ping_ts": out["finish_ts"],
-            "p_lng": fin_lng,
-            "p_lat": fin_lat,
-        }
-    ).dropna(subset=["ping_ts", "p_lng", "p_lat"])
-
-    pings = pd.concat([p1, p2], ignore_index=True).dropna(subset=["ping_ts"]).sort_values("ping_ts")
-    if pings.empty:
-        return out
-
-    targets = (
-        out.loc[missing_idx, ["courier_id", "ds", "accept_ts"]]
-        .dropna(subset=["accept_ts"])
-        .reset_index()
-        .sort_values("accept_ts")
-    )
-    if targets.empty:
-        return out
-
-    merged = pd.merge_asof(
-        targets,
-        pings,
-        left_on="accept_ts",
-        right_on="ping_ts",
-        by=["courier_id", "ds"],
-        direction="nearest",
-        tolerance=pd.Timedelta(seconds=max_gap_sec),
-    )
-    rescued = merged.dropna(subset=["p_lng", "p_lat"])
-    if not rescued.empty:
-        orig_indices = rescued["index"].to_numpy()
-        out.loc[orig_indices, "accept_gps_lng"] = rescued["p_lng"].to_numpy()
-        out.loc[orig_indices, "accept_gps_lat"] = rescued["p_lat"].to_numpy()
-        out.loc[orig_indices, "gps_status"] = "IMPUTED_TIMELINE_30M"
-
-    return out
 
 
 def transform_delivery_or_pickup(
@@ -108,19 +50,21 @@ def transform_delivery_or_pickup(
     if work.empty:
         return work, rejected
 
-    work = _impute_courier_timeline_gps(work)
+    # Preserve nullable-by-design GPS fields truthfully (CRISP-ML(Q) Phase 1 §A5 & C2)
+    work["has_accept_gps"] = work["accept_gps_lng"].notna() & work["accept_gps_lat"].notna()
+    work["has_finish_gps"] = work["finish_gps_lng"].notna() & work["finish_gps_lat"].notna()
     work["duration_minutes"] = ((work["finish_ts"] - work["accept_ts"]).dt.total_seconds() / 60.0).round(2)
     work["is_overnight_rollover"] = work["duration_minutes"] > 1440.0
 
-    has_acc_gps = work["accept_gps_lng"].notna() & work["accept_gps_lat"].notna()
     dist = pd.Series(np.nan, index=work.index, dtype=float)
-    if has_acc_gps.any():
-        dist.loc[has_acc_gps] = np.round(
+    has_acc = work["has_accept_gps"]
+    if has_acc.any():
+        dist.loc[has_acc] = np.round(
             haversine_km(
-                work.loc[has_acc_gps, "accept_gps_lng"],
-                work.loc[has_acc_gps, "accept_gps_lat"],
-                work.loc[has_acc_gps, "lng"],
-                work.loc[has_acc_gps, "lat"],
+                work.loc[has_acc, "accept_gps_lng"],
+                work.loc[has_acc, "accept_gps_lat"],
+                work.loc[has_acc, "lng"],
+                work.loc[has_acc, "lat"],
             ),
             3,
         )
@@ -148,7 +92,8 @@ def transform_delivery_or_pickup(
             "accept_ts", "finish_ts", "time_window_start_ts", "time_window_end_ts",
             "accept_gps_lng", "accept_gps_lat", "finish_gps_lng", "finish_gps_lat",
             "ds", "duration_minutes", "sla_buffer_minutes", "is_sla_breached",
-            "distance_km", "gps_status", "is_overnight_rollover", "batch_id", "source_file",
+            "distance_km", "has_accept_gps", "has_finish_gps", "is_overnight_rollover",
+            "batch_id", "source_file",
         ]
     else:
         cols = [
@@ -156,8 +101,9 @@ def transform_delivery_or_pickup(
             "lng", "lat", "accept_time_raw", "finish_time_raw",
             "accept_ts", "finish_ts",
             "accept_gps_lng", "accept_gps_lat", "finish_gps_lng", "finish_gps_lat",
-            "ds", "duration_minutes", "distance_km", "gps_status",
-            "is_overnight_rollover", "batch_id", "source_file",
+            "ds", "duration_minutes", "distance_km",
+            "has_accept_gps", "has_finish_gps", "is_overnight_rollover",
+            "batch_id", "source_file",
         ]
 
     return work[cols].reset_index(drop=True), rejected

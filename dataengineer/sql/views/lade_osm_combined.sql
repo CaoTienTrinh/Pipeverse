@@ -1,9 +1,28 @@
 -- ============================================================================
--- lade_osm_combined.sql — Cross-Pipeline View (LaDe AOI x OpenStreetMap Amenities)
--- Criteria: Same city_std & WGS84 bounding-box / Haversine proximity <= 1.0 km
+-- lade_osm_combined.sql — Cross-Pipeline View (docs/dataengineer-docs.md §10)
+-- Joins LaDe AOI locations with OpenStreetMap amenities on city_std & <= 1.0 km
 -- ============================================================================
 
-CREATE OR REPLACE VIEW gold_analytics.lade_osm_combined AS
+CREATE OR REPLACE VIEW source_lade.lade_osm_combined AS
+WITH aoi_summary AS (
+    SELECT
+        city_std,
+        aoi_id,
+        MIN(region_id) AS region_id,
+        MIN(aoi_type) AS dominant_aoi_type,
+        AVG(lng) AS centroid_lng,
+        AVG(lat) AS centroid_lat,
+        COUNT(*) AS total_orders,
+        AVG(duration_minutes) AS avg_duration_min
+    FROM (
+        SELECT city_std, aoi_id, region_id, aoi_type, lng, lat, duration_minutes
+        FROM source_lade.delivery_data
+        UNION ALL
+        SELECT city_std, aoi_id, region_id, aoi_type, lng, lat, duration_minutes
+        FROM source_lade.pickup_data
+    ) u
+    GROUP BY city_std, aoi_id
+)
 SELECT
     a.city_std,
     a.aoi_id,
@@ -12,10 +31,11 @@ SELECT
     a.centroid_lng,
     a.centroid_lat,
     a.total_orders,
+    a.avg_duration_min,
     COUNT(g.osm_id) AS nearby_osm_amenities_1km,
     COUNT(CASE WHEN g.category = 'amenity' THEN 1 END) AS amenity_count,
     COUNT(CASE WHEN g.category = 'shop' THEN 1 END) AS shop_count
-FROM source_lade.dim_aoi a
+FROM aoi_summary a
 LEFT JOIN source_external.geographic_data g
     ON a.city_std = g.city_std
    AND ABS(a.centroid_lat - g.lat) <= 0.01
@@ -34,4 +54,5 @@ GROUP BY
     a.dominant_aoi_type,
     a.centroid_lng,
     a.centroid_lat,
-    a.total_orders;
+    a.total_orders,
+    a.avg_duration_min;

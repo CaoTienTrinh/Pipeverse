@@ -1,7 +1,8 @@
-"""Task 7 — Warehouse Loader, Metadata/Lineage Recorder, and Gold Analytics Refresh (UC1-UC7)."""
+"""Task 7 — Warehouse Loader & Metadata Recorder (docs/dataengineer-docs.md §9, AC-08, AC-14)."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import time
 from typing import Any
 
@@ -28,7 +29,7 @@ VIEW_FILES = [
 
 
 class WarehouseLoader:
-    """Initializes schemas/views, loads validated datasets idempotently, and builds Gold marts."""
+    """Initializes 4-schema Warehouse + Combined Views and loads validated batches idempotently."""
 
     def __init__(self, connection: WarehouseConnection, contract: dict[str, Any]) -> None:
         self.conn = connection
@@ -84,7 +85,6 @@ class WarehouseLoader:
         if not rows:
             return
         df = pd.DataFrame(rows)
-        # Direct idempotent upsert via temporary table for metadata tables
         cols = list(df.columns)
         col_list = ", ".join(cols)
         pk_list = ", ".join(pk_cols)
@@ -110,249 +110,20 @@ class WarehouseLoader:
             )
             self.conn.duck_con.unregister("_meta_df")
 
-    def refresh_dimensions_and_gold_marts(self, *, run_id: str, batch_id: str) -> dict[str, int]:
-        """Populate Silver Dimensions (C.4) & Gold Analytics tables (UC1, UC3, UC4, UC5)."""
-        sql_refresh = """
-        -- 1. Silver Dimension: dim_aoi
-        DELETE FROM source_lade.dim_aoi;
-        INSERT INTO source_lade.dim_aoi (city_std, aoi_id, region_id, dominant_aoi_type, centroid_lng, centroid_lat, total_orders)
-        WITH unified AS (
-            SELECT city_std, aoi_id, region_id, aoi_type, lng, lat FROM source_lade.delivery_data
-            UNION ALL
-            SELECT city_std, aoi_id, region_id, aoi_type, lng, lat FROM source_lade.pickup_data
+    def log_ingestion_event(self, *, batch_id: str, stage: str, level: str, message: str) -> None:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        log_id = make_deterministic_id("log", batch_id, stage, level, message)
+        self.record_metadata_rows(
+            "ingestion_logs",
+            [
+                {
+                    "log_id": log_id,
+                    "batch_id": batch_id,
+                    "stage": stage,
+                    "level": level,
+                    "message": message,
+                    "logged_at": now_iso,
+                }
+            ],
+            ["log_id"],
         )
-        SELECT
-            city_std,
-            aoi_id,
-            MIN(region_id) AS region_id,
-            MIN(aoi_type) AS dominant_aoi_type,
-            AVG(lng) AS centroid_lng,
-            AVG(lat) AS centroid_lat,
-            COUNT(*) AS total_orders
-        FROM unified
-        GROUP BY city_std, aoi_id;
-
-        -- 2. Silver Dimension: dim_region
-        DELETE FROM source_lade.dim_region;
-        INSERT INTO source_lade.dim_region (city_std, region_id, distinct_aois, total_orders, centroid_lng, centroid_lat)
-        WITH unified AS (
-            SELECT city_std, region_id, aoi_id, lng, lat FROM source_lade.delivery_data
-            UNION ALL
-            SELECT city_std, region_id, aoi_id, lng, lat FROM source_lade.pickup_data
-        )
-        SELECT
-            city_std,
-            region_id,
-            COUNT(DISTINCT aoi_id) AS distinct_aois,
-            COUNT(*) AS total_orders,
-            AVG(lng) AS centroid_lng,
-            AVG(lat) AS centroid_lat
-        FROM unified
-        GROUP BY city_std, region_id;
-
-        -- 3. Silver Dimension: dim_courier
-        DELETE FROM source_lade.dim_courier;
-        INSERT INTO source_lade.dim_courier (city_std, courier_id, active_days, first_ds, last_ds, total_delivery_orders, total_pickup_orders)
-        WITH unified AS (
-            SELECT city_std, courier_id, ds, 1 AS is_deliv, 0 AS is_pick FROM source_lade.delivery_data
-            UNION ALL
-            SELECT city_std, courier_id, ds, 0 AS is_deliv, 1 AS is_pick FROM source_lade.pickup_data
-        )
-        SELECT
-            city_std,
-            courier_id,
-            COUNT(DISTINCT ds) AS active_days,
-            MIN(ds) AS first_ds,
-            MAX(ds) AS last_ds,
-            SUM(is_deliv) AS total_delivery_orders,
-            SUM(is_pick) AS total_pickup_orders
-        FROM unified
-        GROUP BY city_std, courier_id;
-
-        -- 4. Gold UC1: dataset_profile
-        DELETE FROM gold_analytics.dataset_profile;
-        INSERT INTO gold_analytics.dataset_profile (
-            city_std, task_type, total_orders, distinct_couriers, distinct_regions, distinct_aois,
-            min_ds, max_ds, missing_accept_gps_rate, overnight_rollover_rate, median_duration_min, p90_duration_min
-        )
-        WITH unified AS (
-            SELECT city_std, 'delivery' AS task_type, courier_id, region_id, aoi_id, ds,
-                   gps_status, is_overnight_rollover, duration_minutes
-            FROM source_lade.delivery_data
-            UNION ALL
-            SELECT city_std, 'pickup' AS task_type, courier_id, region_id, aoi_id, ds,
-                   gps_status, is_overnight_rollover, duration_minutes
-            FROM source_lade.pickup_data
-        )
-        SELECT
-            city_std,
-            task_type,
-            COUNT(*) AS total_orders,
-            COUNT(DISTINCT courier_id) AS distinct_couriers,
-            COUNT(DISTINCT region_id) AS distinct_regions,
-            COUNT(DISTINCT aoi_id) AS distinct_aois,
-            MIN(ds) AS min_ds,
-            MAX(ds) AS max_ds,
-            AVG(CASE WHEN gps_status = 'MISSING_BY_DESIGN' THEN 1.0 ELSE 0.0 END) AS missing_accept_gps_rate,
-            AVG(CASE WHEN is_overnight_rollover THEN 1.0 ELSE 0.0 END) AS overnight_rollover_rate,
-            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY duration_minutes) AS median_duration_min,
-            PERCENTILE_CONT(0.90) WITHIN GROUP (ORDER BY duration_minutes) AS p90_duration_min
-        FROM unified
-        GROUP BY city_std, task_type;
-
-        -- 5. Gold UC4: agg_region_hourly
-        DELETE FROM gold_analytics.agg_region_hourly;
-        INSERT INTO gold_analytics.agg_region_hourly (
-            city_std, region_id, ds, hour_of_day, task_type,
-            orders_accepted, avg_duration_min, median_duration_min, centroid_lng, centroid_lat
-        )
-        WITH unified AS (
-            SELECT city_std, region_id, ds, CAST(EXTRACT(HOUR FROM accept_ts) AS INTEGER) AS hour_of_day,
-                   'delivery' AS task_type, duration_minutes, lng, lat
-            FROM source_lade.delivery_data
-            UNION ALL
-            SELECT city_std, region_id, ds, CAST(EXTRACT(HOUR FROM accept_ts) AS INTEGER) AS hour_of_day,
-                   'pickup' AS task_type, duration_minutes, lng, lat
-            FROM source_lade.pickup_data
-        )
-        SELECT
-            city_std,
-            region_id,
-            ds,
-            hour_of_day,
-            task_type,
-            COUNT(*) AS orders_accepted,
-            AVG(duration_minutes) AS avg_duration_min,
-            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY duration_minutes) AS median_duration_min,
-            AVG(lng) AS centroid_lng,
-            AVG(lat) AS centroid_lat
-        FROM unified
-        GROUP BY city_std, region_id, ds, hour_of_day, task_type;
-
-        -- 6. Gold UC5: agg_courier_daily
-        DELETE FROM gold_analytics.agg_courier_daily;
-        INSERT INTO gold_analytics.agg_courier_daily (
-            city_std, courier_id, ds, task_type, order_count,
-            avg_duration_min, median_duration_min, active_span_hours, est_travel_km
-        )
-        WITH unified AS (
-            SELECT city_std, courier_id, ds, 'delivery' AS task_type,
-                   duration_minutes, accept_ts, finish_ts, COALESCE(distance_km, 0.0) AS distance_km
-            FROM source_lade.delivery_data
-            UNION ALL
-            SELECT city_std, courier_id, ds, 'pickup' AS task_type,
-                   duration_minutes, accept_ts, finish_ts, COALESCE(distance_km, 0.0) AS distance_km
-            FROM source_lade.pickup_data
-        )
-        SELECT
-            city_std,
-            courier_id,
-            ds,
-            task_type,
-            COUNT(*) AS order_count,
-            AVG(duration_minutes) AS avg_duration_min,
-            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY duration_minutes) AS median_duration_min,
-            GREATEST(0.1, EXTRACT(EPOCH FROM (MAX(finish_ts) - MIN(accept_ts))) / 3600.0) AS active_span_hours,
-            SUM(distance_km) AS est_travel_km
-        FROM unified
-        GROUP BY city_std, courier_id, ds, task_type;
-
-        -- 7. Gold: agg_aoi_daily
-        DELETE FROM gold_analytics.agg_aoi_daily;
-        INSERT INTO gold_analytics.agg_aoi_daily (
-            city_std, aoi_id, ds, aoi_type, order_count,
-            median_duration_min, p90_duration_min, centroid_lng, centroid_lat
-        )
-        WITH unified AS (
-            SELECT city_std, aoi_id, ds, aoi_type, duration_minutes, lng, lat FROM source_lade.delivery_data
-            UNION ALL
-            SELECT city_std, aoi_id, ds, aoi_type, duration_minutes, lng, lat FROM source_lade.pickup_data
-        )
-        SELECT
-            city_std,
-            aoi_id,
-            ds,
-            MIN(aoi_type) AS aoi_type,
-            COUNT(*) AS order_count,
-            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY duration_minutes) AS median_duration_min,
-            PERCENTILE_CONT(0.90) WITHIN GROUP (ORDER BY duration_minutes) AS p90_duration_min,
-            AVG(lng) AS centroid_lng,
-            AVG(lat) AS centroid_lat
-        FROM unified
-        GROUP BY city_std, aoi_id, ds;
-
-        -- 8. Gold UC3-B: gold_trajectory_step (Speed, Stop & Signal Gap Detection)
-        DELETE FROM gold_analytics.gold_trajectory_step;
-        INSERT INTO gold_analytics.gold_trajectory_step (
-            postman_id, ds, gps_time_raw, gps_ts, x_local_m, y_local_m,
-            dist_m, dt_sec, speed_mps, is_signal_gap, is_speed_jump
-        )
-        WITH lagged AS (
-            SELECT
-                postman_id,
-                ds,
-                gps_time_raw,
-                gps_ts,
-                x_local_m,
-                y_local_m,
-                LAG(x_local_m) OVER (PARTITION BY postman_id, ds ORDER BY gps_ts) AS prev_x,
-                LAG(y_local_m) OVER (PARTITION BY postman_id, ds ORDER BY gps_ts) AS prev_y,
-                LAG(gps_ts) OVER (PARTITION BY postman_id, ds ORDER BY gps_ts) AS prev_ts
-            FROM source_lade.courier_trajectory
-        ),
-        metrics AS (
-            SELECT
-                postman_id,
-                ds,
-                gps_time_raw,
-                gps_ts,
-                x_local_m,
-                y_local_m,
-                COALESCE(SQRT(POWER(x_local_m - prev_x, 2) + POWER(y_local_m - prev_y, 2)), 0.0) AS dist_m,
-                COALESCE(EXTRACT(EPOCH FROM (gps_ts - prev_ts)), 0.0) AS dt_sec
-            FROM lagged
-        )
-        SELECT
-            postman_id,
-            ds,
-            gps_time_raw,
-            gps_ts,
-            x_local_m,
-            y_local_m,
-            dist_m,
-            dt_sec,
-            CASE WHEN dt_sec > 0 THEN dist_m / dt_sec ELSE 0.0 END AS speed_mps,
-            (dt_sec > 120.0) AS is_signal_gap,
-            (dt_sec > 0 AND (dist_m / dt_sec) > 40.0) AS is_speed_jump
-        FROM metrics;
-        """
-        self.conn.execute_script(sql_refresh)
-
-        counts = {
-            "dataset_profile": int(self.conn.query_scalar("SELECT COUNT(*) FROM gold_analytics.dataset_profile") or 0),
-            "agg_region_hourly": int(self.conn.query_scalar("SELECT COUNT(*) FROM gold_analytics.agg_region_hourly") or 0),
-            "agg_courier_daily": int(self.conn.query_scalar("SELECT COUNT(*) FROM gold_analytics.agg_courier_daily") or 0),
-            "agg_aoi_daily": int(self.conn.query_scalar("SELECT COUNT(*) FROM gold_analytics.agg_aoi_daily") or 0),
-            "gold_trajectory_step": int(self.conn.query_scalar("SELECT COUNT(*) FROM gold_analytics.gold_trajectory_step") or 0),
-        }
-
-        total_lade = int(
-            (self.conn.query_scalar("SELECT COUNT(*) FROM source_lade.delivery_data") or 0)
-            + (self.conn.query_scalar("SELECT COUNT(*) FROM source_lade.pickup_data") or 0)
-        )
-        edges = [
-            {
-                "edge_id": make_deterministic_id("edge", run_id, "source_lade.tasks", target),
-                "run_id": run_id,
-                "batch_id": batch_id,
-                "source_table": "source_lade.delivery_data+pickup_data",
-                "target_table": f"gold_analytics.{target}",
-                "transformation": "SQL_AGGREGATION_GOLD",
-                "rows_in": total_lade,
-                "rows_out": out_cnt,
-            }
-            for target, out_cnt in counts.items()
-            if target != "gold_trajectory_step"
-        ]
-        self.record_metadata_rows("lineage_edge", edges, ["edge_id"])
-        return counts

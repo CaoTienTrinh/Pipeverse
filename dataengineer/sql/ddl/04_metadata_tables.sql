@@ -1,6 +1,6 @@
 -- ============================================================================
--- 04_metadata_tables.sql — Batch Management, Data Quality, Pipeline Runs & Lineage
--- Serves Backend Processing History + Notion Use Cases UC2, UC6, UC7
+-- 04_metadata_tables.sql — Batch Management, Logs & Quarantine
+-- Aligned with docs/dataengineer-docs.md (§9), Phase 1 MD (C3) & Backend PDF
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS metadata.data_sources (
@@ -33,18 +33,6 @@ CREATE TABLE IF NOT EXISTS metadata.ingestion_logs (
     logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS metadata.dq_result (
-    dq_id VARCHAR PRIMARY KEY,
-    run_id VARCHAR NOT NULL,
-    batch_id VARCHAR NOT NULL,
-    table_name VARCHAR NOT NULL,
-    rule_name VARCHAR NOT NULL,
-    rows_checked BIGINT NOT NULL,
-    rows_failed BIGINT NOT NULL,
-    fail_rate DOUBLE PRECISION NOT NULL,
-    checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
 CREATE TABLE IF NOT EXISTS metadata.quarantine_records (
     quarantine_id VARCHAR PRIMARY KEY,
     batch_id VARCHAR NOT NULL,
@@ -57,29 +45,4 @@ CREATE TABLE IF NOT EXISTS metadata.quarantine_records (
     reason VARCHAR NOT NULL,
     raw_payload_json VARCHAR,
     quarantined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS metadata.pipeline_run (
-    run_id VARCHAR PRIMARY KEY,
-    pipeline_name VARCHAR NOT NULL,
-    batch_id VARCHAR NOT NULL,
-    params_json VARCHAR,
-    status VARCHAR NOT NULL,
-    rows_in BIGINT NOT NULL,
-    rows_out BIGINT NOT NULL,
-    rows_quarantined BIGINT NOT NULL,
-    started_at TIMESTAMP NOT NULL,
-    finished_at TIMESTAMP NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS metadata.lineage_edge (
-    edge_id VARCHAR PRIMARY KEY,
-    run_id VARCHAR NOT NULL,
-    batch_id VARCHAR NOT NULL,
-    source_table VARCHAR NOT NULL,
-    target_table VARCHAR NOT NULL,
-    transformation VARCHAR NOT NULL,
-    rows_in BIGINT NOT NULL,
-    rows_out BIGINT NOT NULL,
-    recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

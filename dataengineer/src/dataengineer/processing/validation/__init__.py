@@ -1,4 +1,4 @@
-"""Task 6 — Data Validation Gate separating Record Quarantine vs Batch Failure (AC-07, UC2)."""
+"""Task 6 — Data Validation Gate separating Record Quarantine vs Batch Failure (AC-07)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from .unique_check import check_primary_key_uniqueness
 class ValidationOutcome:
     valid_df: pd.DataFrame
     invalid_df: pd.DataFrame
-    dq_rows: list[dict[str, Any]]
+    rule_summaries: list[dict[str, Any]]
     batch_passed: bool
     critical_fail_rate: float
     error_summary: str | None = None
@@ -35,6 +35,7 @@ def validate_dataset(
     run_id: str,
     batch_id: str,
 ) -> ValidationOutcome:
+    del run_id
     table_name = str(schema_cfg.get("table_name", dataset_type))
     threshold = float(
         rules_cfg.get(
@@ -44,9 +45,8 @@ def validate_dataset(
     )
 
     ok_schema, missing_cols = check_target_schema(df, schema_cfg)
-    dq_rows: list[dict[str, Any]] = [
-        QualityReporter.build_dq_row(
-            run_id=run_id,
+    rule_summaries: list[dict[str, Any]] = [
+        QualityReporter.build_rule_summary(
             batch_id=batch_id,
             table_name=table_name,
             rule_name="SCHEMA_CHECK",
@@ -58,7 +58,7 @@ def validate_dataset(
         return ValidationOutcome(
             valid_df=pd.DataFrame(),
             invalid_df=df.copy(),
-            dq_rows=dq_rows,
+            rule_summaries=rule_summaries,
             batch_passed=False,
             critical_fail_rate=1.0,
             error_summary=f"Missing target schema columns: {missing_cols}",
@@ -69,7 +69,7 @@ def validate_dataset(
         return ValidationOutcome(
             valid_df=df.copy(),
             invalid_df=pd.DataFrame(),
-            dq_rows=dq_rows,
+            rule_summaries=rule_summaries,
             batch_passed=False,
             critical_fail_rate=1.0,
             error_summary="Empty dataset reached validation stage",
@@ -89,9 +89,8 @@ def validate_dataset(
         checked_n = len(work)
         work, bad_df = fn(work)
         failed_n = len(bad_df)
-        dq_rows.append(
-            QualityReporter.build_dq_row(
-                run_id=run_id,
+        rule_summaries.append(
+            QualityReporter.build_rule_summary(
                 batch_id=batch_id,
                 table_name=table_name,
                 rule_name=rule_name,
@@ -117,7 +116,7 @@ def validate_dataset(
     return ValidationOutcome(
         valid_df=work.reset_index(drop=True),
         invalid_df=invalid_df,
-        dq_rows=dq_rows,
+        rule_summaries=rule_summaries,
         batch_passed=batch_passed,
         critical_fail_rate=fail_rate,
         error_summary=err_msg,

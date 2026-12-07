@@ -46,7 +46,6 @@ key_governance:
   primary_keys:
     delivery_data: ["city_std", "order_id"]
     pickup_data: ["city_std", "order_id"]
-    silver_task: ["task_type", "city_std", "order_id"]
     road_network: ["city_std", "osm_id"]
     courier_trajectory: ["postman_id", "ds", "gps_time_raw"]
     geographic_data: ["osm_type", "osm_id"]

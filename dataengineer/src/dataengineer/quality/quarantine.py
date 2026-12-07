@@ -1,4 +1,4 @@
-"""Quarantine storage for rejected/invalid records with geospatial & rule context (AC-07, UC2)."""
+"""Quarantine storage for rejected/invalid records (docs/dataengineer-docs.md §6-8 & Phase 1 MD C3)."""
 
 from __future__ import annotations
 

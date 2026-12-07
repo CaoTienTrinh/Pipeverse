@@ -19,7 +19,7 @@ from dataengineer.pipeline_1_lade.inspect_files import inspect_and_manifest_lade
 from dataengineer.pipeline_2_external.sources.openstreetmap import OpenStreetMapCollector
 from dataengineer.pipeline_2_external.sources.weather import WeatherCollector
 from dataengineer.processing.cleaning import clean_dataset
-from dataengineer.processing.transformation import make_deterministic_id, transform_dataset
+from dataengineer.processing.transformation import transform_dataset
 from dataengineer.processing.validation import validate_dataset
 from dataengineer.quality.batch_status import BatchStatusTracker
 from dataengineer.quality.quarantine import QuarantineManager
@@ -81,7 +81,7 @@ DATASET_SPECS: dict[str, dict[str, Any]] = {
 
 
 class MultiSourcePipelineRunner:
-    """Runs Pipeline 1 and Pipeline 2 independently, processes batches, loads Warehouse, and exports Selection."""
+    """Runs Pipeline 1 and Pipeline 2 independently, processes batches, loads 4-schema Warehouse, and exports Selection."""
 
     def __init__(
         self,
@@ -104,7 +104,6 @@ class MultiSourcePipelineRunner:
     def process_raw_batch(self, raw_batch: RawBatchResult, *, run_id: str) -> dict[str, Any]:
         started_at = datetime.now(timezone.utc).isoformat()
 
-        # Always register batch in metadata.ingestion_batches
         self.loader.record_metadata_rows(
             "ingestion_batches",
             [
@@ -124,7 +123,13 @@ class MultiSourcePipelineRunner:
             ["batch_id"],
         )
 
-        if raw_batch.status != "stored" or raw_batch.bronze_parquet is None:
+        if raw_batch.status != "stored" or raw_batch.extracted_parquet is None:
+            self.loader.log_ingestion_event(
+                batch_id=raw_batch.batch_id,
+                stage="raw_storage",
+                level="ERROR",
+                message=raw_batch.error_message or "Raw batch failed before processing",
+            )
             self.status_tracker.update(raw_batch.batch_id, status="failed")
             return {"batch_id": raw_batch.batch_id, "status": "failed", "reason": raw_batch.error_message}
 
@@ -135,12 +140,12 @@ class MultiSourcePipelineRunner:
         target_table = str(schema_cfg["table_name"])
         pk_cols = list(schema_cfg["primary_key"])
 
-        df_bronze = pd.read_parquet(raw_batch.bronze_parquet)
+        df_raw = pd.read_parquet(raw_batch.extracted_parquet)
         source_filename = raw_batch.original_file.name if raw_batch.original_file else raw_batch.dataset_group
 
-        # Task 4: Cleaning
+        # Task 4: Data Cleaning
         clean_out = clean_dataset(
-            df_bronze,
+            df_raw,
             required_cols=spec["clean_req"],
             numeric_cols=spec["clean_num"],
             dedup_key_cols=spec["clean_key"],
@@ -168,7 +173,7 @@ class MultiSourcePipelineRunner:
             },
         )
 
-        # Task 5: Transformation
+        # Task 5: Data Transformation
         trf_out = transform_dataset(
             clean_out.cleaned_df,
             dataset_type=raw_batch.dataset_group,
@@ -186,7 +191,7 @@ class MultiSourcePipelineRunner:
             reason="Failed timestamp, city_std, or WKT geometry transformation",
         )
 
-        # Task 6: Validation
+        # Task 6: Data Validation
         val_out = validate_dataset(
             trf_out.transformed_df,
             dataset_type=raw_batch.dataset_group,
@@ -206,7 +211,6 @@ class MultiSourcePipelineRunner:
         )
 
         all_quarantine = q_clean_rows + q_trf_rows + q_val_rows
-        self.loader.record_metadata_rows("dq_result", val_out.dq_rows, ["dq_id"])
         self.loader.record_metadata_rows("quarantine_records", all_quarantine, ["quarantine_id"])
 
         self.reporter.write_report(
@@ -217,11 +221,18 @@ class MultiSourcePipelineRunner:
                 "valid_rows": len(val_out.valid_df),
                 "invalid_rows": len(val_out.invalid_df),
                 "critical_fail_rate": val_out.critical_fail_rate,
+                "rule_summaries": val_out.rule_summaries,
                 "error_summary": val_out.error_summary,
             },
         )
 
         if not val_out.batch_passed:
+            self.loader.log_ingestion_event(
+                batch_id=raw_batch.batch_id,
+                stage="validation",
+                level="ERROR",
+                message=val_out.error_summary or "Batch failed validation threshold",
+            )
             self.status_tracker.update(raw_batch.batch_id, status="failed", details={"error": val_out.error_summary})
             return {
                 "batch_id": raw_batch.batch_id,
@@ -235,7 +246,7 @@ class MultiSourcePipelineRunner:
         valid_path = self.valid_dir / f"{raw_batch.batch_id}_valid.parquet"
         val_out.valid_df.to_parquet(valid_path, index=False)
 
-        # Task 7: Load Warehouse
+        # Task 7: Load Data Warehouse
         load_rep = self.loader.load_validated_batch(
             val_out.valid_df,
             batch_id=raw_batch.batch_id,
@@ -243,53 +254,32 @@ class MultiSourcePipelineRunner:
             target_table=target_table,
             pk_cols=pk_cols,
         )
-        finished_at = datetime.now(timezone.utc).isoformat()
-
-        # Record pipeline_run & lineage_edge (UC6 & UC7)
-        batch_run_id = f"{run_id}_{raw_batch.batch_id}"
-        self.loader.record_metadata_rows(
-            "pipeline_run",
-            [
-                {
-                    "run_id": batch_run_id,
-                    "pipeline_name": f"{raw_batch.pipeline_id}_{raw_batch.dataset_group}",
-                    "batch_id": raw_batch.batch_id,
-                    "params_json": json.dumps({"source": raw_batch.source_name, "table": target_table}),
-                    "status": "loaded",
-                    "rows_in": clean_out.rows_input,
-                    "rows_out": len(val_out.valid_df),
-                    "rows_quarantined": len(all_quarantine),
-                    "started_at": started_at,
-                    "finished_at": finished_at,
-                }
-            ],
-            ["run_id"],
+        self.loader.log_ingestion_event(
+            batch_id=raw_batch.batch_id,
+            stage="warehouse_load",
+            level="INFO",
+            message=(
+                f"Loaded {len(val_out.valid_df)} rows into {target_schema}.{target_table} "
+                f"(inserted={load_rep['rows_inserted']}, updated={load_rep['rows_updated']}, quarantined={len(all_quarantine)})"
+            ),
         )
         self.loader.record_metadata_rows(
-            "lineage_edge",
+            "ingestion_batches",
             [
                 {
-                    "edge_id": make_deterministic_id("edge", batch_run_id, "bronze", "cleaned"),
-                    "run_id": batch_run_id,
                     "batch_id": raw_batch.batch_id,
-                    "source_table": f"raw_storage.{raw_batch.dataset_group}",
-                    "target_table": f"cleaned.{target_table}",
-                    "transformation": "TASK4_CLEANING",
-                    "rows_in": clean_out.rows_input,
-                    "rows_out": clean_out.rows_cleaned,
-                },
-                {
-                    "edge_id": make_deterministic_id("edge", batch_run_id, "cleaned", "warehouse"),
-                    "run_id": batch_run_id,
-                    "batch_id": raw_batch.batch_id,
-                    "source_table": f"cleaned.{target_table}",
-                    "target_table": f"{target_schema}.{target_table}",
-                    "transformation": "TASK5_6_7_TRANSFORM_VALIDATE_UPSERT",
-                    "rows_in": clean_out.rows_cleaned,
-                    "rows_out": len(val_out.valid_df),
-                },
+                    "pipeline_id": raw_batch.pipeline_id,
+                    "source_name": raw_batch.source_name,
+                    "dataset_group": raw_batch.dataset_group,
+                    "raw_path": raw_batch.batch_dir.as_posix(),
+                    "checksum_sha256": raw_batch.checksum_sha256,
+                    "record_count": raw_batch.record_count,
+                    "status": "loaded",
+                    "error_message": None,
+                    "ingested_at": started_at,
+                }
             ],
-            ["edge_id"],
+            ["batch_id"],
         )
         self.status_tracker.update(
             raw_batch.batch_id,
@@ -323,11 +313,9 @@ class MultiSourcePipelineRunner:
             "warehouse_backend": self.conn.backend,
             "pipeline_1": {"status": "skipped", "batches": []},
             "pipeline_2": {"status": "skipped", "batches": []},
-            "gold_analytics": {},
             "selection": {},
         }
 
-        # Register data sources
         self.loader.record_metadata_rows(
             "data_sources",
             [
@@ -390,10 +378,6 @@ class MultiSourcePipelineRunner:
             p2_status = "completed" if not p2_errors else ("partial_completed" if p2_outcomes else "failed")
             summary["pipeline_2"] = {"status": p2_status, "batches": p2_outcomes, "errors": p2_errors}
 
-        # Refresh Gold Analytics & Export Multi-Mode Data Selection
-        summary["gold_analytics"] = self.loader.refresh_dimensions_and_gold_marts(
-            run_id=run_id, batch_id=run_id
-        )
         selector = DataSelector(self.conn, self.contract)
         summary["selection"] = selector.export_all_modes()
         self.reporter.write_report(f"{run_id}_master_summary.json", summary)
@@ -423,7 +407,6 @@ def main() -> None:
                     "p1_batches": len(res["pipeline_1"]["batches"]),
                     "p2_status": res["pipeline_2"]["status"],
                     "p2_batches": len(res["pipeline_2"]["batches"]),
-                    "gold_analytics": res["gold_analytics"],
                 },
                 indent=2,
             )

@@ -1,8 +1,7 @@
-"""Immutable Raw Storage Writer with SHA-256 verification and Bronze Parquet mirror."""
+"""Task 3 — Immutable Raw Storage Writer with SHA-256 checksum & metadata.json (AC-04, AC-10)."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 import shutil
@@ -51,7 +50,6 @@ class RawStorageWriter:
         if raw_bytes is not None:
             orig_target.write_bytes(raw_bytes)
         elif source_file_path is not None and source_file_path.exists():
-            # Preserve exact raw bytes (or copy slice if sample) without modifying original input
             shutil.copy2(source_file_path, orig_target)
         else:
             df.to_csv(orig_target, index=False, encoding="utf-8")
@@ -62,15 +60,11 @@ class RawStorageWriter:
 
         checksum = compute_sha256_streaming(orig_target)
 
-        # Build Bronze Parquet with provenance metadata columns (Notion Section B.1)
-        bronze_df = df.copy()
-        bronze_df["source_file"] = original_filename
-        bronze_df["ingested_at"] = datetime.now(timezone.utc).isoformat()
-        bronze_df["batch_id"] = batch_id
-        bronze_df["row_number_in_file"] = range(1, len(bronze_df) + 1)
-
-        bronze_parquet = batch_dir / "extracted" / "bronze.parquet"
-        bronze_df.to_parquet(bronze_parquet, index=False)
+        extracted_df = df.copy()
+        extracted_df["batch_id"] = batch_id
+        extracted_df["source_file"] = original_filename
+        extracted_parquet = batch_dir / "extracted" / "records.parquet"
+        extracted_df.to_parquet(extracted_parquet, index=False)
 
         files_info = [
             {
@@ -104,7 +98,7 @@ class RawStorageWriter:
             record_count=len(df),
             batch_dir=batch_dir,
             original_file=orig_target,
-            bronze_parquet=bronze_parquet,
+            extracted_parquet=extracted_parquet,
             checksum_sha256=checksum,
             metadata_path=meta_path,
             extra=extra_meta or {},
@@ -143,7 +137,7 @@ class RawStorageWriter:
             record_count=0,
             batch_dir=batch_dir,
             original_file=None,
-            bronze_parquet=None,
+            extracted_parquet=None,
             checksum_sha256="",
             metadata_path=meta_path,
             error_message=error_message,
