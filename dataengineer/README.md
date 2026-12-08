@@ -25,8 +25,9 @@ Hệ thống tiếp nhận dữ liệu đa nguồn, làm sạch, biến đổi, 
 
 ### 2.1. Định dạng `batch_id`, `metadata.json` và 6 Trạng thái Batch
 - **Định dạng `batch_id`**: `<source>_<tag>_<YYYYMMDD>_<HHMMSS>` (ví dụ: `lade_delivery_jilin_20261208_003000`, `openstreetmap_yantai_20261208_003015`, `weather_jilin_20261208_003025`).
-- **12 trường chuẩn trong `metadata.json` tại Raw Storage**:
-  `batch_id`, `pipeline_id`, `source_name`, `source_type`, `dataset_group`, `ingested_at`, `original_file`, `extracted_parquet`, `record_count`, `checksum_sha256`, `status`, `extra`.
+- **Các trường chuẩn trong `metadata.json` tại Raw Storage**:
+  `batch_id`, `pipeline_id`, `source_name`, `source_type`, `dataset_group`, `ingestion_time`, `files` (`path`, `format`, `size_bytes`, `checksum_sha256`, `schema_hash`), `record_count`, `status`, `error_message`, `extra`.
+- **Định dạng lưu trữ & múi giờ chuẩn**: Toàn bộ tệp trung gian và đầu ra dùng **Apache Parquet (nén `snappy`)**; toàn bộ cột thời gian chuẩn hóa về **`TIMESTAMPTZ` (`+08:00`, `Asia/Shanghai`)**.
 - **6 trạng thái vòng đời của một Batch**:
   `stored` -> `cleaned` -> `transformed` -> `validated` -> `loaded` (hoặc `failed` nếu dừng do lỗi).
 

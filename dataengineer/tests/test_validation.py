@@ -48,10 +48,12 @@ def test_transformation_and_validation_quarantines_bad_records_and_preserves_nul
         source_file="lade_delivery_sample.csv",
     )
 
-    # Xác nhận cột `ds` đã được chuyển hẳn sang `order_date` kiểu DATE chuẩn SQL và tên cột giờ giữ đúng nghiệp vụ
+    # Xác nhận cột `ds` đã được chuyển hẳn sang `order_date` kiểu DATE chuẩn SQL và thời gian gắn múi giờ Asia/Shanghai (+08:00)
     assert "ds" not in trf.transformed_df.columns
     assert "accept_time" in trf.transformed_df.columns
     assert "delivery_time" in trf.transformed_df.columns
+    assert str(trf.transformed_df["accept_time"].dt.tz) == "Asia/Shanghai"
+    assert str(trf.transformed_df["delivery_time"].dt.tz) == "Asia/Shanghai"
     assert trf.transformed_df.iloc[0]["order_date"] == date(2022, 6, 1)
 
     # Kiểm tra cột GPS thiếu theo thiết kế trên đơn 10002 vẫn giữ nguyên NaN kèm cờ has_accept_gps=False

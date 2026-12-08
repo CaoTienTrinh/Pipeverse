@@ -36,14 +36,14 @@ target_columns:
   aoi_type: {dtype: "int64", nullable: false, ai_role: "input"}
   lng: {dtype: "float64", nullable: false, ai_role: "input", unit: "degrees_wgs84"}
   lat: {dtype: "float64", nullable: false, ai_role: "input", unit: "degrees_wgs84"}
-  accept_time: {dtype: "timestamp", nullable: false, ai_role: "input", description: "Thời điểm shipper nhận đơn (năm 2022)"}
+  accept_time: {dtype: "timestamptz", nullable: false, ai_role: "input", description: "Thời điểm shipper nhận đơn (+08:00 Asia/Shanghai, năm 2022)"}
   accept_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "input"}
   accept_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "input"}
   has_accept_gps: {dtype: "bool", nullable: false, ai_role: "input"}
   distance_km: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "input"}
 
   # --- NHÓM 2: AI TARGET & KẾT QUẢ SAU HOÀN THÀNH (Cấm đưa vào Input dự đoán ETA) ---
-  delivery_time: {dtype: "timestamp", nullable: false, ai_role: "post_completion", description: "Thời điểm giao hàng thành công"}
+  delivery_time: {dtype: "timestamptz", nullable: false, ai_role: "post_completion", description: "Thời điểm giao hàng thành công (+08:00 Asia/Shanghai)"}
   delivery_gps_lng: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "post_completion"}
   delivery_gps_lat: {dtype: "float64", nullable: true, nullable_by_design: true, ai_role: "post_completion"}
   has_delivery_gps: {dtype: "bool", nullable: false, ai_role: "post_completion"}

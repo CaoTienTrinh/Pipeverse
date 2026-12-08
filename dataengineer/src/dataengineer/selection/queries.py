@@ -32,7 +32,7 @@ class DataSelector:
         for fname, sql in mapping.items():
             df = self.conn.query_df(sql)
             out_path = self.selected_dir / fname
-            df.to_parquet(out_path, index=False)
+            df.to_parquet(out_path, index=False, compression="snappy")
             exports[fname] = {"path": out_path.as_posix(), "rows": len(df)}
         return exports
 
@@ -46,7 +46,7 @@ class DataSelector:
         for fname, sql in mapping.items():
             df = self.conn.query_df(sql)
             out_path = self.selected_dir / fname
-            df.to_parquet(out_path, index=False)
+            df.to_parquet(out_path, index=False, compression="snappy")
             exports[fname] = {"path": out_path.as_posix(), "rows": len(df)}
         return exports
 
@@ -54,13 +54,13 @@ class DataSelector:
         # Trường hợp 3 (AC-12): Kết hợp dữ liệu giữa Pipeline 1 và Pipeline 2 theo tiêu chí không gian & thời gian rõ ràng
         df_osm_comb = self.conn.query_df("SELECT * FROM source_lade.lade_osm_combined")
         osm_comb_path = self.selected_dir / "combined_lade_osm.parquet"
-        df_osm_comb.to_parquet(osm_comb_path, index=False)
+        df_osm_comb.to_parquet(osm_comb_path, index=False, compression="snappy")
         osm_matched = int((df_osm_comb["nearby_osm_amenities_1km"] > 0).sum()) if not df_osm_comb.empty else 0
         osm_rate = round(osm_matched / len(df_osm_comb), 4) if len(df_osm_comb) > 0 else 0.0
 
         df_w_comb = self.conn.query_df("SELECT * FROM source_lade.lade_weather_combined")
         w_comb_path = self.selected_dir / "combined_lade_weather.parquet"
-        df_w_comb.to_parquet(w_comb_path, index=False)
+        df_w_comb.to_parquet(w_comb_path, index=False, compression="snappy")
         w_matched = int(df_w_comb["temperature_c"].notna().sum()) if not df_w_comb.empty else 0
         w_rate = round(w_matched / len(df_w_comb), 4) if len(df_w_comb) > 0 else 0.0
 

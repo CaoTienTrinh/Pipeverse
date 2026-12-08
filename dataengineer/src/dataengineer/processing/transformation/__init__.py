@@ -52,7 +52,7 @@ def transform_dataset(
     elif dataset_type in ("openstreetmap", "geographic_data"):
         valid, rej = transform_openstreetmap(mapped, batch_id=batch_id)
     elif dataset_type in ("weather", "weather_data"):
-        valid, rej = transform_weather(mapped, batch_id=batch_id)
+        valid, rej = transform_weather(mapped, contract=contract, batch_id=batch_id)
     else:
         raise ValueError(f"Chưa hỗ trợ loại dữ liệu transformation: {dataset_type}")
 

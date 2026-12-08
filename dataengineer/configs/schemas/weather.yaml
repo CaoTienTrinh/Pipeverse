@@ -14,7 +14,7 @@ raw_required_columns:
 
 target_columns:
   city_std: {dtype: "string", nullable: false}
-  obs_time: {dtype: "timestamp", nullable: false}
+  obs_time: {dtype: "timestamptz", nullable: false, description: "Mốc giờ quan trắc (+08:00 Asia/Shanghai)"}
   obs_date: {dtype: "date", nullable: false, description: "Ngày quan trắc YYYY-MM-DD khớp trực tiếp với order_date của đơn hàng LaDe"}
   obs_hour: {dtype: "int64", nullable: false}
   temperature_c: {dtype: "float64", nullable: false}

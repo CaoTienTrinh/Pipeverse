@@ -77,5 +77,5 @@ class QuarantineManager:
             )
 
         out_path = self.quarantine_dir / f"{batch_id}_{rule_violated.lower()}.parquet"
-        pd.DataFrame(records).to_parquet(out_path, index=False)
+        pd.DataFrame(records).to_parquet(out_path, index=False, compression="snappy")
         return out_path, records

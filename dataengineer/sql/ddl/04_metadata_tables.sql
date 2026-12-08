@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS metadata.data_sources (
     pipeline_id VARCHAR NOT NULL,
     source_type VARCHAR NOT NULL,
     description VARCHAR,
-    registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    registered_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 2. Sổ cái quản lý từng lô dữ liệu (Batch), mã kiểm toàn vẹn SHA-256 và trạng thái vòng đời
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS metadata.ingestion_batches (
     record_count BIGINT NOT NULL,
     status VARCHAR NOT NULL,
     error_message VARCHAR,
-    ingested_at TIMESTAMP NOT NULL
+    ingested_at TIMESTAMPTZ NOT NULL
 );
 
 -- 3. Nhật ký sự kiện chi tiết theo từng chặng xử lý của mỗi Batch
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS metadata.ingestion_logs (
     stage VARCHAR NOT NULL,
     level VARCHAR NOT NULL,
     message VARCHAR NOT NULL,
-    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    logged_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 4. Kho lưu vết các bản ghi bị cách ly (Quarantine) kèm quy tắc vi phạm và lý do cụ thể
@@ -45,5 +45,5 @@ CREATE TABLE IF NOT EXISTS metadata.quarantine_records (
     rule_violated VARCHAR NOT NULL,
     reason VARCHAR NOT NULL,
     raw_payload_json VARCHAR,
-    quarantined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    quarantined_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );

@@ -1,5 +1,5 @@
 # Mục đích: Chuẩn hóa kiểu dữ liệu, ngày chuẩn SQL DATE (`order_date`, `obs_date`, `traj_date`),
-# thời gian TIMESTAMP rõ nghĩa nghiệp vụ (năm 2022 theo KDD'24), cờ khuyết GPS và thuộc tính đường bộ.
+# thời gian TIMESTAMPTZ múi giờ Asia/Shanghai (+08:00, năm 2022 theo KDD'24), cờ khuyết GPS và thuộc tính đường bộ.
 
 from __future__ import annotations
 
@@ -11,12 +11,19 @@ import pandas as pd
 from .convert import haversine_km, parse_wkt_linestring_3857
 
 
-def parse_lade_timestamps(raw_series: pd.Series, ref_year: int = 2022) -> pd.Series:
-    # Gắn năm thu thập 2022 (theo công bố KDD 2024 của LaDe) vào chuỗi MM-DD HH:MM:SS để tạo cột TIMESTAMP
+def parse_lade_timestamps(
+    raw_series: pd.Series,
+    ref_year: int = 2022,
+    tz: str = "Asia/Shanghai",
+) -> pd.Series:
+    # Gắn năm thu thập 2022 và múi giờ chuẩn Asia/Shanghai (+08:00) để tạo cột TIMESTAMPTZ thống nhất
     s = raw_series.astype("string").str.strip()
     has_year = s.str.match(r"^\d{4}-\d{2}-\d{2}")
     prefixed = s.where(has_year.fillna(False), f"{ref_year}-" + s)
-    return pd.to_datetime(prefixed, format="%Y-%m-%d %H:%M:%S", errors="coerce")
+    parsed = pd.to_datetime(prefixed, errors="coerce")
+    if parsed.dt.tz is None:
+        return parsed.dt.tz_localize(tz)
+    return parsed.dt.tz_convert(tz)
 
 
 def parse_lade_dates(raw_ds: pd.Series | None, fallback_ts: pd.Series, ref_year: int = 2022) -> pd.Series:
@@ -29,7 +36,8 @@ def parse_lade_dates(raw_ds: pd.Series | None, fallback_ts: pd.Series, ref_year:
     built = f"{ref_year}-" + padded.str.slice(0, 2) + "-" + padded.str.slice(2, 4)
     candidates = s.where(has_iso, built)
     parsed = pd.to_datetime(candidates, format="%Y-%m-%d", errors="coerce")
-    return parsed.fillna(fallback_ts.dt.normalize()).dt.date
+    fallback_dates = pd.to_datetime(fallback_ts.dt.strftime("%Y-%m-%d"), errors="coerce")
+    return parsed.fillna(fallback_dates).dt.date
 
 
 def transform_delivery_or_pickup(
@@ -40,7 +48,9 @@ def transform_delivery_or_pickup(
     batch_id: str,
     source_file: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    ref_year = int(contract.get("execution_governance", {}).get("ref_year", 2022))
+    gov = contract.get("execution_governance", {})
+    ref_year = int(gov.get("ref_year", 2022))
+    tz = str(gov.get("timezone", "Asia/Shanghai"))
     work = df.copy()
 
     done_time_col = "pickup_time" if task_type == "pickup" else "delivery_time"
@@ -55,9 +65,9 @@ def transform_delivery_or_pickup(
     for col in ("lng", "lat", "accept_gps_lng", "accept_gps_lat", done_lng_col, done_lat_col):
         work[col] = pd.to_numeric(work[col], errors="coerce") if col in work.columns else np.nan
 
-    # Bước 2: Chuyển thời gian sang TIMESTAMP rõ nghĩa nghiệp vụ và chuyển `ds` sang `order_date` kiểu DATE
-    work["accept_time"] = parse_lade_timestamps(work["accept_time"], ref_year=ref_year)
-    work[done_time_col] = parse_lade_timestamps(work[done_time_col], ref_year=ref_year)
+    # Bước 2: Chuyển thời gian sang TIMESTAMPTZ (+08:00 Asia/Shanghai) và chuyển `ds` sang `order_date` kiểu DATE
+    work["accept_time"] = parse_lade_timestamps(work["accept_time"], ref_year=ref_year, tz=tz)
+    work[done_time_col] = parse_lade_timestamps(work[done_time_col], ref_year=ref_year, tz=tz)
     work["order_date"] = parse_lade_dates(work.get("ds"), work["accept_time"], ref_year=ref_year)
 
     bad_ts = work["accept_time"].isna() | work[done_time_col].isna() | work["city_std"].isna() | pd.isna(work["order_date"])
@@ -94,10 +104,10 @@ def transform_delivery_or_pickup(
     # Bước 4: Đóng gói đúng thứ tự cột [AI INPUT] -> [AI TARGET / POST-COMPLETION] -> [METADATA]
     if task_type == "pickup":
         work["time_window_start"] = parse_lade_timestamps(
-            work.get("time_window_start", pd.Series(pd.NA, index=work.index)), ref_year=ref_year
+            work.get("time_window_start", pd.Series(pd.NA, index=work.index)), ref_year=ref_year, tz=tz
         )
         work["time_window_end"] = parse_lade_timestamps(
-            work.get("time_window_end", pd.Series(pd.NA, index=work.index)), ref_year=ref_year
+            work.get("time_window_end", pd.Series(pd.NA, index=work.index)), ref_year=ref_year, tz=tz
         )
         work["sla_buffer_minutes"] = (
             (work["time_window_end"] - work["pickup_time"]).dt.total_seconds() / 60.0
@@ -188,11 +198,13 @@ def transform_trajectory(
     batch_id: str,
     source_file: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    # Chuẩn hóa bảng quỹ đạo 20s: chuyển `ds` -> `traj_date` (DATE) và `gps_time` -> TIMESTAMP
-    ref_year = int(contract.get("execution_governance", {}).get("ref_year", 2022))
+    # Chuẩn hóa bảng quỹ đạo 20s: chuyển `ds` -> `traj_date` (DATE) và `gps_time` -> TIMESTAMPTZ (+08:00)
+    gov = contract.get("execution_governance", {})
+    ref_year = int(gov.get("ref_year", 2022))
+    tz = str(gov.get("timezone", "Asia/Shanghai"))
     work = df.copy()
     work["postman_id"] = work["postman_id"].astype(str).str.strip()
-    work["gps_time"] = parse_lade_timestamps(work["gps_time"], ref_year=ref_year)
+    work["gps_time"] = parse_lade_timestamps(work["gps_time"], ref_year=ref_year, tz=tz)
     work["traj_date"] = parse_lade_dates(work.get("ds"), work["gps_time"], ref_year=ref_year)
     work["x_local_m"] = pd.to_numeric(work["x_local_m"], errors="coerce")
     work["y_local_m"] = pd.to_numeric(work["y_local_m"], errors="coerce")
@@ -233,10 +245,17 @@ def transform_openstreetmap(df: pd.DataFrame, *, batch_id: str) -> tuple[pd.Data
     return work[cols].reset_index(drop=True), rej
 
 
-def transform_weather(df: pd.DataFrame, *, batch_id: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    # Chuẩn hóa dữ liệu Open-Meteo và sinh cột `obs_date` (DATE) + `obs_hour` (0..23) khớp trực tiếp với `order_date`
+def transform_weather(
+    df: pd.DataFrame,
+    *,
+    contract: dict[str, Any] | None = None,
+    batch_id: str,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    # Chuẩn hóa dữ liệu Open-Meteo về TIMESTAMPTZ (+08:00 Asia/Shanghai), sinh `obs_date` (DATE) + `obs_hour` (0..23)
+    tz = str((contract or {}).get("execution_governance", {}).get("timezone", "Asia/Shanghai"))
     work = df.copy()
-    work["obs_time"] = pd.to_datetime(work["obs_time"], errors="coerce")
+    parsed_obs = pd.to_datetime(work["obs_time"], errors="coerce")
+    work["obs_time"] = parsed_obs.dt.tz_localize(tz) if parsed_obs.dt.tz is None else parsed_obs.dt.tz_convert(tz)
     work["temperature_c"] = pd.to_numeric(work["temperature_c"], errors="coerce")
     work["humidity_pct"] = pd.to_numeric(work.get("humidity_pct"), errors="coerce")
     work["precipitation_mm"] = pd.to_numeric(work["precipitation_mm"], errors="coerce").fillna(0.0)

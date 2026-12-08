@@ -14,7 +14,7 @@ raw_required_columns:
 target_columns:
   postman_id: {dtype: "string", nullable: false, description: "Mã băm MD5 32 ký tự (K2: không join với courier_id số nguyên của CSV)"}
   traj_date: {dtype: "date", nullable: false, description: "Ngày quỹ đạo chuẩn DATE (chuyển từ ds 321..420 năm 2022)"}
-  gps_time: {dtype: "timestamp", nullable: false, description: "Thời điểm tín hiệu GPS 20 giây"}
+  gps_time: {dtype: "timestamptz", nullable: false, description: "Thời điểm tín hiệu GPS 20 giây (+08:00 Asia/Shanghai)"}
   x_local_m: {dtype: "float64", nullable: false}
   y_local_m: {dtype: "float64", nullable: false}
   batch_id: {dtype: "string", nullable: false}

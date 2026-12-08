@@ -7,7 +7,7 @@ WITH lade_hourly AS (
         city_std,
         region_id,
         order_date,
-        CAST(EXTRACT(HOUR FROM accept_time) AS INTEGER) AS obs_hour,
+        CAST(EXTRACT(HOUR FROM (accept_time AT TIME ZONE 'Asia/Shanghai')) AS INTEGER) AS obs_hour,
         task_type,
         COUNT(*) AS orders_accepted,
         AVG(duration_minutes) AS avg_duration_min
@@ -18,7 +18,7 @@ WITH lade_hourly AS (
         SELECT city_std, region_id, order_date, accept_time, 'pickup' AS task_type, duration_minutes
         FROM source_lade.pickup_data
     ) u
-    GROUP BY city_std, region_id, order_date, CAST(EXTRACT(HOUR FROM accept_time) AS INTEGER), task_type
+    GROUP BY city_std, region_id, order_date, CAST(EXTRACT(HOUR FROM (accept_time AT TIME ZONE 'Asia/Shanghai')) AS INTEGER), task_type
 )
 SELECT
     h.city_std,

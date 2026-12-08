@@ -19,14 +19,14 @@ CREATE TABLE IF NOT EXISTS source_lade.delivery_data (
     aoi_type              BIGINT NOT NULL,
     lng                   DOUBLE PRECISION NOT NULL,
     lat                   DOUBLE PRECISION NOT NULL,
-    accept_time           TIMESTAMP NOT NULL,
+    accept_time           TIMESTAMPTZ NOT NULL,
     accept_gps_lng        DOUBLE PRECISION,
     accept_gps_lat        DOUBLE PRECISION,
     has_accept_gps        BOOLEAN NOT NULL,
     distance_km           DOUBLE PRECISION,
 
     -- [NHÓM 2 - AI TARGET & THỐNG KÊ LỊCH SỬ: Chỉ biết sau khi giao xong - CẤM đưa vào Input dự đoán ETA]
-    delivery_time         TIMESTAMP NOT NULL,
+    delivery_time         TIMESTAMPTZ NOT NULL,
     delivery_gps_lng      DOUBLE PRECISION,
     delivery_gps_lat      DOUBLE PRECISION,
     has_delivery_gps      BOOLEAN NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS source_lade.delivery_data (
     -- [NHÓM 3 - TRUY VẾT HỆ THỐNG DATA ENGINEERING]
     batch_id              VARCHAR NOT NULL,
     source_file           VARCHAR NOT NULL,
-    loaded_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    loaded_at             TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (city_std, order_id)
 );
 
@@ -59,16 +59,16 @@ CREATE TABLE IF NOT EXISTS source_lade.pickup_data (
     aoi_type              BIGINT NOT NULL,
     lng                   DOUBLE PRECISION NOT NULL,
     lat                   DOUBLE PRECISION NOT NULL,
-    accept_time           TIMESTAMP NOT NULL,
-    time_window_start     TIMESTAMP,
-    time_window_end       TIMESTAMP,
+    accept_time           TIMESTAMPTZ NOT NULL,
+    time_window_start     TIMESTAMPTZ,
+    time_window_end       TIMESTAMPTZ,
     accept_gps_lng        DOUBLE PRECISION,
     accept_gps_lat        DOUBLE PRECISION,
     has_accept_gps        BOOLEAN NOT NULL,
     distance_km           DOUBLE PRECISION,
 
     -- [NHÓM 2 - AI TARGET & THỐNG KÊ SLA: Chỉ biết sau khi lấy hàng xong - CẤM đưa vào Input dự đoán]
-    pickup_time           TIMESTAMP NOT NULL,
+    pickup_time           TIMESTAMPTZ NOT NULL,
     pickup_gps_lng        DOUBLE PRECISION,
     pickup_gps_lat        DOUBLE PRECISION,
     has_pickup_gps        BOOLEAN NOT NULL,
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS source_lade.pickup_data (
     -- [NHÓM 3 - TRUY VẾT HỆ THỐNG DATA ENGINEERING]
     batch_id              VARCHAR NOT NULL,
     source_file           VARCHAR NOT NULL,
-    loaded_at             TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    loaded_at             TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (city_std, order_id)
 );
 
@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS source_lade.road_network (
     geometry_wkt_3857 VARCHAR NOT NULL,
     batch_id          VARCHAR NOT NULL,
     source_file       VARCHAR NOT NULL,
-    loaded_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    loaded_at         TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (city_std, osm_id)
 );
 
@@ -124,12 +124,12 @@ CREATE INDEX IF NOT EXISTS idx_road_city_fclass ON source_lade.road_network (cit
 CREATE TABLE IF NOT EXISTS source_lade.courier_trajectory (
     postman_id  VARCHAR NOT NULL,
     traj_date   DATE NOT NULL,
-    gps_time    TIMESTAMP NOT NULL,
+    gps_time    TIMESTAMPTZ NOT NULL,
     x_local_m   DOUBLE PRECISION NOT NULL,
     y_local_m   DOUBLE PRECISION NOT NULL,
     batch_id    VARCHAR NOT NULL,
     source_file VARCHAR NOT NULL,
-    loaded_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    loaded_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (postman_id, gps_time)
 );
 

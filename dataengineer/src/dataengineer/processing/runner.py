@@ -171,7 +171,7 @@ class MultiSourcePipelineRunner:
             order_by_col=spec["order_by"],
         )
         clean_path = self.cleaned_dir / f"{raw_batch.batch_id}_cleaned.parquet"
-        clean_out.cleaned_df.to_parquet(clean_path, index=False)
+        clean_out.cleaned_df.to_parquet(clean_path, index=False, compression="snappy")
         _, q_clean_rows = self.quarantine.store_rejected(
             clean_out.rejected_df,
             batch_id=raw_batch.batch_id,
@@ -202,7 +202,7 @@ class MultiSourcePipelineRunner:
             source_file=source_filename,
         )
         trf_path = self.transformed_dir / f"{raw_batch.batch_id}_transformed.parquet"
-        trf_out.transformed_df.to_parquet(trf_path, index=False)
+        trf_out.transformed_df.to_parquet(trf_path, index=False, compression="snappy")
         _, q_trf_rows = self.quarantine.store_rejected(
             trf_out.rejected_df,
             batch_id=raw_batch.batch_id,
@@ -266,7 +266,7 @@ class MultiSourcePipelineRunner:
             }
 
         valid_path = self.valid_dir / f"{raw_batch.batch_id}_valid.parquet"
-        val_out.valid_df.to_parquet(valid_path, index=False)
+        val_out.valid_df.to_parquet(valid_path, index=False, compression="snappy")
         self.status_tracker.update(raw_batch.batch_id, status="validated", details={"rows_valid": len(val_out.valid_df)})
 
         # Task 7: Nạp dữ liệu chống trùng lặp (Idempotent Upsert) vào Data Warehouse

@@ -1,4 +1,4 @@
-# Mục đích: Kiểm tra định dạng kiểu thời gian TIMESTAMP và kiểu ngày DATE chuẩn SQL.
+# Mục đích: Kiểm tra định dạng kiểu thời gian TIMESTAMPTZ/TIMESTAMP và kiểu ngày DATE chuẩn SQL.
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def check_types_and_formats(
         if col not in df.columns:
             continue
         dtype = str(spec.get("dtype", ""))
-        if dtype in ("timestamp", "date") and not bool(spec.get("nullable", True)):
+        if dtype in ("timestamp", "timestamptz", "date") and not bool(spec.get("nullable", True)):
             bad_mask = bad_mask | pd.to_datetime(df[col], errors="coerce").isna()
 
     if not bad_mask.any():

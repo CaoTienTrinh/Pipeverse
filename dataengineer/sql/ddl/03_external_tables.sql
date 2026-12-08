@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS source_external.geographic_data (
     subcategory VARCHAR,
     batch_id    VARCHAR NOT NULL,
     source_name VARCHAR NOT NULL,
-    loaded_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    loaded_at   TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (osm_type, osm_id)
 );
 
@@ -23,7 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_osm_city_cat ON source_external.geographic_data (
 --    Dùng `obs_date DATE` chuẩn SQL (thay cho `ds`) để khớp trực tiếp với `order_date DATE` của bảng đơn hàng
 CREATE TABLE IF NOT EXISTS source_external.weather_data (
     city_std         VARCHAR NOT NULL,
-    obs_time         TIMESTAMP NOT NULL,
+    obs_time         TIMESTAMPTZ NOT NULL,
     obs_date         DATE NOT NULL,
     obs_hour         INTEGER NOT NULL,
     temperature_c    DOUBLE PRECISION NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS source_external.weather_data (
     is_rainy         BOOLEAN NOT NULL,
     batch_id         VARCHAR NOT NULL,
     source_name      VARCHAR NOT NULL,
-    loaded_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    loaded_at        TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (city_std, obs_time)
 );
 
@@ -48,5 +48,5 @@ CREATE TABLE IF NOT EXISTS source_external.external_delivery_data (
     lng                DOUBLE PRECISION,
     payload_json       VARCHAR,
     batch_id           VARCHAR NOT NULL,
-    loaded_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    loaded_at          TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );

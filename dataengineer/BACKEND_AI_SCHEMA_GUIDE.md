@@ -33,27 +33,27 @@ Cả nhóm dùng chung 1 chuỗi kết nối PostgreSQL (`DATABASE_URL` trong `.
 | | `courier_id` | `BIGINT NOT NULL` | Mã shipper thực hiện. |
 | | `aoi_id`, `aoi_type` | `BIGINT NOT NULL` | Mã cụm tòa nhà giao hàng (`AOI`) và phân loại cụm (`0..15`, xem Mục 4). |
 | | `lng`, `lat` | `DOUBLE PRECISION NOT NULL` | Kinh độ, vĩ độ điểm nhận hàng của khách (`WGS84`). |
-| | `accept_time` | `TIMESTAMP NOT NULL` | Thời điểm shipper nhận đơn (`2022-MM-DD HH:MM:SS`). |
+| | `accept_time` | `TIMESTAMPTZ NOT NULL` | Thời điểm shipper nhận đơn (`2022-MM-DD HH:MM:SS+08:00`, múi giờ `Asia/Shanghai`). |
 | | `accept_gps_lng`, `accept_gps_lat` | `DOUBLE PRECISION` | Tọa độ GPS shipper lúc nhận đơn *(có thể `NULL` khi shipper tắt GPS)*. |
 | | `has_accept_gps` | `BOOLEAN NOT NULL` | Cờ lọc nhanh các dòng có GPS lúc nhận đơn để vẽ bản đồ. |
 | | `distance_km` | `DOUBLE PRECISION` | Khoảng cách chim bay (km) từ `accept_gps` tới điểm khách *(có thể `NULL` nếu thiếu `accept_gps`)*. |
-| **[NHÓM 2 — AI TARGET & LỊCH SỬ]**<br/>*(Chỉ biết sau khi giao xong — **CẤM** đưa vào Input dự đoán ETA)* | `delivery_time` | `TIMESTAMP NOT NULL` | Thời điểm giao hàng thành công. |
+| **[NHÓM 2 — AI TARGET & LỊCH SỬ]**<br/>*(Chỉ biết sau khi giao xong — **CẤM** đưa vào Input dự đoán ETA)* | `delivery_time` | `TIMESTAMPTZ NOT NULL` | Thời điểm giao hàng thành công (`+08:00 Asia/Shanghai`). |
 | | `delivery_gps_lng`, `delivery_gps_lat` | `DOUBLE PRECISION` | Tọa độ GPS lúc giao xong *(có thể `NULL`)*. |
 | | `has_delivery_gps` | `BOOLEAN NOT NULL` | Cờ báo có GPS lúc giao xong. |
 | | `duration_minutes` | `DOUBLE PRECISION NOT NULL` | **[Nhãn mục tiêu AI ETA]** Số phút giao hàng (`delivery_time - accept_time`). |
 | | `is_overnight_rollover` | `BOOLEAN NOT NULL` | Cờ đánh dấu đơn để qua đêm (`> 1440` phút). |
-| **[NHÓM 3 — METADATA DE]** | `batch_id`, `source_file`, `loaded_at` | `VARCHAR` / `TIMESTAMP` | Truy vết mã lô nạp, file nguồn và thời điểm nạp vào kho. |
+| **[NHÓM 3 — METADATA DE]** | `batch_id`, `source_file`, `loaded_at` | `VARCHAR` / `TIMESTAMPTZ` | Truy vết mã lô nạp, file nguồn và thời điểm nạp vào kho. |
 
 ### 2.2. `source_lade.pickup_data` — Đơn Lấy Hàng Có Hẹn Giờ SLA (`PK: (city_std, order_id)`)
 - **Index đã đánh sẵn**: `(city_std, order_date)`, `(city_std, region_id)`, `(city_std, aoi_id)`.
 - Cấu trúc tương tự `delivery_data`:
-  - **Thuộc `[NHÓM 1 — AI INPUT]`**: Thêm `time_window_start TIMESTAMP` và `time_window_end TIMESTAMP` (khung giờ khách hẹn lấy hàng).
-  - **Thuộc `[NHÓM 2 — AI TARGET & LỊCH SỬ]`**: Dùng `pickup_time TIMESTAMP`, `pickup_gps_lng`, `pickup_gps_lat`, `has_pickup_gps`, `duration_minutes`, `sla_buffer_minutes DOUBLE PRECISION` (âm nếu trễ hẹn) và **`is_sla_breached BOOLEAN NOT NULL`** (**[Nhãn mục tiêu AI cảnh báo trễ SLA]**).
+  - **Thuộc `[NHÓM 1 — AI INPUT]`**: Thêm `time_window_start TIMESTAMPTZ` và `time_window_end TIMESTAMPTZ` (khung giờ khách hẹn lấy hàng, `+08:00`).
+  - **Thuộc `[NHÓM 2 — AI TARGET & LỊCH SỬ]`**: Dùng `pickup_time TIMESTAMPTZ`, `pickup_gps_lng`, `pickup_gps_lat`, `has_pickup_gps`, `duration_minutes`, `sla_buffer_minutes DOUBLE PRECISION` (âm nếu trễ hẹn) và **`is_sla_breached BOOLEAN NOT NULL`** (**[Nhãn mục tiêu AI cảnh báo trễ SLA]**).
 
 ### 2.3. Các Bảng Hạ Tầng Giao Thông, Thời Tiết, Địa Lý & Quản Trị
 1. **`source_lade.road_network`** (`PK: (city_std, osm_id)`): `city_std`, `osm_id`, `fclass`, `oneway`, `bridge`, `tunnel`, `assumed_speed_kmh`, `length_m`, `travel_time_sec`, `start_lng_wgs84`, `start_lat_wgs84`, `end_lng_wgs84`, `end_lat_wgs84`, `geometry_wkt_3857`.
-2. **`source_lade.courier_trajectory`** (`PK: (postman_id, gps_time)`): `postman_id` (MD5 ẩn danh), `traj_date DATE`, `gps_time TIMESTAMP`, `x_local_m`, `y_local_m` *(hệ tọa độ mét ẩn danh độc lập, không vẽ chung lên bản đồ WGS84)*.
-3. **`source_external.weather_data`** (`PK: (city_std, obs_time)`): `city_std`, `obs_time TIMESTAMP`, **`obs_date DATE`**, **`obs_hour INTEGER`** (`0..23`), `temperature_c`, `humidity_pct`, `precipitation_mm`, `wind_speed_kmh`, `is_rainy BOOLEAN`.
+2. **`source_lade.courier_trajectory`** (`PK: (postman_id, gps_time)`): `postman_id` (MD5 ẩn danh), `traj_date DATE`, `gps_time TIMESTAMPTZ`, `x_local_m`, `y_local_m` *(hệ tọa độ mét ẩn danh độc lập, không vẽ chung lên bản đồ WGS84)*.
+3. **`source_external.weather_data`** (`PK: (city_std, obs_time)`): `city_std`, `obs_time TIMESTAMPTZ`, **`obs_date DATE`**, **`obs_hour INTEGER`** (`0..23`), `temperature_c`, `humidity_pct`, `precipitation_mm`, `wind_speed_kmh`, `is_rainy BOOLEAN`.
 4. **`source_external.geographic_data`** (`PK: (osm_type, osm_id)`): `osm_type`, `osm_id`, `city_std`, `lat`, `lng`, `place_name`, `category`, `subcategory`.
 5. **Schema `metadata`**: `metadata.data_sources`, `metadata.ingestion_batches`, `metadata.ingestion_logs`, `metadata.quarantine_records`.
 
@@ -100,7 +100,7 @@ SELECT
     -- === FEATURES ĐẦU VÀO CHO MODEL AI ===
     d.city_std, d.order_date, d.region_id, d.courier_id, d.aoi_id, d.aoi_type,
     d.lng, d.lat, d.accept_time,
-    EXTRACT(HOUR FROM d.accept_time) AS accept_hour,
+    CAST(EXTRACT(HOUR FROM (d.accept_time AT TIME ZONE 'Asia/Shanghai')) AS INTEGER) AS accept_hour,
     d.has_accept_gps, d.distance_km,
     w.temperature_c, w.humidity_pct, w.precipitation_mm, w.wind_speed_kmh, w.is_rainy,
     -- === TARGET LABEL ===
@@ -109,7 +109,7 @@ FROM source_lade.delivery_data d
 LEFT JOIN source_external.weather_data w
     ON d.city_std = w.city_std
    AND d.order_date = w.obs_date
-   AND CAST(EXTRACT(HOUR FROM d.accept_time) AS INTEGER) = w.obs_hour;
+   AND CAST(EXTRACT(HOUR FROM (d.accept_time AT TIME ZONE 'Asia/Shanghai')) AS INTEGER) = w.obs_hour;
 ```
 
 ---

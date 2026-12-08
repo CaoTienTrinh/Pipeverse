@@ -64,12 +64,12 @@ class RawStorageWriter:
         # Bước 2: Tính checksum SHA-256 trên file gốc vừa lưu
         checksum = compute_sha256_streaming(orig_target)
 
-        # Bước 3: Lưu bảng dữ liệu đã trích kèm 2 cột truy vết nguồn (batch_id, source_file)
+        # Bước 3: Lưu bảng dữ liệu đã trích sang Apache Parquet nén Snappy kèm 2 cột truy vết nguồn
         extracted_df = df.copy()
         extracted_df["batch_id"] = batch_id
         extracted_df["source_file"] = original_filename
         extracted_parquet = batch_dir / "extracted" / "records.parquet"
-        extracted_df.to_parquet(extracted_parquet, index=False)
+        extracted_df.to_parquet(extracted_parquet, index=False, compression="snappy")
 
         # Bước 4: Ghi thông tin quản lý lô vào metadata.json với trạng thái khởi tạo 'stored'
         files_info = [

@@ -56,8 +56,10 @@ class WarehouseConnection:
             else:
                 db_path = get_storage_path(contract, "duckdb_warehouse_path", create=True)
             mem_limit = str(contract.get("execution_governance", {}).get("duckdb_memory_limit", "512MB"))
+            tz_name = str(contract.get("execution_governance", {}).get("timezone", "Asia/Shanghai"))
             self.duck_con = duckdb.connect(str(db_path))
             self.duck_con.execute(f"SET memory_limit = '{mem_limit}';")
+            self.duck_con.execute(f"SET TimeZone = '{tz_name}';")
             self.duckdb_path = db_path
 
     def execute_script(self, sql_script: str) -> None:
