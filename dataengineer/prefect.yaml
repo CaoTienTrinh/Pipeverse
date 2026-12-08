@@ -1,0 +1,40 @@
+name: pipeverse-dataengineer
+prefect-version: 3.8.8
+
+deployments:
+  - name: lade-ingest-delivery-jl
+    entrypoint: src/flows/lade_pipeline.py:ingest_lade_to_minio_flow
+    description: "Ingest LaDe delivery_jl.csv into MinIO bronze Parquet and DuckDB Warehouse"
+    parameters:
+      source_file: "delivery/delivery_jl.csv"
+      target_layer: "bronze"
+      limit_rows: 50000
+    work_pool:
+      name: default-agent-pool
+    schedules:
+      - cron: "0 2 * * *"
+        timezone: "Asia/Ho_Chi_Minh"
+        active: false
+
+  - name: lade-ingest-roads
+    entrypoint: src/flows/lade_pipeline.py:ingest_lade_to_minio_flow
+    description: "Ingest LaDe road-network/roads.csv (TSV) into MinIO bronze Parquet and DuckDB Warehouse"
+    parameters:
+      source_file: "road-network/roads.csv"
+      target_layer: "bronze"
+      limit_rows: 50000
+    work_pool:
+      name: default-agent-pool
+    schedules: []
+
+  - name: lade-sync-batch
+    entrypoint: src/flows/sync_pipeline.py:sync_lade_batch_flow
+    description: "Lossless Bronze sync for LaDe groups (decompress, normalize file/data types, extract schema -> MinIO + DuckDB)"
+    parameters:
+      groups: ["delivery", "road_network", "trajectory_pkl"]
+      limit_rows: 50000
+      store_raw: false
+      sync_duckdb: true
+    work_pool:
+      name: default-agent-pool
+    schedules: []

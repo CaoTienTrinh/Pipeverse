@@ -1,0 +1,108 @@
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: de-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "${MINIO_API_PORT:-9100}:9000"
+      - "${MINIO_CONSOLE_PORT:-9101}:9001"
+    volumes:
+      - de_minio_data:/data
+    restart: unless-stopped
+
+  prefect-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: de-prefect-server
+    command: prefect server start --host 0.0.0.0 --port 4200
+    environment:
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_API_DATABASE_CONNECTION_URL: sqlite+aiosqlite:////prefect-data/prefect.db
+    ports:
+      - "${PREFECT_PORT:-4200}:4200"
+    volumes:
+      - de_prefect_data:/prefect-data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4200/api/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: de-fastapi
+    command: uvicorn src.api.main:app --host 0.0.0.0 --port 8080 --reload
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-lade-lakehouse}
+      MINIO_SECURE: "false"
+      PREFECT_API_URL: http://prefect-server:4200/api
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-dev-webhook-secret}
+      LADE_DATA_DIR: /app/LaDe
+      STORAGE_DIR: /app/storage
+      DUCKDB_PATH: /app/storage/warehouse.duckdb
+    ports:
+      - "${FASTAPI_PORT:-8080}:8080"
+    volumes:
+      - ./src:/app/src
+      - ./scripts:/app/scripts:ro
+      - ./.dvc:/app/.dvc
+      - ./LaDe:/app/LaDe:ro
+      - ./storage:/app/storage
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      - minio
+      - prefect-server
+    restart: unless-stopped
+
+  # One-shot DuckDB sync runner:
+  # docker compose --profile sync run --rm duckdb-sync push|pull|rebuild
+  duckdb-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["sync"]
+    entrypoint: ["/app/scripts/sync_duckdb.sh"]
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-lade-lakehouse}
+      MINIO_SECURE: "false"
+      DUCKDB_PATH: /app/storage/warehouse.duckdb
+    volumes:
+      - ./src:/app/src:ro
+      - ./scripts:/app/scripts:ro
+      - ./.dvc:/app/.dvc
+      - ./storage:/app/storage
+    depends_on:
+      - minio
+
+volumes:
+  de_minio_data:
+  de_prefect_data:

@@ -1,0 +1,428 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import duckdb
+
+from src.storage import MinioStorageClient
+
+_SAFE_IDENT = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
+_FORBIDDEN_SQL = re.compile(
+    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|COPY|ATTACH|DETACH|EXPORT|IMPORT|PRAGMA)\b",
+    re.IGNORECASE,
+)
+
+
+def _validate_ident(name: str, label: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_]", "_", name.strip().lower())
+    if not cleaned or not _SAFE_IDENT.match(cleaned):
+        raise ValueError(f"Invalid SQL identifier for {label}: {name!r}")
+    return cleaned
+
+
+class DuckDBWarehouse:
+    """Persistent DuckDB analytical warehouse with Medallion schemas (bronze/silver/gold/meta)."""
+
+    def __init__(self, db_path: str | Path) -> None:
+        self._path = Path(db_path).resolve()
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def db_path(self) -> Path:
+        return self._path
+
+    def init_warehouse(self) -> dict[str, Any]:
+        con = duckdb.connect(str(self._path))
+        try:
+            for schema in ("bronze", "silver", "gold", "meta"):
+                con.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meta.ingestion_runs (
+                    run_id VARCHAR PRIMARY KEY,
+                    source_file VARCHAR NOT NULL,
+                    target_layer VARCHAR NOT NULL,
+                    table_name VARCHAR NOT NULL,
+                    minio_object_key VARCHAR,
+                    row_count BIGINT NOT NULL,
+                    col_count INTEGER NOT NULL,
+                    ingested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meta.schema_registry (
+                    schema_id VARCHAR PRIMARY KEY,
+                    dataset_group VARCHAR NOT NULL,
+                    table_name VARCHAR NOT NULL,
+                    canonical_file_type VARCHAR NOT NULL,
+                    compression VARCHAR NOT NULL,
+                    minio_parquet_key VARCHAR NOT NULL,
+                    minio_schema_key VARCHAR NOT NULL,
+                    row_count BIGINT NOT NULL,
+                    col_count INTEGER NOT NULL,
+                    schema_json VARCHAR NOT NULL,
+                    extracted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+        finally:
+            con.close()
+        return {
+            "db_path": str(self._path),
+            "schemas": ["bronze", "silver", "gold", "meta"],
+            "initialized": True,
+        }
+
+    def load_parquet(
+        self,
+        *,
+        parquet_path: str | Path,
+        layer: str,
+        table_name: str,
+        source_file: str,
+        minio_object_key: str | None = None,
+    ) -> dict[str, Any]:
+        self.init_warehouse()
+        safe_layer = _validate_ident(layer, "layer")
+        safe_table = _validate_ident(table_name, "table_name")
+        fqn = f"{safe_layer}.{safe_table}"
+
+        con = duckdb.connect(str(self._path))
+        try:
+            con.execute(f"CREATE SCHEMA IF NOT EXISTS {safe_layer}")
+            con.execute(
+                f"CREATE OR REPLACE TABLE {fqn} AS SELECT * FROM read_parquet(?)",
+                [str(parquet_path)],
+            )
+            row_count = int(con.execute(f"SELECT COUNT(*) FROM {fqn}").fetchone()[0])
+            col_count = int(
+                con.execute(
+                    """
+                    SELECT COUNT(*) FROM information_schema.columns
+                    WHERE table_schema = ? AND table_name = ?
+                    """,
+                    [safe_layer, safe_table],
+                ).fetchone()[0]
+            )
+            run_id = uuid.uuid4().hex[:12]
+            con.execute(
+                """
+                INSERT INTO meta.ingestion_runs
+                    (run_id, source_file, target_layer, table_name, minio_object_key, row_count, col_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    run_id,
+                    source_file,
+                    safe_layer,
+                    safe_table,
+                    minio_object_key,
+                    row_count,
+                    col_count,
+                ],
+            )
+        finally:
+            con.close()
+
+        return {
+            "run_id": run_id,
+            "db_path": str(self._path),
+            "table": fqn,
+            "row_count": row_count,
+            "col_count": col_count,
+        }
+
+    def register_schema(
+        self,
+        *,
+        dataset_group: str,
+        table_name: str,
+        canonical_file_type: str,
+        compression: str,
+        minio_parquet_key: str,
+        minio_schema_key: str,
+        row_count: int,
+        col_count: int,
+        schema_dict: dict[str, Any],
+    ) -> dict[str, Any]:
+        self.init_warehouse()
+        safe_table = _validate_ident(table_name, "table_name")
+        schema_id = uuid.uuid4().hex[:12]
+        schema_json = json.dumps(schema_dict, ensure_ascii=False)
+
+        con = duckdb.connect(str(self._path))
+        try:
+            con.execute(
+                """
+                INSERT INTO meta.schema_registry (
+                    schema_id, dataset_group, table_name, canonical_file_type,
+                    compression, minio_parquet_key, minio_schema_key,
+                    row_count, col_count, schema_json
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    schema_id,
+                    dataset_group,
+                    safe_table,
+                    canonical_file_type,
+                    compression,
+                    minio_parquet_key,
+                    minio_schema_key,
+                    row_count,
+                    col_count,
+                    schema_json,
+                ],
+            )
+        finally:
+            con.close()
+
+        return {
+            "schema_id": schema_id,
+            "dataset_group": dataset_group,
+            "table_name": safe_table,
+            "canonical_file_type": canonical_file_type,
+            "compression": compression,
+        }
+
+    def list_schemas(self, limit: int = 100) -> list[dict[str, Any]]:
+        self.init_warehouse()
+        con = duckdb.connect(str(self._path), read_only=True)
+        try:
+            rows = con.execute(
+                """
+                SELECT schema_id, dataset_group, table_name, canonical_file_type,
+                       compression, minio_parquet_key, minio_schema_key,
+                       row_count, col_count, extracted_at
+                FROM meta.schema_registry
+                ORDER BY extracted_at DESC
+                LIMIT ?
+                """,
+                [limit],
+            ).fetchall()
+        finally:
+            con.close()
+
+        return [
+            {
+                "schema_id": r[0],
+                "dataset_group": r[1],
+                "table_name": r[2],
+                "canonical_file_type": r[3],
+                "compression": r[4],
+                "minio_parquet_key": r[5],
+                "minio_schema_key": r[6],
+                "row_count": int(r[7]),
+                "col_count": int(r[8]),
+                "extracted_at": r[9].isoformat() if r[9] else None,
+            }
+            for r in rows
+        ]
+
+    def get_schema(self, table_name: str) -> dict[str, Any] | None:
+        self.init_warehouse()
+        safe_table = _validate_ident(table_name, "table_name")
+        con = duckdb.connect(str(self._path), read_only=True)
+        try:
+            row = con.execute(
+                """
+                SELECT schema_id, dataset_group, table_name, canonical_file_type,
+                       compression, minio_parquet_key, minio_schema_key,
+                       row_count, col_count, schema_json, extracted_at
+                FROM meta.schema_registry
+                WHERE table_name = ?
+                ORDER BY extracted_at DESC
+                LIMIT 1
+                """,
+                [safe_table],
+            ).fetchone()
+        finally:
+            con.close()
+
+        if row is None:
+            return None
+        return {
+            "schema_id": row[0],
+            "dataset_group": row[1],
+            "table_name": row[2],
+            "canonical_file_type": row[3],
+            "compression": row[4],
+            "minio_parquet_key": row[5],
+            "minio_schema_key": row[6],
+            "row_count": int(row[7]),
+            "col_count": int(row[8]),
+            "schema": json.loads(row[9]),
+            "extracted_at": row[10].isoformat() if row[10] else None,
+        }
+
+    def list_tables(self) -> list[dict[str, Any]]:
+        self.init_warehouse()
+        con = duckdb.connect(str(self._path), read_only=True)
+        try:
+            rows = con.execute(
+                """
+                SELECT table_schema, table_name
+                FROM information_schema.tables
+                WHERE table_schema IN ('bronze', 'silver', 'gold', 'meta')
+                ORDER BY table_schema, table_name
+                """
+            ).fetchall()
+            tables: list[dict[str, Any]] = []
+            for schema_name, tbl_name in rows:
+                cnt = int(
+                    con.execute(f"SELECT COUNT(*) FROM {schema_name}.{tbl_name}").fetchone()[0]
+                )
+                tables.append(
+                    {
+                        "schema": schema_name,
+                        "table": tbl_name,
+                        "full_name": f"{schema_name}.{tbl_name}",
+                        "row_count": cnt,
+                    }
+                )
+            return tables
+        finally:
+            con.close()
+
+    def query_sql(self, sql: str, max_rows: int = 200) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        cleaned = sql.strip().rstrip(";")
+        if not cleaned.lower().startswith(("select", "with")):
+            raise ValueError("Only read-only SELECT / WITH queries are allowed")
+        if _FORBIDDEN_SQL.search(cleaned):
+            raise ValueError("Forbidden SQL keyword detected")
+
+        self.init_warehouse()
+        con = duckdb.connect(str(self._path), read_only=True)
+        try:
+            cursor = con.execute(f"SELECT * FROM ({cleaned}) AS _q LIMIT {max_rows}")
+            col_names = [desc[0] for desc in cursor.description]
+            raw_rows = cursor.fetchall()
+        finally:
+            con.close()
+
+        rows = [dict(zip(col_names, r, strict=True)) for r in raw_rows]
+        return {
+            "db_path": str(self._path),
+            "columns": col_names,
+            "row_count": len(rows),
+            "rows": rows,
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
+        }
+
+    def checkpoint(self) -> None:
+        """Flush WAL into the main .duckdb file before snapshotting/syncing."""
+        self.init_warehouse()
+        con = duckdb.connect(str(self._path))
+        try:
+            con.execute("CHECKPOINT")
+        finally:
+            con.close()
+
+    def push_to_minio(
+        self,
+        storage: MinioStorageClient,
+        *,
+        object_key: str = "warehouse/warehouse.duckdb",
+        keep_snapshot: bool = True,
+    ) -> dict[str, Any]:
+        """Safely CHECKPOINT and upload warehouse.duckdb to MinIO."""
+        self.checkpoint()
+        uploaded = storage.upload_file(
+            self._path,
+            object_key,
+            content_type="application/octet-stream",
+        )
+        snapshot_key: str | None = None
+        if keep_snapshot:
+            ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            snapshot_key = f"warehouse/snapshots/warehouse_{ts}.duckdb"
+            storage.upload_file(
+                self._path,
+                snapshot_key,
+                content_type="application/octet-stream",
+            )
+        return {
+            "action": "push",
+            "db_path": str(self._path),
+            "latest": uploaded,
+            "snapshot_key": snapshot_key,
+        }
+
+    def pull_from_minio(
+        self,
+        storage: MinioStorageClient,
+        *,
+        object_key: str = "warehouse/warehouse.duckdb",
+    ) -> dict[str, Any]:
+        """Download warehouse.duckdb to temp file, verify integrity, and atomically swap."""
+        tmp_path = self._path.with_suffix(".duckdb.tmp")
+        storage.download_file(object_key, tmp_path)
+
+        # Verify integrity before replacing live warehouse file
+        con = duckdb.connect(str(tmp_path), read_only=True)
+        try:
+            con.execute("SELECT 1").fetchone()
+        finally:
+            con.close()
+
+        wal_path = Path(f"{self._path}.wal")
+        if wal_path.exists():
+            wal_path.unlink()
+
+        os.replace(tmp_path, self._path)
+        tables = self.list_tables()
+        return {
+            "action": "pull",
+            "db_path": str(self._path),
+            "object_key": object_key,
+            "table_count": len(tables),
+            "tables": tables,
+        }
+
+    def rebuild_from_minio(
+        self,
+        storage: MinioStorageClient,
+        *,
+        layers: tuple[str, ...] = ("bronze", "silver", "gold"),
+    ) -> dict[str, Any]:
+        """Rebuild DuckDB tables from all Parquet objects in MinIO layers (conflict-free multi-machine sync)."""
+        self.init_warehouse()
+        loaded: list[dict[str, Any]] = []
+
+        with tempfile.TemporaryDirectory(prefix="de-rebuild-") as tmp_dir:
+            tmp_root = Path(tmp_dir)
+            for layer in layers:
+                objects = storage.list_objects(prefix=f"{layer}/")
+                for obj in objects:
+                    key = str(obj["object_key"])
+                    if not key.endswith(".parquet"):
+                        continue
+                    stem = Path(key).stem
+                    local_pq = storage.download_file(key, tmp_root / f"{layer}_{stem}.parquet")
+                    info = self.load_parquet(
+                        parquet_path=local_pq,
+                        layer=layer,
+                        table_name=stem,
+                        source_file=f"minio://{storage.bucket}/{key}",
+                        minio_object_key=key,
+                    )
+                    loaded.append(info)
+
+        self.checkpoint()
+        return {
+            "action": "rebuild",
+            "db_path": str(self._path),
+            "tables_loaded": len(loaded),
+            "details": loaded,
+        }
