@@ -142,6 +142,108 @@ class DuckDBWarehouse:
             "col_count": col_count,
         }
 
+    def upsert_parquet(
+        self,
+        *,
+        parquet_path: str | Path,
+        layer: str,
+        table_name: str,
+        key_columns: list[str],
+        source_file: str,
+        minio_object_key: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        Idempotent transactional UPSERT from Parquet into DuckDB using business key columns.
+        Re-loading overlapping batches replaces matching keys instead of duplicating rows (AC-14).
+        """
+        if not key_columns:
+            raise ValueError("key_columns must be non-empty for upsert_parquet")
+
+        self.init_warehouse()
+        safe_layer = _validate_ident(layer, "layer")
+        safe_table = _validate_ident(table_name, "table_name")
+        safe_keys = [_validate_ident(k, "key_column") for k in key_columns]
+        fqn = f"{safe_layer}.{safe_table}"
+
+        partition_expr = ", ".join(safe_keys)
+        join_cond = " AND ".join(f"{fqn}.{k} IS NOT DISTINCT FROM _stg_upsert.{k}" for k in safe_keys)
+
+        con = duckdb.connect(str(self._path))
+        try:
+            con.execute(f"CREATE SCHEMA IF NOT EXISTS {safe_layer}")
+            con.execute("BEGIN TRANSACTION")
+            con.execute(
+                f"""
+                CREATE OR REPLACE TEMP TABLE _stg_upsert AS
+                SELECT *
+                FROM read_parquet(?)
+                QUALIFY ROW_NUMBER() OVER (PARTITION BY {partition_expr}) = 1
+                """,
+                [str(parquet_path)],
+            )
+            incoming_rows = int(con.execute("SELECT COUNT(*) FROM _stg_upsert").fetchone()[0])
+
+            exists = (
+                con.execute(
+                    """
+                    SELECT COUNT(*) FROM information_schema.tables
+                    WHERE table_schema = ? AND table_name = ?
+                    """,
+                    [safe_layer, safe_table],
+                ).fetchone()[0]
+                > 0
+            )
+
+            if not exists:
+                con.execute(f"CREATE TABLE {fqn} AS SELECT * FROM _stg_upsert")
+            elif incoming_rows > 0:
+                con.execute(f"DELETE FROM {fqn} USING _stg_upsert WHERE {join_cond}")
+                con.execute(f"INSERT INTO {fqn} SELECT * FROM _stg_upsert")
+
+            row_count = int(con.execute(f"SELECT COUNT(*) FROM {fqn}").fetchone()[0])
+            col_count = int(
+                con.execute(
+                    """
+                    SELECT COUNT(*) FROM information_schema.columns
+                    WHERE table_schema = ? AND table_name = ?
+                    """,
+                    [safe_layer, safe_table],
+                ).fetchone()[0]
+            )
+            run_id = uuid.uuid4().hex[:12]
+            con.execute(
+                """
+                INSERT INTO meta.ingestion_runs
+                    (run_id, source_file, target_layer, table_name, minio_object_key, row_count, col_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    run_id,
+                    source_file,
+                    safe_layer,
+                    safe_table,
+                    minio_object_key,
+                    row_count,
+                    col_count,
+                ],
+            )
+            con.execute("COMMIT")
+        except Exception:
+            con.execute("ROLLBACK")
+            raise
+        finally:
+            con.close()
+
+        return {
+            "run_id": run_id,
+            "db_path": str(self._path),
+            "table": fqn,
+            "key_columns": safe_keys,
+            "incoming_rows": incoming_rows,
+            "row_count": row_count,
+            "col_count": col_count,
+        }
+
     def register_schema(
         self,
         *,

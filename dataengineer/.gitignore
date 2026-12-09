@@ -2,3 +2,6 @@
 **.zip
 **.pkl*
 **.png
+storage/raw_storage/
+__pycache__/
+*.py[cod]
