@@ -1,0 +1,5 @@
+outs:
+- md5: 619fff79bf44b93cd42343fb8146ec22
+  size: 197406720
+  hash: md5
+  path: warehouse.duckdb

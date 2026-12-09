@@ -81,6 +81,39 @@ curl http://localhost:8080/schemas
 curl http://localhost:8080/schemas/roads
 ```
 
+### 3.3. Chạy Pipeline Medallion & 8 API Phân tích Giao nhận (`BE-13` → `BE-20`)
+```bash
+# Kích hoạt toàn bộ Bronze -> Silver -> Gold (mặc định 100,000 dòng/file cho 10 file TP; đặt null để chạy full 10.67M)
+curl -X POST "http://localhost:8080/webhooks/build-medallion" \
+  -H "Content-Type: application/json" \
+  -H "X-Webhook-Secret: dev-webhook-secret" \
+  -d '{"limit_rows": 100000, "run_bronze_sync": true, "upload_minio": true, "run_async": false}'
+
+# 8 Endpoints BE-13..BE-20 đọc trực tiếp từ Gold Marts (< 15ms)
+curl "http://localhost:8080/api/v1/logistics/time-trend?city=Shanghai"          # BE-13
+curl "http://localhost:8080/api/v1/logistics/regions"                           # BE-14
+curl "http://localhost:8080/api/v1/logistics/couriers?limit=10"                 # BE-15
+curl "http://localhost:8080/api/v1/logistics/delivery-duration"                 # BE-16
+curl "http://localhost:8080/api/v1/logistics/pickup-duration"                   # BE-17
+curl "http://localhost:8080/api/v1/logistics/pickup-sla"                        # BE-18
+curl "http://localhost:8080/api/v1/logistics/spatial-density?city=Shanghai"     # BE-19
+curl "http://localhost:8080/api/v1/logistics/compare-modes"                     # BE-20
+```
+
+### 3.4. Data Quality Contracts, Schema Drift & Quarantine (`/api/v1/quality/*`)
+```bash
+# Xem danh sách Data Contracts đang áp dụng
+curl http://localhost:8080/api/v1/quality/contracts
+
+# Chạy kiểm định chất lượng & cách ly dòng lỗi cho 1 bảng Bronze
+curl -X POST "http://localhost:8080/api/v1/quality/check/delivery_sh?schema_name=bronze"
+
+# Xem lịch sử Quality Gate, Schema Drift và các dòng bị cách ly (quarantine)
+curl http://localhost:8080/api/v1/quality/runs
+curl "http://localhost:8080/api/v1/quality/drift?breaking_only=true"
+curl "http://localhost:8080/api/v1/quality/quarantine/delivery_sh?limit=20"
+```
+
 ### 3.2. Query nhanh trực tiếp trên DuckDB Warehouse (khuyến nghị)
 ```bash
 # Liệt kê các bảng đang có trong storage/warehouse.duckdb

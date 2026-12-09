@@ -24,8 +24,11 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field
 
+from src.api.logistics import router as logistics_router
+from src.api.quality import router as quality_router
 from src.config import get_settings
 from src.flows.lade_pipeline import ingest_lade_to_minio_flow
+from src.flows.medallion_pipeline import build_logistics_medallion_flow
 from src.flows.sync_pipeline import (
     LADE_GROUP_FILES,
     sync_file_to_lakehouse_flow,
@@ -38,6 +41,8 @@ app = FastAPI(
     title="Pipeverse Data Engineer — Webhook & Fast Query API",
     version="0.1.0",
 )
+app.include_router(logistics_router)
+app.include_router(quality_router)
 
 _FORBIDDEN_SQL = re.compile(
     r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|COPY|ATTACH|DETACH|EXPORT|IMPORT|PRAGMA)\b",
@@ -103,6 +108,14 @@ class SyncLadeBatchRequest(BaseModel):
     upload_minio: bool = Field(default=True)
     allow_large_pickle: bool = Field(default=False)
     run_async: bool = Field(default=True)
+
+
+class BuildMedallionRequest(BaseModel):
+    limit_rows: int | None = Field(default=100_000, ge=1, le=15_000_000)
+    run_bronze_sync: bool = Field(default=True)
+    upload_minio: bool = Field(default=True)
+    groups: list[str] = Field(default=["delivery", "pickup"])
+    run_async: bool = Field(default=False)
 
 
 @app.get("/health")
@@ -579,3 +592,36 @@ def get_extracted_schema(table_name: str) -> dict[str, Any]:
             detail=f"Schema not found for table '{table_name}'",
         )
     return record
+
+
+@app.post("/webhooks/build-medallion", status_code=status.HTTP_202_ACCEPTED)
+async def webhook_build_medallion(
+    req: BuildMedallionRequest,
+    background_tasks: BackgroundTasks,
+    x_webhook_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Trigger full Bronze -> Silver -> Gold Medallion pipeline for BE-13..BE-20."""
+    _require_webhook_secret(x_webhook_secret)
+    if req.run_async:
+        background_tasks.add_task(
+            build_logistics_medallion_flow,
+            limit_rows=req.limit_rows,
+            run_bronze_sync=req.run_bronze_sync,
+            upload_minio=req.upload_minio,
+            groups=req.groups,
+        )
+        return {
+            "accepted": True,
+            "mode": "async",
+            "flow": "build-logistics-medallion",
+            "limit_rows": req.limit_rows,
+            "groups": req.groups,
+        }
+
+    result = build_logistics_medallion_flow(
+        limit_rows=req.limit_rows,
+        run_bronze_sync=req.run_bronze_sync,
+        upload_minio=req.upload_minio,
+        groups=req.groups,
+    )
+    return {"accepted": True, "mode": "sync", "result": result}

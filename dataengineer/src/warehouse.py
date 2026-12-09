@@ -42,7 +42,7 @@ class DuckDBWarehouse:
     def init_warehouse(self) -> dict[str, Any]:
         con = duckdb.connect(str(self._path))
         try:
-            for schema in ("bronze", "silver", "gold", "meta"):
+            for schema in ("bronze", "silver", "gold", "meta", "quarantine"):
                 con.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
             con.execute(
                 """
@@ -75,11 +75,43 @@ class DuckDBWarehouse:
                 )
                 """
             )
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meta.quality_runs (
+                    run_id VARCHAR PRIMARY KEY,
+                    table_name VARCHAR NOT NULL,
+                    schema_name VARCHAR NOT NULL,
+                    contract_name VARCHAR NOT NULL,
+                    status VARCHAR NOT NULL,
+                    total_rows BIGINT NOT NULL,
+                    passed_rules INTEGER NOT NULL,
+                    failed_rules INTEGER NOT NULL,
+                    quarantined_rows BIGINT NOT NULL,
+                    report_json VARCHAR NOT NULL,
+                    checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+            con.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meta.schema_drift_events (
+                    drift_id VARCHAR PRIMARY KEY,
+                    table_name VARCHAR NOT NULL,
+                    previous_schema_id VARCHAR,
+                    current_schema_id VARCHAR,
+                    has_drift BOOLEAN NOT NULL,
+                    has_breaking_drift BOOLEAN NOT NULL,
+                    summary VARCHAR NOT NULL,
+                    changes_json VARCHAR NOT NULL,
+                    detected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
         finally:
             con.close()
         return {
             "db_path": str(self._path),
-            "schemas": ["bronze", "silver", "gold", "meta"],
+            "schemas": ["bronze", "silver", "gold", "meta", "quarantine"],
             "initialized": True,
         }
 
@@ -263,6 +295,179 @@ class DuckDBWarehouse:
             "col_count": int(row[8]),
             "schema": json.loads(row[9]),
             "extracted_at": row[10].isoformat() if row[10] else None,
+        }
+
+    def record_drift_event(self, drift_dict: dict[str, Any]) -> dict[str, Any]:
+        self.init_warehouse()
+        drift_id = uuid.uuid4().hex[:12]
+        con = duckdb.connect(str(self._path))
+        try:
+            con.execute(
+                """
+                INSERT INTO meta.schema_drift_events (
+                    drift_id, table_name, previous_schema_id, current_schema_id,
+                    has_drift, has_breaking_drift, summary, changes_json
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    drift_id,
+                    drift_dict["table_name"],
+                    drift_dict.get("previous_schema_id"),
+                    drift_dict.get("current_schema_id"),
+                    bool(drift_dict.get("has_drift", False)),
+                    bool(drift_dict.get("has_breaking_drift", False)),
+                    str(drift_dict.get("summary", "")),
+                    json.dumps(drift_dict.get("changes", []), ensure_ascii=False),
+                ],
+            )
+        finally:
+            con.close()
+        return {"drift_id": drift_id, **drift_dict}
+
+    def list_drift_events(
+        self,
+        *,
+        table_name: str | None = None,
+        breaking_only: bool = False,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        self.init_warehouse()
+        clauses: list[str] = []
+        params: list[Any] = []
+        if table_name:
+            clauses.append("table_name = ?")
+            params.append(_validate_ident(table_name, "table_name"))
+        if breaking_only:
+            clauses.append("has_breaking_drift = TRUE")
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+        con = duckdb.connect(str(self._path), read_only=True)
+        try:
+            rows = con.execute(
+                f"""
+                SELECT drift_id, table_name, previous_schema_id, current_schema_id,
+                       has_drift, has_breaking_drift, summary, changes_json, detected_at
+                FROM meta.schema_drift_events
+                {where_sql}
+                ORDER BY detected_at DESC
+                LIMIT ?
+                """,
+                [*params, limit],
+            ).fetchall()
+        finally:
+            con.close()
+
+        return [
+            {
+                "drift_id": r[0],
+                "table_name": r[1],
+                "previous_schema_id": r[2],
+                "current_schema_id": r[3],
+                "has_drift": bool(r[4]),
+                "has_breaking_drift": bool(r[5]),
+                "summary": r[6],
+                "changes": json.loads(r[7]),
+                "detected_at": r[8].isoformat() if r[8] else None,
+            }
+            for r in rows
+        ]
+
+    def list_quality_runs(
+        self,
+        *,
+        table_name: str | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        self.init_warehouse()
+        clauses: list[str] = []
+        params: list[Any] = []
+        if table_name:
+            clauses.append("table_name = ?")
+            params.append(_validate_ident(table_name, "table_name"))
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+
+        con = duckdb.connect(str(self._path), read_only=True)
+        try:
+            rows = con.execute(
+                f"""
+                SELECT run_id, table_name, schema_name, contract_name, status,
+                       total_rows, passed_rules, failed_rules, quarantined_rows,
+                       report_json, checked_at
+                FROM meta.quality_runs
+                {where_sql}
+                ORDER BY checked_at DESC
+                LIMIT ?
+                """,
+                [*params, limit],
+            ).fetchall()
+        finally:
+            con.close()
+
+        return [
+            {
+                "run_id": r[0],
+                "table_name": r[1],
+                "schema_name": r[2],
+                "contract_name": r[3],
+                "status": r[4],
+                "total_rows": int(r[5]),
+                "passed_rules": int(r[6]),
+                "failed_rules": int(r[7]),
+                "quarantined_rows": int(r[8]),
+                "report": json.loads(r[9]),
+                "checked_at": r[10].isoformat() if r[10] else None,
+            }
+            for r in rows
+        ]
+
+    def get_quarantine_rows(
+        self,
+        table_name: str,
+        *,
+        limit: int = 100,
+    ) -> dict[str, Any]:
+        self.init_warehouse()
+        safe_table = _validate_ident(table_name, "table_name")
+        con = duckdb.connect(str(self._path), read_only=True)
+        try:
+            exists = con.execute(
+                """
+                SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema = 'quarantine' AND table_name = ?
+                """,
+                [safe_table],
+            ).fetchone()[0]
+            if not exists:
+                return {
+                    "table_name": safe_table,
+                    "quarantined_count": 0,
+                    "rows": [],
+                }
+            total = int(
+                con.execute(f"SELECT COUNT(*) FROM quarantine.{safe_table}").fetchone()[0]
+            )
+            cursor = con.execute(
+                f"SELECT * FROM quarantine.{safe_table} LIMIT ?",
+                [limit],
+            )
+            cols = [d[0] for d in cursor.description]
+            raw_rows = cursor.fetchall()
+        finally:
+            con.close()
+
+        rows = [
+            {
+                k: (v.isoformat() if hasattr(v, "isoformat") else v)
+                for k, v in zip(cols, r, strict=True)
+            }
+            for r in raw_rows
+        ]
+        return {
+            "table_name": safe_table,
+            "quarantined_count": total,
+            "returned_count": len(rows),
+            "rows": rows,
         }
 
     def list_tables(self) -> list[dict[str, Any]]:

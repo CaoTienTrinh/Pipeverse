@@ -38,3 +38,15 @@ deployments:
     work_pool:
       name: default-agent-pool
     schedules: []
+
+  - name: lade-logistics-medallion
+    entrypoint: src/flows/medallion_pipeline.py:build_logistics_medallion_flow
+    description: "Full Bronze -> Silver -> Gold Medallion pipeline for BE-13..BE-20 Logistics Analytics"
+    parameters:
+      limit_rows: 100000
+      run_bronze_sync: true
+      upload_minio: true
+      groups: ["delivery", "pickup"]
+    work_pool:
+      name: default-agent-pool
+    schedules: []

@@ -14,6 +14,7 @@ from src.extractors import (
     extract_schema_for_file,
     normalize_and_write_parquet,
 )
+from src.quality import detect_schema_drift, evaluate_table_contract
 from src.storage import MinioStorageClient
 from src.warehouse import DuckDBWarehouse
 
@@ -169,11 +170,16 @@ def load_and_register_duckdb_task(
     minio_parquet_key: str,
     minio_schema_key: str,
     source_file: str,
+    run_quality_gate: bool = True,
+    strict_gate: bool = False,
 ) -> dict[str, Any]:
     settings = get_settings()
     wh = DuckDBWarehouse(settings.resolve_duckdb_path())
     meta = schema_dict["file_metadata"]
     table_name = meta["normalized_name"]
+
+    # Fetch previous baseline schema BEFORE registering new schema
+    previous_record = wh.get_schema(table_name)
 
     loaded = wh.load_parquet(
         parquet_path=local_parquet_path,
@@ -193,9 +199,39 @@ def load_and_register_duckdb_task(
         col_count=loaded["col_count"],
         schema_dict=schema_dict,
     )
+
+    drift_report = detect_schema_drift(
+        table_name=table_name,
+        previous_schema=previous_record["schema"] if previous_record else None,
+        current_schema=schema_dict,
+        previous_schema_id=previous_record["schema_id"] if previous_record else None,
+        current_schema_id=registered["schema_id"],
+    )
+    drift_recorded = wh.record_drift_event(drift_report.model_dump())
+
+    quality_report_dict: dict[str, Any] | None = None
+    if run_quality_gate:
+        q_report = evaluate_table_contract(
+            wh.db_path,
+            table_name=table_name,
+            schema_name="bronze",
+        )
+        quality_report_dict = q_report.model_dump()
+
+    if strict_gate:
+        if drift_report.has_breaking_drift:
+            raise ValueError(f"Strict gate blocked due to breaking schema drift: {drift_report.summary}")
+        if quality_report_dict and quality_report_dict["status"] == "FAIL":
+            raise ValueError(
+                f"Strict gate blocked due to Quality Contract FAIL on '{table_name}' "
+                f"({quality_report_dict['failed_rules']} failed rules)"
+            )
+
     return {
         "table": loaded,
         "schema_registry": registered,
+        "schema_drift": drift_recorded,
+        "quality_gate": quality_report_dict,
     }
 
 
@@ -210,6 +246,8 @@ def sync_file_to_lakehouse_flow(
     upload_minio: bool = True,
     limit_rows: int | None = None,
     allow_large_pickle: bool = False,
+    run_quality_gate: bool = True,
+    strict_gate: bool = False,
 ) -> dict[str, Any]:
     """
     Lossless Bronze-layer Prefect 3 Flow:
@@ -271,6 +309,8 @@ def sync_file_to_lakehouse_flow(
                     minio_parquet_key=minio_pq_key,
                     minio_schema_key=minio_sc_key,
                     source_file=item["original_name"],
+                    run_quality_gate=run_quality_gate,
+                    strict_gate=strict_gate,
                 )
 
             results.append(
