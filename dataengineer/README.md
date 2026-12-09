@@ -2,6 +2,8 @@
 
 Tài liệu duy nhất để khởi chạy và sử dụng toàn bộ stack Data Engineering trong thư mục `dataengineer/`.
 
+> **Cần báo cáo tổng thể (kiến trúc, chức năng, 8 use case `BE-13..BE-20`, Pipeline 1 & 2, hướng dẫn sử dụng)?** Xem tại [REPORT.md](./REPORT.md).
+>
 > **Cần đồng bộ dữ liệu, DuckDB, MinIO & Prefect sang máy dev khác?** Xem hướng dẫn chuẩn tại [SYNC.md](./SYNC.md).
 
 ---
