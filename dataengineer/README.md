@@ -81,6 +81,55 @@ curl http://localhost:8080/schemas
 curl http://localhost:8080/schemas/roads
 ```
 
+### 3.2b. Pipeline 2 — Crawl External Public APIs (OpenStreetMap Overpass & Open-Meteo)
+Cấu hình nguồn nằm tại `configs/sources/openstreetmap.yaml` và `configs/sources/open_meteo.yaml`.
+
+**Test nhanh 1 lệnh duy nhất bằng Python (không cần bật Docker/FastAPI):**
+```bash
+cd dataengineer
+python run_crawl.py --source open_meteo            # Test nhanh Open-Meteo (lưu JSON gốc + xuất CSV xem trước)
+python run_crawl.py --source openstreetmap         # Test nhanh OpenStreetMap (vùng mẫu Yantai)
+python run_crawl.py --source all                   # Chạy cả 2 nguồn
+python run_crawl.py --source open_meteo --to-lakehouse  # Đẩy luôn vào MinIO + DuckDB (khi chạy trong Poetry/Docker)
+```
+
+**Hoặc kích hoạt qua FastAPI Webhook (đẩy đầy đủ vào MinIO + DuckDB):**
+Dữ liệu gốc được lưu bất biến kèm SHA-256 tại `storage/raw_storage/pipeline_2/` (+ MinIO `raw/external/`), sau đó parse thành Bronze Parquet và **UPSERT chống trùng** vào DuckDB (`bronze.ext_osm_places`, `bronze.ext_weather_hourly`, `bronze.ext_weather_daily`):
+```bash
+# 1. Crawl thời tiết lịch sử (Archive) cho 5 thành phố LaDe từ Open-Meteo
+curl -X POST "http://localhost:8080/webhooks/crawl/open-meteo" \
+  -H "Content-Type: application/json" \
+  -H "X-Webhook-Secret: dev-webhook-secret" \
+  -d '{
+    "cities": ["jl", "yt", "sh", "hz", "cq"],
+    "mode": "archive",
+    "start_date": "2023-05-01",
+    "end_date": "2023-10-31",
+    "run_async": false
+  }'
+
+# 2. Crawl thời tiết gần đây + dự báo (Forecast - chạy định kỳ hàng ngày)
+curl -X POST "http://localhost:8080/webhooks/crawl/open-meteo" \
+  -H "Content-Type: application/json" \
+  -H "X-Webhook-Secret: dev-webhook-secret" \
+  -d '{"cities": ["jl", "yt", "sh", "hz", "cq"], "mode": "forecast", "past_days": 2, "forecast_days": 7}'
+
+# 3. Crawl địa điểm & hạ tầng đô thị từ OpenStreetMap Overpass API (sample bbox MVP)
+curl -X POST "http://localhost:8080/webhooks/crawl/openstreetmap" \
+  -H "Content-Type: application/json" \
+  -H "X-Webhook-Secret: dev-webhook-secret" \
+  -d '{"cities": ["yt"], "mode": "sample", "run_async": false}'
+
+# 4. Xem lịch sử các Raw Batch (batch_id, status, SHA-256 checksums)
+curl "http://localhost:8080/crawl/batches"
+
+# 5. Replay một batch có sẵn từ Raw Storage (không gọi lại API bên ngoài)
+curl -X POST "http://localhost:8080/webhooks/crawl/replay" \
+  -H "Content-Type: application/json" \
+  -H "X-Webhook-Secret: dev-webhook-secret" \
+  -d '{"source_name": "open_meteo", "batch_id": "open_meteo_20261208_100000"}'
+```
+
 ### 3.3. Chạy Pipeline Medallion & 8 API Phân tích Giao nhận (`BE-13` → `BE-20`)
 ```bash
 # Kích hoạt toàn bộ Bronze -> Silver -> Gold (mặc định 100,000 dòng/file cho 10 file TP; đặt null để chạy full 10.67M)
@@ -114,7 +163,7 @@ curl "http://localhost:8080/api/v1/quality/drift?breaking_only=true"
 curl "http://localhost:8080/api/v1/quality/quarantine/delivery_sh?limit=20"
 ```
 
-### 3.2. Query nhanh trực tiếp trên DuckDB Warehouse (khuyến nghị)
+### 3.5. Query nhanh trực tiếp trên DuckDB Warehouse (khuyến nghị)
 ```bash
 # Liệt kê các bảng đang có trong storage/warehouse.duckdb
 curl http://localhost:8080/warehouse/tables
@@ -127,7 +176,7 @@ curl -X POST "http://localhost:8080/warehouse/sql" \
   }'
 ```
 
-### 3.3. Query trực tiếp file Parquet trên MinIO
+### 3.6. Query trực tiếp file Parquet trên MinIO
 ```bash
 # Liệt kê file Parquet trên MinIO
 curl http://localhost:8080/objects

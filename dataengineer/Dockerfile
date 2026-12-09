@@ -13,8 +13,10 @@ COPY pyproject.toml poetry.lock* ./
 RUN poetry install --no-root --only main
 
 COPY src ./src
+COPY configs ./configs
 COPY scripts ./scripts
 COPY lade_inspector.py ./lade_inspector.py
+COPY run_crawl.py ./run_crawl.py
 RUN chmod +x ./scripts/sync_duckdb.sh
 
 EXPOSE 8080

@@ -5,7 +5,7 @@ import shutil
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import duckdb
 import httpx
@@ -27,6 +27,12 @@ from pydantic import BaseModel, Field
 from src.api.logistics import router as logistics_router
 from src.api.quality import router as quality_router
 from src.config import get_settings
+from src.crawlers import CrawlMode, OpenMeteoMode, RawBatchWriter
+from src.flows.external_pipeline import (
+    crawl_open_meteo_flow,
+    crawl_openstreetmap_flow,
+    replay_external_batch_flow,
+)
 from src.flows.lade_pipeline import ingest_lade_to_minio_flow
 from src.flows.medallion_pipeline import build_logistics_medallion_flow
 from src.flows.sync_pipeline import (
@@ -115,6 +121,52 @@ class BuildMedallionRequest(BaseModel):
     run_bronze_sync: bool = Field(default=True)
     upload_minio: bool = Field(default=True)
     groups: list[str] = Field(default=["delivery", "pickup"])
+    run_async: bool = Field(default=False)
+
+
+class CrawlOsmRequest(BaseModel):
+    cities: list[str] = Field(
+        default=["yt"],
+        description="LaDe city codes to crawl: jl, yt, sh, hz, cq",
+    )
+    mode: CrawlMode = Field(
+        default="sample",
+        description="'sample' = fast small bbox MVP; 'full' = tiled full bbox",
+    )
+    tile_deg: float | None = Field(default=None, gt=0.01, le=2.0)
+    resume_batch_id: str | None = Field(
+        default=None,
+        description="Optional existing batch_id to resume unfinished tiles",
+    )
+    upload_minio: bool = Field(default=True)
+    sync_duckdb: bool = Field(default=True)
+    run_async: bool = Field(default=False)
+
+
+class CrawlOpenMeteoRequest(BaseModel):
+    cities: list[str] = Field(
+        default=["jl", "yt", "sh", "hz", "cq"],
+        description="LaDe city codes to crawl: jl, yt, sh, hz, cq",
+    )
+    mode: OpenMeteoMode = Field(
+        default="archive",
+        description="'archive' = historical weather; 'forecast' = recent + forecast",
+    )
+    start_date: str | None = Field(default=None, description="YYYY-MM-DD (archive mode)")
+    end_date: str | None = Field(default=None, description="YYYY-MM-DD (archive mode)")
+    past_days: int | None = Field(default=None, ge=0, le=92, description="Forecast mode")
+    forecast_days: int | None = Field(default=None, ge=1, le=16, description="Forecast mode")
+    resume_batch_id: str | None = Field(default=None)
+    upload_minio: bool = Field(default=True)
+    sync_duckdb: bool = Field(default=True)
+    run_async: bool = Field(default=False)
+
+
+class ReplayExternalBatchRequest(BaseModel):
+    source_name: Literal["openstreetmap", "open_meteo"]
+    batch_id: str = Field(..., min_length=3)
+    upload_minio: bool = Field(default=True)
+    sync_duckdb: bool = Field(default=True)
     run_async: bool = Field(default=False)
 
 
@@ -625,3 +677,146 @@ async def webhook_build_medallion(
         groups=req.groups,
     )
     return {"accepted": True, "mode": "sync", "result": result}
+
+
+@app.post("/webhooks/crawl/openstreetmap", status_code=status.HTTP_202_ACCEPTED)
+async def webhook_crawl_openstreetmap(
+    req: CrawlOsmRequest,
+    background_tasks: BackgroundTasks,
+    x_webhook_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Pipeline 2: Trigger OpenStreetMap Overpass API crawl -> Raw Storage -> MinIO + DuckDB."""
+    _require_webhook_secret(x_webhook_secret)
+    if req.run_async:
+        background_tasks.add_task(
+            crawl_openstreetmap_flow,
+            cities=req.cities,
+            mode=req.mode,
+            tile_deg=req.tile_deg,
+            resume_batch_id=req.resume_batch_id,
+            upload_minio=req.upload_minio,
+            sync_duckdb=req.sync_duckdb,
+        )
+        return {
+            "accepted": True,
+            "mode": "async",
+            "flow": "crawl-openstreetmap-to-lakehouse",
+            "cities": req.cities,
+            "crawl_mode": req.mode,
+        }
+
+    try:
+        result = crawl_openstreetmap_flow(
+            cities=req.cities,
+            mode=req.mode,
+            tile_deg=req.tile_deg,
+            resume_batch_id=req.resume_batch_id,
+            upload_minio=req.upload_minio,
+            sync_duckdb=req.sync_duckdb,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    return {"accepted": True, "mode": "sync", "result": result}
+
+
+@app.post("/webhooks/crawl/open-meteo", status_code=status.HTTP_202_ACCEPTED)
+async def webhook_crawl_open_meteo(
+    req: CrawlOpenMeteoRequest,
+    background_tasks: BackgroundTasks,
+    x_webhook_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Pipeline 2: Trigger Open-Meteo Archive/Forecast API crawl -> Raw Storage -> MinIO + DuckDB."""
+    _require_webhook_secret(x_webhook_secret)
+    if req.run_async:
+        background_tasks.add_task(
+            crawl_open_meteo_flow,
+            cities=req.cities,
+            mode=req.mode,
+            start_date=req.start_date,
+            end_date=req.end_date,
+            past_days=req.past_days,
+            forecast_days=req.forecast_days,
+            resume_batch_id=req.resume_batch_id,
+            upload_minio=req.upload_minio,
+            sync_duckdb=req.sync_duckdb,
+        )
+        return {
+            "accepted": True,
+            "mode": "async",
+            "flow": "crawl-open-meteo-to-lakehouse",
+            "cities": req.cities,
+            "crawl_mode": req.mode,
+        }
+
+    try:
+        result = crawl_open_meteo_flow(
+            cities=req.cities,
+            mode=req.mode,
+            start_date=req.start_date,
+            end_date=req.end_date,
+            past_days=req.past_days,
+            forecast_days=req.forecast_days,
+            resume_batch_id=req.resume_batch_id,
+            upload_minio=req.upload_minio,
+            sync_duckdb=req.sync_duckdb,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+    return {"accepted": True, "mode": "sync", "result": result}
+
+
+@app.post("/webhooks/crawl/replay", status_code=status.HTTP_202_ACCEPTED)
+async def webhook_replay_external_batch(
+    req: ReplayExternalBatchRequest,
+    background_tasks: BackgroundTasks,
+    x_webhook_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    """Re-parse & reload an existing Pipeline 2 Raw Storage batch without calling external APIs."""
+    _require_webhook_secret(x_webhook_secret)
+    if req.run_async:
+        background_tasks.add_task(
+            replay_external_batch_flow,
+            source_name=req.source_name,
+            batch_id=req.batch_id,
+            upload_minio=req.upload_minio,
+            sync_duckdb=req.sync_duckdb,
+        )
+        return {
+            "accepted": True,
+            "mode": "async",
+            "flow": "replay-external-raw-batch",
+            "source_name": req.source_name,
+            "batch_id": req.batch_id,
+        }
+
+    try:
+        result = replay_external_batch_flow(
+            source_name=req.source_name,
+            batch_id=req.batch_id,
+            upload_minio=req.upload_minio,
+            sync_duckdb=req.sync_duckdb,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return {"accepted": True, "mode": "sync", "result": result}
+
+
+@app.get("/crawl/batches")
+def list_external_crawl_batches(
+    source_name: str | None = Query(default=None, description="Optional filter: openstreetmap or open_meteo"),
+    limit: int = Query(default=50, ge=1, le=500),
+) -> dict[str, Any]:
+    """List Pipeline 2 raw batches with status, SHA-256 file manifests, and record counts."""
+    settings = get_settings()
+    batches = RawBatchWriter.list_batches(
+        settings.resolve_raw_storage_dir(),
+        source_name=source_name,
+        limit=limit,
+    )
+    return {"count": len(batches), "batches": batches}

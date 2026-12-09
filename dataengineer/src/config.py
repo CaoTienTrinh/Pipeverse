@@ -23,14 +23,24 @@ class Settings(BaseSettings):
     webhook_secret: str = "dev-webhook-secret"
 
     lade_data_dir: str = "LaDe"
+    configs_dir: str = "configs"
     storage_dir: str = "storage"
+    raw_storage_dir: str = "storage/raw_storage"
     duckdb_path: str = "storage/warehouse.duckdb"
 
     def resolve_lade_dir(self) -> Path:
         return Path(self.lade_data_dir).resolve()
 
+    def resolve_configs_dir(self) -> Path:
+        return Path(self.configs_dir).resolve()
+
     def resolve_storage_dir(self) -> Path:
         p = Path(self.storage_dir).resolve()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+    def resolve_raw_storage_dir(self) -> Path:
+        p = Path(self.raw_storage_dir).resolve()
         p.mkdir(parents=True, exist_ok=True)
         return p
 
