@@ -1,0 +1,266 @@
+(() => {
+  const root = document.documentElement;
+  const themeKey = 'vasha-theme';
+  const languageKey = 'vasha-language';
+  const positionKey = 'vasha-settings-top';
+  root.dataset.theme = (localStorage.getItem(themeKey) ?? localStorage.getItem('vasha-login-theme')) === 'dark' ? 'dark' : 'light';
+  root.lang = localStorage.getItem(languageKey) === 'en' ? 'en' : 'vi';
+
+  const dictionary = new Map([
+    ['Cài đặt giao diện', 'Display settings'], ['Giao diện', 'Appearance'], ['Ngôn ngữ', 'Language'],
+    ['Chế độ sáng', 'Light mode'], ['Chế độ tối', 'Dark mode'], ['Trang chủ', 'Home'],
+    ['Phân tích', 'Analytics'], ['Bản đồ 3D', '3D map'], ['Quản trị', 'Administration'],
+    ['Quản trị viên · ADMIN', 'Administrator · ADMIN'], ['Người dùng · USER', 'User · USER'],
+    ['Quản trị viên VASHA', 'VASHA Administrator'], ['VASHA Express — Trang chủ', 'VASHA Express — Home'],
+    ['Đăng xuất', 'Sign out'], ['Đăng nhập', 'Sign in'], ['Hồ sơ cá nhân', 'My profile'],
+    ['Nhìn toàn cảnh. Hiểu từng chuyển động.', 'See the big picture. Understand every movement.'],
+    ['Nhìn toàn cảnh.', 'See the big picture.'], ['Hiểu từng chuyển động.', 'Understand every movement.'],
+    ['Chức năng chính', 'Main navigation'], ['Điều hướng chính', 'Main navigation'],
+    ['Bạn muốn bắt đầu từ đâu?', 'Where would you like to start?'], ['Các chức năng', 'Features'],
+    ['Quản lý tài khoản', 'Manage accounts'], ['Khám phá phân tích', 'Explore analytics'],
+    ['Cấp tài khoản, cập nhật và quản lý truy cập.', 'Create accounts, update details and manage access.'],
+    ['Tổng quan, thời gian, khu vực và giao nhận.', 'Overview, trends, regions and delivery operations.'],
+    ['Phân tích hoạt động', 'Operations analytics'], ['Khám phá không gian 3D', 'Explore the 3D map'],
+    ['Phân bố tác vụ theo khu vực và thời gian.', 'Task distribution by region and time.'],
+    ['Không gian đề xuất cho những bước phát triển sau.', 'Planned for a future release.'],
+    ['Mô hình minh họa · Chưa liên kết dữ liệu thực tế', 'Illustrative model · No live data connection'],
+    ['Không gian làm việc của bạn trên VASHA Express. Kết nối dữ liệu, khám phá hoạt động logistics và quản lý quyền truy cập từ một nơi.', 'Your VASHA Express workspace for logistics data, analysis and access management.'],
+    ['Không gian làm việc của bạn trên VASHA Express. Kết nối dữ liệu, khám phá hoạt động logistics và khai thác thông tin từ một nơi.', 'Your VASHA Express workspace for logistics data and analysis.'],
+    ['Bản đồ mật độ 3D', '3D density map'], ['Khám phá sự phân bố hoạt động trong không gian địa lý.', 'Explore how logistics activity is distributed geographically.'],
+    ['Lựa chọn khu vực', 'Select a region'], ['Thành phố và khu vực phân tích.', 'Cities and regions for analysis.'],
+    ['Thời gian & lớp dữ liệu', 'Time and data layers'], ['Phân bố không gian', 'Spatial distribution'],
+    ['Thông tin nhân viên, công việc và quá trình làm việc.', 'Employee information, job details and work history.'],
+    ['Xem hồ sơ của tôi', 'View my profile'], ['Xem hồ sơ cá nhân', 'View profile'], ['Về trang chủ', 'Back to home'],
+    ['Đổi mật khẩu', 'Change password'], ['Tài khoản', 'Accounts'], ['Tạo tài khoản', 'Create account'],
+    ['Vai trò & phân quyền', 'Roles and permissions'], ['Cấp quyền truy cập đúng người, đúng vai trò.', 'Manage accounts and their access.'],
+    ['Tìm tài khoản', 'Find accounts'], ['Họ tên, tên đăng nhập, email…', 'Name, username, email…'],
+    ['Họ tên / Tên đăng nhập', 'Name / Username'], ['Họ và tên', 'Full name'], ['Tên đăng nhập', 'Username'],
+    ['Tất cả vai trò', 'All roles'], ['Tất cả trạng thái', 'All statuses'], ['Vai trò', 'Role'],
+    ['Người dùng', 'User'], ['Quản trị viên', 'Administrator'], ['Trạng thái', 'Status'],
+    ['Đang hoạt động', 'Active'], ['Đã vô hiệu hóa', 'Disabled'], ['Lần đăng nhập gần nhất', 'Last sign-in'],
+    ['Chưa đăng nhập', 'Never signed in'], ['Thao tác', 'Actions'], ['Chi tiết', 'Details'],
+    ['Xoá bộ lọc', 'Clear filters'], ['Danh sách tài khoản', 'Account list'], ['Cập nhật tài khoản', 'Update account'],
+    ['Cập nhật thông tin', 'Update details'], ['Cấp lại mật khẩu', 'Reset password'], ['Mật khẩu tạm thời', 'Temporary password'],
+    ['Cấp mật khẩu', 'Issue password'], ['Lưu thay đổi', 'Save changes'], ['Hủy', 'Cancel'],
+    ['Không bắt buộc', 'Optional'], ['Ngày tạo', 'Created'], ['Người tạo', 'Created by'],
+    ['Thông tin và quyền truy cập của tài khoản.', 'Account details and access permissions.'],
+    ['Điều khoản và quyền riêng tư', 'Terms and privacy'], ['Điều khoản & Chính sách', 'Terms and policies'],
+    ['Chính sách riêng tư', 'Privacy policy'], ['Điều khoản sử dụng', 'Terms of use'],
+    ['Lưu trữ trình duyệt', 'Browser storage'], ['Sử dụng tài khoản', 'Account use'],
+    ['Dữ liệu trên thiết bị này', 'Data on this device'], ['Dữ liệu phân tích', 'Analytics data'],
+    ['Hỗ trợ tài khoản', 'Account support'], ['Giới thiệu', 'Overview'], ['Tính năng', 'Features'],
+    ['Cách hoạt động', 'How it works'], ['Khám phá hệ thống', 'Explore the platform'],
+    ['Phân tích hoạt động giao nhận', 'Pickup and delivery analytics'],
+    ['Theo dõi khối lượng tác vụ, tải công việc và thời gian xử lý theo khu vực.', 'Track task volumes, workload and handling times by region.'],
+    ['Bộ lọc', 'Filters'], ['Từ ngày', 'Start date'], ['Đến ngày', 'End date'], ['Khu vực', 'Region'],
+    ['Nguồn tác vụ', 'Task type'], ['Thành phố', 'City'], ['Điểm tác vụ · AOI', 'Task location · AOI'],
+    ['Nhân viên · courier_id', 'Courier · courier_id'], ['Mã tác vụ · order_id', 'Task ID · order_id'],
+    ['Tất cả nghiệp vụ', 'All task types'], ['Tất cả thành phố', 'All cities'], ['Đặt lại', 'Reset'],
+    ['Khoảng ngày áp dụng cho xu hướng. Các ô bị khóa cần dữ liệu chi tiết hơn từ Backend.', 'The date range applies to trends. Disabled filters require more detailed backend data.'],
+    ['Phạm vi: toàn bộ thời gian trong kho dữ liệu', 'Scope: all dates in the data warehouse'],
+    ['Cainiao LaDe · Dữ liệu lịch sử · tối đa 100.000 dòng/file', 'Cainiao LaDe · Historical data · Up to 100,000 rows per file'],
+    ['Theo nhân viên, thành phố và nghiệp vụ', 'By courier, city and task type'], ['Tổng tác vụ', 'Total tasks'],
+    ['Giao hàng', 'Delivery'], ['Lấy hàng', 'Pickup'], ['Nhóm nhân viên giao nhận', 'Courier groups'],
+    ['Xu hướng giao nhận theo ngày', 'Daily pickup and delivery trends'],
+    ['Miền giao hàng và lấy hàng · Tổng tác vụ · Ước lượng 3 ngày', 'Delivery and pickup areas · Total tasks · Three-day forecast'],
+    ['Ước lượng 3 ngày tới', 'Three-day forecast'], ['Ước lượng 3 ngày', 'Three-day forecast'],
+    ['Chưa có dữ liệu dự báo để hiển thị.', 'Forecast data is unavailable.'],
+    ['So sánh khu vực', 'Regional comparison'], ['Giao / lấy · Tỷ trọng · Nhân viên · Tải công việc · Thời gian xử lý', 'Delivery / pickup · Share · Couriers · Workload · Handling time'],
+    ['So sánh khối lượng và tải công việc', 'Volume and workload comparison'], ['Chi tiết khu vực', 'Regional details'],
+    ['Nhóm khu vực', 'Region group'], ['Khối lượng giao / lấy', 'Delivery / pickup volume'], ['Tổng · Tỷ trọng', 'Total · Share'],
+    ['Nhân viên', 'Couriers'], ['Tác vụ / nhân viên', 'Tasks per courier'], ['Xử lý TB', 'Avg. handling time'],
+    ['Chi tiết vận hành', 'Operations details'],
+    ['Cơ cấu tác vụ · Khối lượng theo giờ · Nhân viên · AOI · Phân bố thời gian xử lý', 'Task mix · Hourly volume · Couriers · AOI · Handling time distribution'],
+    ['Về Phân tích', 'Back to analytics'], ['Xu hướng giao và lấy hàng', 'Delivery and pickup trends'],
+    ['Số liệu theo ngày', 'Daily figures'], ['Khoảng thời gian', 'Period'], ['Cơ cấu tác vụ', 'Task mix'],
+    ['Khối lượng theo giờ', 'Hourly volume'], ['Giờ', 'Hour'], ['Thứ', 'Weekday'],
+    ['Hiển thị khối lượng theo', 'Group volume by'], ['Số tác vụ', 'Tasks'],
+    ['Nhân viên và điểm tác vụ', 'Couriers and task locations'], ['Nghiệp vụ', 'Task type'],
+    ['Số dòng', 'Rows'], ['Sắp xếp theo', 'Sort by'], ['Tác vụ/ngày', 'Tasks per day'],
+    ['Thời lượng tăng dần', 'Shortest duration first'], ['Ngày hoạt động', 'Active days'],
+    ['Thời lượng TB', 'Avg. duration'], ['Phân bố thời gian xử lý', 'Handling time distribution'],
+    ['Đang tải dữ liệu…', 'Loading data…'], ['Không có dữ liệu.', 'No data available.'],
+    ['Không có dữ liệu trong phạm vi này.', 'No data in this range.'], ['Thử lại', 'Retry'],
+    ['Không tải được dữ liệu từ FastAPI. Hãy thử lại.', 'Could not load data from FastAPI. Please retry.'],
+    ['Kho Gold chưa sẵn sàng.', 'The Gold data warehouse is not ready.'],
+    ['Ngày kết thúc phải từ ngày bắt đầu trở đi.', 'The end date must be on or after the start date.'],
+    ['Thứ Hai', 'Monday'], ['Thứ Ba', 'Tuesday'], ['Thứ Tư', 'Wednesday'], ['Thứ Năm', 'Thursday'],
+    ['Thứ Sáu', 'Friday'], ['Thứ Bảy', 'Saturday'], ['Chủ Nhật', 'Sunday'],
+    ['Chuyển chế độ sáng hoặc tối', 'Toggle light or dark mode'], ['Sáng', 'Light'], ['Tối', 'Dark'],
+    ['Một góc nhìn mới về logistics', 'A fresh perspective on logistics'],
+    ['Hiểu từng', 'Understand every'], ['chuyển động.', 'movement.'],
+    ['Kết nối kho hàng, vận tải và điểm giao nhận trong một không gian 3D trực quan. Để mọi hành trình trở nên dễ hình dung hơn.', 'Connect warehouses, transport and delivery points in an intuitive 3D space. Make every journey easier to visualize.'],
+    ['Kho hàng', 'Warehouses'], ['Vận tải', 'Transport'], ['Giao nhận', 'Pickup and delivery'],
+    ['Bỏ qua điều hướng', 'Skip navigation'], ['Kho trung tâm', 'Central warehouse'],
+    ['Tuyến vận chuyển', 'Transport route'], ['Điểm giao nhận', 'Delivery point'],
+    ['MÔ HÌNH MINH HỌA 3D', '3D illustrative model'],
+    ['Không gian 3D trực quan', 'Intuitive 3D view'], ['Kết nối toàn hành trình', 'Connect the whole journey'],
+    ['Khám phá từng lớp vận hành', 'Explore operational layers'], ['Từ kết nối đến thấu hiểu.', 'From connections to understanding.'],
+    ['Đổi góc nhìn. Mở kết nối.', 'See differently. Build connections.'],
+    ['Tài khoản người dùng do quản trị viên cấp. Đổi mật khẩu tạm thời ở lần đăng nhập đầu tiên. Hãy giữ mật khẩu riêng và đăng xuất khi dùng chung thiết bị.', 'Administrators issue user accounts. Change your temporary password when you first sign in. Keep your password private and sign out on shared devices.'],
+    ['Bản chạy nội bộ lưu thông tin tài khoản, giá trị băm mật khẩu và lựa chọn giao diện trong trình duyệt. Phiên đăng nhập được lưu theo tab. Xóa dữ liệu trang web sẽ xóa các tài khoản được cấp trên trình duyệt này và đưa ứng dụng về cấu hình ban đầu.', 'This internal version stores account details, password hashes and display preferences in your browser. The session is tab-specific. Clearing site data removes accounts issued in this browser and restores the initial configuration.'],
+    ['Phân tích gửi bộ lọc đến dịch vụ dữ liệu nội bộ và hiển thị số liệu lịch sử Cainiao LaDe. Mô hình logistics trên Trang chủ là hình minh họa.', 'Analytics sends filters to the internal data service and displays historical Cainiao LaDe data. The logistics model on the homepage is for illustration.'],
+    ['Nếu quên mật khẩu hoặc cần cập nhật thông tin tài khoản, hãy liên hệ quản trị viên VASHA Express của bạn.', 'Contact your VASHA Express administrator for password recovery or account updates.'],
+    ['Biểu đồ miền giao hàng và lấy hàng, kèm đường tổng tác vụ', 'Delivery and pickup area chart with a total tasks line'],
+    ['Đăng nhập · VASHA Express', 'Sign in · VASHA Express'], ['Chào mừng đến', 'Welcome to'],
+    ['Mật khẩu', 'Password'], ['Mật khẩu mới', 'New password'], ['Mật khẩu hiện tại', 'Current password'],
+    ['Nhập lại mật khẩu mới', 'Confirm new password'], ['Quên mật khẩu?', 'Forgot password?'],
+    ['Quên mật khẩu', 'Forgot password'], ['Về đăng nhập', 'Back to sign in'],
+    ['Hiện mật khẩu', 'Show password'], ['Ẩn mật khẩu', 'Hide password'],
+    ['Lưu mật khẩu', 'Save password'], ['Quay lại', 'Go back'],
+    ['Nhân vật VASHA lái xe giao hàng', 'VASHA courier on a scooter'],
+    ['Liên hệ quản trị viên để được cấp mật khẩu tạm thời. Dùng mật khẩu đó để đăng nhập rồi đặt mật khẩu mới.', 'Contact your administrator for a temporary password. Sign in with it and set a new password.'],
+    ['Đặt mật khẩu riêng để hoàn tất lần đăng nhập đầu tiên. Dùng ít nhất 8 ký tự.', 'Choose a password of at least eight characters to complete your first sign-in.'],
+    ['Dùng ít nhất 8 ký tự và chọn mật khẩu khác với mật khẩu hiện tại.', 'Use at least eight characters and choose a different password.'],
+  ]);
+  const textSources = new WeakMap();
+  const attributeSources = new WeakMap();
+  const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
+  const ignored = 'script, style, textarea, [contenteditable], [data-no-translation]';
+
+  function translate(source) {
+    if (root.lang !== 'en') return source;
+    const clean = source.trim();
+    const value = dictionary.get(clean)
+      ?? (clean.startsWith('VASHA Express · ') ? 'VASHA Express · ' + (dictionary.get(clean.slice(16)) ?? clean.slice(16)) : undefined)
+      ?? (clean.startsWith('Vùng ') ? clean.replace(/^Vùng /, 'Region ').replace(/ · (Giao hàng|Lấy hàng)$/, (_, mode) => ' · ' + dictionary.get(mode)) : undefined)
+      ?? (clean.match(/^([\d., /]+) nhóm nhân viên$/) ? clean.replace(' nhóm nhân viên', ' courier groups') : undefined)
+      ?? (clean.match(/^Hiển thị [\d /]+ tài khoản$/) ? clean.replace('Hiển thị ', 'Showing ').replace(' tài khoản', ' accounts') : undefined);
+    return value === undefined ? source : source.replace(clean, () => value);
+  }
+
+  function updateText(node) {
+    if (!node.parentElement || node.parentElement.closest(ignored)) return;
+    const current = node.data;
+    const saved = textSources.get(node);
+    const original = saved?.rendered === current ? saved.original : current;
+    const rendered = translate(original);
+    if (rendered !== current) node.data = rendered;
+    textSources.set(node, { original, rendered });
+  }
+
+  function updateAttributes(node) {
+    if (node.closest(ignored)) return;
+    let saved = attributeSources.get(node);
+    if (!saved) attributeSources.set(node, saved = new Map());
+    for (const attribute of attributes) {
+      const current = node.getAttribute(attribute);
+      if (current == null) continue;
+      const previous = saved.get(attribute);
+      const original = previous?.rendered === current ? previous.original : current;
+      const rendered = translate(original);
+      if (rendered !== current) node.setAttribute(attribute, rendered);
+      saved.set(attribute, { original, rendered });
+    }
+  }
+
+  function scan(node) {
+    if (node.nodeType === Node.TEXT_NODE) return updateText(node);
+    if (node.nodeType !== Node.ELEMENT_NODE || node.closest(ignored)) return;
+    updateAttributes(node);
+    node.querySelectorAll('[aria-label], [title], [placeholder], [alt]').forEach(updateAttributes);
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) updateText(walker.currentNode);
+  }
+
+  function initialize() {
+    if (root.dataset.displayDock !== 'off') setupDock();
+    scan(document.body);
+    scan(document.querySelector('title'));
+    new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'characterData') updateText(record.target);
+        else if (record.type === 'attributes') updateAttributes(record.target);
+        else record.addedNodes.forEach(scan);
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attributes });
+  }
+
+  function setupDock() {
+    const dock = document.createElement('aside');
+    dock.className = 'vasha-settings';
+    dock.innerHTML = `
+      <button class="vasha-settings-trigger" type="button" aria-label="Cài đặt giao diện" aria-controls="vasha-preferences" aria-expanded="false" title="Cài đặt giao diện">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 8v8m4-8v8m4-8v8M6 10h4m0 4h4m0-4h4"/>
+        </svg>
+      </button>
+      <div id="vasha-preferences" class="vasha-settings-panel" hidden>
+        <label>Giao diện<select name="theme"><option value="light">Chế độ sáng</option><option value="dark">Chế độ tối</option></select></label>
+        <label>Ngôn ngữ<select name="language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+      </div>`;
+    document.body.append(dock);
+    const trigger = dock.querySelector('button');
+    const panel = dock.querySelector('.vasha-settings-panel');
+    const language = dock.querySelector('[name="language"]');
+    const theme = dock.querySelector('[name="theme"]');
+    theme.value = root.dataset.theme;
+    language.value = root.lang;
+    const place = top => {
+      const available = innerHeight - (panel.hidden ? 54 : panel.offsetHeight + 61);
+      const bounded = Math.min(Math.max(top, 8), Math.max(8, available));
+      dock.style.setProperty('--settings-top', `${bounded}px`);
+      return bounded;
+    };
+    let top = Number(localStorage.getItem(positionKey)) || innerHeight * .42;
+    const show = open => {
+      panel.hidden = !open;
+      trigger.setAttribute('aria-expanded', String(open));
+      if (open) place(top);
+      else top = place(top);
+    };
+    top = place(top);
+    let drag;
+    let moved = false;
+    trigger.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      moved = false;
+      drag = { id: event.pointerId, origin: event.clientY, top: dock.getBoundingClientRect().top };
+      trigger.setPointerCapture(event.pointerId);
+    });
+    trigger.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      const delta = event.clientY - drag.origin;
+      if (Math.abs(delta) > 5) moved = true;
+      if (moved) top = place(drag.top + delta);
+    });
+    const endDrag = event => {
+      if (drag?.id !== event.pointerId) return;
+      drag = undefined;
+      if (moved) localStorage.setItem(positionKey, String(top));
+    };
+    trigger.addEventListener('pointerup', endDrag);
+    trigger.addEventListener('pointercancel', endDrag);
+    trigger.addEventListener('click', event => {
+      if (moved && event.detail) { moved = false; return; }
+      show(panel.hidden);
+    });
+    trigger.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      top = place(top + (event.key === 'ArrowUp' ? -24 : 24));
+      localStorage.setItem(positionKey, String(top));
+    });
+    document.addEventListener('pointerdown', event => { if (!dock.contains(event.target)) show(false); });
+    dock.addEventListener('keydown', event => { if (event.key === 'Escape') { show(false); trigger.focus(); } });
+    addEventListener('resize', () => { top = place(top); });
+    theme.addEventListener('change', () => {
+      root.dataset.theme = theme.value;
+      localStorage.setItem(themeKey, theme.value);
+      dispatchEvent(new Event('vasha-analysis-theme'));
+      dispatchEvent(new Event('vasha-display-theme'));
+    });
+    language.addEventListener('change', () => {
+      root.lang = language.value;
+      localStorage.setItem(languageKey, language.value);
+      scan(document.body);
+      scan(document.querySelector('title'));
+      dispatchEvent(new Event('vasha-language'));
+    });
+
+  }
+
+  globalThis.VashaPreferences = { translate };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  else initialize();
+})();

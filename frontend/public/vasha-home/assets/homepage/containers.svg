@@ -1,0 +1,19 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="178" height="113" viewBox="0 0 178 113" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Containers">
+<path id="Vector" opacity="0.25" d="M0 77L63 48L178 83L112 113L0 77Z" fill="#3B9B8E"/>
+<g id="Container-Lower">
+<path id="Vector_2" d="M5 47L104 78V105L5 74V47Z" fill="#10C5BF"/>
+<path id="Vector_3" d="M104 78L150 56V83L104 105V78Z" fill="#087E77"/>
+<path id="Vector_4" d="M5 47L51 25L150 56L104 78L5 47Z" fill="#8BE4D0"/>
+<path id="Vector_5" d="M15 54V73M28 58V77M41 62V81M54 66V85M67 70V89M80 74V93M93 78V97" stroke-width="2.5" stroke="#079D96"/>
+<path id="Vector_6" d="M127 74V86M111 81L143 66V79L111 94V81Z" stroke-width="1.5" stroke="#55C7B4"/>
+</g>
+<g id="Container-Upper">
+<path id="Vector_7" d="M11 18L110 49V75L11 44V18Z" fill="#DBF6E6"/>
+<path id="Vector_8" d="M110 49L148 31V57L110 75V49Z" fill="#57BEAB"/>
+<path id="Vector_9" d="M11 18L49 0L148 31L110 49L11 18Z" fill="#FFFBEF"/>
+<path id="Vector_10" d="M22 26V44M36 30V48M50 35V53M64 39V57M78 43V61M92 48V66" stroke-width="2.5" stroke="#A0D8C5"/>
+<path id="Vector_11" d="M129 46V59M117 52L141 41V54L117 65V52Z" stroke-width="1.5" stroke="#A9F0DD"/>
+</g>
+</g>
+</svg>

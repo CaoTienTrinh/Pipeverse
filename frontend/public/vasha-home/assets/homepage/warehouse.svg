@@ -1,0 +1,37 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="445" height="233.75" viewBox="0 0 445 233.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Warehouse">
+<path id="Vector" d="M16 131.75L186 51.75L429 124.75V149.75L258 233.75L16 159.75V131.75Z" fill="#54B8A7"/>
+<path id="Vector_2" d="M16 131.75L258 206.75L429 124.75L445 143.75L261 233.75L0 153.75L16 131.75Z" fill="#CEF4E5"/>
+<path id="Vector_3" d="M25 83.75L257 154.75V210.75L25 139.75V83.75Z" fill="#A9F0DD"/>
+<path id="Vector_4" d="M257 154.75L419 75.75V131.75L257 210.75V154.75Z" fill="url(#paint0_linear_0_85)"/>
+<path id="Vector_5" d="M16 79.75L179 0.750001L428 73.75L262 154.75L16 79.75Z" fill="#F9FCF1" stroke-width="1.5" stroke-linejoin="round" stroke="#E8F5EA"/>
+<path id="Vector_6" d="M16 79.75L262 154.75V163.75L16 88.75V79.75Z" fill="#D7EEE4"/>
+<path id="Vector_7" d="M262 154.75L428 73.75V82.75L262 163.75V154.75Z" fill="#A0D6C8"/>
+<path id="Vector_8" d="M54 61.75L301 135.75M94 42.75L341 116.75M135 22.75L382 95.75" stroke-width="1.5" stroke="#D7E9DE"/>
+<g id="Roof-Lights">
+<path id="Vector_9" d="M102 70.75L137 53.75L196 70.75L161 87.75L102 70.75Z" fill="#B8DCD0"/>
+<path id="Vector_10" d="M106 68.75L137 53.75L192 69.75L161 84.75L106 68.75Z" fill="#79CFC1"/>
+<path id="Vector_11" d="M119 62.75L174 78.75M129 57.75L184 73.75" stroke-width="2" stroke="#E9FFF3"/>
+<path id="Vector_12" d="M231 108.75L266 91.75L325 108.75L290 125.75L231 108.75Z" fill="#B8DCD0"/>
+<path id="Vector_13" d="M235 106.75L266 91.75L321 107.75L290 122.75L235 106.75Z" fill="#79CFC1"/>
+<path id="Vector_14" d="M248 100.75L303 116.75M258 95.75L313 111.75" stroke-width="2" stroke="#E9FFF3"/>
+</g>
+<path id="Vector_15" d="M37 106.75L244 169.75V182.75L37 119.75V106.75Z" fill="#78D6C2"/>
+<path id="Vector_16" d="M45 109.75L80 120.75V128.75L45 117.75M90 123.75L126 134.75V142.75L90 131.75M136 137.75L172 148.75V156.75L136 145.75M182 151.75L232 166.75V174.75L182 159.75" fill="#167E77"/>
+<g id="Loading-Bays">
+<path id="Vector_17" d="M275 162.75L306 147.75V189.75L275 204.75M320 140.75L351 125.75V167.75L320 182.75M365 118.75L396 103.75V145.75L365 160.75" fill="#D8F8EA"/>
+<path id="Vector_18" d="M279 165.75L302 154.75V189.75L279 200.75M324 143.75L347 132.75V167.75L324 178.75M369 121.75L392 110.75V145.75L369 156.75" fill="#086862"/>
+<path id="Vector_19" d="M281 166.75L300 157.75V171.75L281 180.75M326 144.75L345 135.75V149.75L326 158.75M371 122.75L390 113.75V127.75L371 136.75" fill="#379E91"/>
+<path id="Vector_20" d="M281 171.75L300 162.75M281 176.75L300 167.75M326 149.75L345 140.75M326 154.75L345 145.75M371 127.75L390 118.75M371 132.75L390 123.75" stroke="#8CDDC7"/>
+<path id="Vector_21" d="M273 202.75V191.75M308 185.75V174.75M318 180.75V169.75M353 163.75V152.75M363 158.75V147.75M398 141.75V130.75" stroke-width="3" stroke-linecap="round" stroke="#FFD268"/>
+</g>
+<path id="Vector_22" d="M268 155.75L405 88.75L415 92.75L277 160.75L268 155.75Z" fill="#FFF9E8"/>
+<path id="Vector_23" d="M277 160.75L415 92.75V97.75L277 165.75V160.75Z" fill="#0C9C94"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_85" x1="257" y1="75.75" x2="419" y2="75.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#10C5BF"/>
+<stop offset="1" stop-color="#69DECB"/>
+</linearGradient>
+</defs>
+</svg>

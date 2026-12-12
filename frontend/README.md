@@ -1,85 +1,87 @@
-# Pipeverse frontend
+# VASHA Express · Frontend
 
-Giao diện Pipeverse viết bằng HTML, CSS, JavaScript và Three.js. Không cần bundler.
+Giao diện dùng HTML, CSS và JavaScript thuần trong [public/](public/). [serve.py](serve.py) phục vụ tệp tĩnh và chuyển tiếp truy vấn phân tích sang FastAPI của nhóm Data Engineering (DE). Không có bước build hay cài gói npm, pip cho frontend.
 
-## Yêu cầu
+## Chạy trên máy cá nhân
 
-- [Node.js](https://nodejs.org/) 18 trở lên (đã kèm npm). Kiểm tra bằng `node -v`.
-
-Máy chủ xem trước không cần thư viện ngoài, nên có thể chạy ngay mà không cần `npm install`.
-
-## Chạy local
+Các lệnh dưới đây chạy từ thư mục gốc của repo. Team nên dùng **Python 3.12.x** để cùng môi trường với máy phát triển (3.12.10). Mã hiện tại cần Python 3.9 trở lên vì dùng `str.removeprefix`. Trên Windows có thể thay `python3` bằng `py -3.12`.
 
 ```sh
-git clone -b frontend/tan-tai https://github.com/CaoTienTrinh/Pipeverse.git
-cd Pipeverse/frontend
-npm start
+python3 --version
+python3 frontend/serve.py
 ```
 
-Nếu đã clone repo rồi, chạy `git fetch` rồi `git checkout frontend/tan-tai`, sau đó `cd frontend && npm start`.
+Mở [trang chủ](http://127.0.0.1:3000/) hoặc [đăng nhập](http://127.0.0.1:3000/login). Dùng thống nhất địa chỉ `127.0.0.1:3000`. Nếu đổi sang `localhost`, trình duyệt sẽ dùng vùng lưu tài khoản khác. Mở trực tiếp tệp HTML hoặc dùng Live Server sẽ thiếu định tuyến và proxy API. Nhấn Ctrl+C để dừng.
 
-Mở trình duyệt tại:
+### Khi cần dữ liệu phân tích
 
-- Trang chủ: http://127.0.0.1:4173
-- Đăng nhập / đăng ký: http://127.0.0.1:4173/login.html
-
-Sửa file, lưu lại rồi refresh trình duyệt để xem thay đổi. Nhấn `Ctrl+C` trong Terminal để dừng.
-
-### Đổi cổng khi 4173 đang bận
-
-macOS / Linux:
+Dùng terminal thứ hai với Docker Compose hỗ trợ `--wait`. Nếu bản checkout đã có `dataengineer/docker-compose.yml`, chạy các lệnh Docker từ gốc repo đó. Nếu chỉ có nhánh `frontend/tan-tai`, lấy bản DE tương thích vào thư mục riêng để giữ nguyên frontend đang chạy.
 
 ```sh
-PORT=4174 npm start
+git clone --branch de-feat/init --single-branch https://github.com/CaoTienTrinh/Pipeverse.git ../Pipeverse-DE
+cd ../Pipeverse-DE
+git switch --detach 990c36a441fe957eb1bc310974e3329781a9dbcb
 ```
 
-Windows (PowerShell):
-
-```powershell
-$env:PORT=4174; npm start
-```
-
-Sau đó mở http://127.0.0.1:4174.
-
-## Các lệnh khác
-
-Chạy trong thư mục `frontend/`:
-
-- `npm start`: mở máy chủ xem trước tại http://127.0.0.1:4173.
-- `npm run check`: kiểm tra đường dẫn tài nguyên, import JS và cú pháp JavaScript.
-- `npm run build`: chạy `check` rồi tạo bản phát hành tĩnh trong `frontend/dist/`.
-- `npm run format`: định dạng lại mã bằng Prettier (chạy `npm install` trước).
-- `npm run format:check`: kiểm tra định dạng mà không sửa file (chạy `npm install` trước).
-
-Thư mục `dist/` được sinh tự động và không đưa lên Git. Muốn đăng website, chạy `npm run build` rồi tải nội dung `frontend/dist/` lên hosting tĩnh bất kỳ.
-
-### Dùng VS Code
-
-Mở thư mục `frontend/` bằng VS Code, chọn **Terminal → Run Task…** và chọn một trong các task `Pipeverse: Preview`, `Pipeverse: Check`, `Pipeverse: Build`, `Pipeverse: Format`.
-
-## Cấu trúc thư mục
-
-```text
-frontend/
-├── index.html          Trang chủ
-├── login.html          Trang đăng nhập / đăng ký
-├── css/                home.css, login.css, fonts.css
-├── js/
-│   ├── home/           Mã trang chủ
-│   ├── login/          Mã trang đăng nhập
-│   └── shared/         Cấu hình và shader dùng chung (config.js)
-├── assets/             Ảnh nền, font, logo, mô hình cá 3D (.glb)
-├── vendor/three/       Thư viện Three.js (không chỉnh sửa)
-└── scripts/            serve.mjs, check.mjs, build.mjs
-```
-
-Đổi ảnh nền hoặc mô hình cá trong `js/shared/config.js`.
-
-## Trước khi đẩy lên Git
+Lần đầu, chuẩn bị cấu hình và dữ liệu Gold theo [README của DE](https://github.com/CaoTienTrinh/Pipeverse/blob/990c36a441fe957eb1bc310974e3329781a9dbcb/dataengineer/README.md). Giữ lại tệp `.env` đã có trên máy. Chạy các lệnh sau ở thư mục gốc chứa `dataengineer/`.
 
 ```sh
-npm install          # chỉ cần lần đầu, để có Prettier
-npm run check
-npm run format:check
-npm run build
+docker compose version
+docker compose -f dataengineer/docker-compose.yml up -d --wait
+curl -fsS http://127.0.0.1:8080/health
 ```
+
+Trên macOS, nếu Docker Desktop đang dùng context `desktop-linux`, có thể dùng `docker --context desktop-linux compose` thay cho `docker compose`. API cần lắng nghe ở cổng 8080 theo cấu hình của `serve.py`. Nếu proxy trả 502, kiểm tra cổng và trạng thái FastAPI. Nếu API hoạt động nhưng bảng trống, kiểm tra dữ liệu Gold và bộ lọc.
+
+## Phân chia công việc
+
+| Phạm vi | Tệp trong `frontend/` |
+| --- | --- |
+| Trang chủ và hình ảnh | `public/vasha-home/` |
+| Đăng nhập, quên và đổi mật khẩu | `public/login.html`, `public/login.css`, `public/login.js`, `public/assets/` |
+| Tài khoản demo và phiên đăng nhập | `public/demo-accounts.js` |
+| Giao diện theo vai trò, hồ sơ | `public/vasha-user.html`, `public/vasha-admin.html` |
+| Phân tích dùng chung | `public/analysis.js`, `public/analysis.css` |
+| Giao diện, ngôn ngữ và chính sách | `public/workspace-theme.css`, `public/preferences.*`, `public/dieu-khoan.html`, `public/policy.css` |
+| Định tuyến và proxy | `serve.py` |
+
+Hai trang User và Admin có CSS và JavaScript viết trực tiếp trong HTML. Khi cùng sửa một trang, hãy thống nhất trước ai phụ trách phần header, hồ sơ hoặc quản trị. Ưu tiên sửa tệp dùng chung nếu chức năng đã nằm ở đó.
+
+### Tài khoản và hồ sơ
+
+- Tên đăng nhập quản trị ban đầu là `admin`. Nhận mật khẩu khởi tạo qua kênh nội bộ. Admin và User mới phải đổi mật khẩu lần đầu.
+- Admin cấp tài khoản User. Khi User quên mật khẩu, Admin mở **Quản trị → Chi tiết → Cấp lại mật khẩu**. Việc cấp lại làm mất hiệu lực phiên cũ.
+- Cả hai vai trò mở **Hồ sơ cá nhân** bằng avatar hoặc tên ở đầu trang và có thể chọn **Đổi mật khẩu**. Thanh chức năng không có mục hồ sơ riêng.
+- Tài khoản demo nằm trong `localStorage`, phiên đăng nhập nằm trong `sessionStorage` theo tab. Thành viên khác cần tạo dữ liệu thử trên trình duyệt của mình. Bản nội bộ chưa có xác thực tập trung hoặc gửi email khôi phục. Chỉ dùng dữ liệu thử.
+
+### Hợp đồng với DE
+
+Từ trang User hoặc Admin, chọn **Phân tích**. Các đường dẫn tắt `/dashboard`, `/dashboard/trends`, `/dashboard/regions` và `/dashboard/operations` chuyển đến trang User, lần lượt mở Tổng quan, Xu hướng, So sánh khu vực và Chi tiết vận hành.
+
+Trình duyệt gửi `GET /api/logistics/<endpoint>` tới cổng 3000. Proxy chuyển tiếp tham số truy vấn đến `http://127.0.0.1:8080/api/v1/logistics/<endpoint>`. Danh sách cho phép gồm `time-trend`, `compare-modes`, `regions`, `couriers`, `delivery-duration` và `pickup-duration`. Khoảng ngày chỉ áp dụng cho xu hướng. Mục ước lượng ba ngày đang chờ dữ liệu dự báo.
+
+## Phối hợp qua Git
+
+1. Thống nhất nhánh tích hợp với team. Kiểm tra `git status --short` và `git fetch origin`. Khi thư mục làm việc sạch, tạo nhánh riêng bằng `git switch -c feat/ten-tinh-nang origin/ten-nhanh-tich-hop`. Thay hai tên mẫu bằng tên thực tế.
+2. Mỗi pull request (PR) tập trung vào một tính năng. Báo trước khi sửa cùng tệp, đổi công nghệ, phiên bản Python, cổng, cấu trúc API hoặc định dạng dữ liệu trình duyệt. Ghi cách chuyển đổi và cập nhật tài liệu trong cùng PR.
+3. Trước khi commit, xem cả thay đổi trên đĩa và nội dung đã đưa vào vùng chờ. Chỉ dùng `git add` với các đường dẫn thuộc phần việc của mình.
+
+   ```sh
+   git status --short --untracked-files=all -- frontend
+   git diff -- frontend
+   git diff --cached --name-status
+   git diff --cached --check
+   ```
+
+   Nếu thấy `AD` ở bộ tệp cũ hoặc `??` ở `frontend/public/` và `frontend/serve.py`, hãy đối chiếu với người đang làm trước khi commit. Git chỉ ghi nội dung đã đưa vào vùng chờ. Một commit chỉ chứa README sẽ chưa đủ để đồng đội chạy ứng dụng nếu mã nguồn mới vẫn chưa được theo dõi.
+
+4. Cập nhật từ nhánh tích hợp theo quy trình của team, xử lý xung đột theo từng phần rồi chạy lại các bước kiểm tra bên dưới. Trong PR, ghi phiên bản Python, màn hình đã thử, kết quả và phần chưa kiểm tra.
+
+## Kiểm tra trước khi gửi PR
+
+- Mở trang chủ và đăng nhập. Kiểm tra Console và Network để phát hiện lỗi JavaScript, tệp thiếu hoặc sai chữ hoa/thường.
+- Nếu sửa tài khoản hoặc header, thử cả User và Admin. Bấm avatar, chuyển tab hồ sơ, kiểm tra quyền chỉnh sửa, đổi mật khẩu và đăng xuất bằng tài khoản thử.
+- Nếu sửa giao diện, thử màn hình 390 px, 960 px và 1280 px, sáng/tối và tiếng Việt/Anh. Chuyển qua lại giữa đăng nhập và quên mật khẩu, kiểm tra xe luôn nằm trong màn hình.
+- Nếu sửa phân tích, thử cả bốn màn, bộ lọc ngày, dữ liệu trống và tình huống API không khả dụng.
+
+Xem thêm [quy ước cho trợ lý lập trình](AGENTS.md).

@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="216" height="148" viewBox="0 0 216 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Depot">
+<path id="Vector" d="M0 97L83 57L216 97L129 140L0 97Z" fill="#86D9C3"/>
+<path id="Vector_2" d="M0 97L129 140L216 97V105L129 148L0 105V97Z" fill="#47AE9D"/>
+<path id="Vector_3" d="M12 43L120 76V126L12 93V43Z" fill="#A9F0DD"/>
+<path id="Vector_4" d="M120 76L199 38V88L120 126V76Z" fill="#10C5BF"/>
+<path id="Vector_5" d="M5 40L88 0L206 35L122 77L5 40Z" fill="#FFFEF5"/>
+<path id="Vector_6" d="M5 40L122 77V85L5 48V40Z" fill="#D8EEE2"/>
+<path id="Vector_7" d="M122 77L206 35V43L122 85V77Z" fill="#7ECAB8"/>
+<path id="Vector_8" d="M56 32L86 18L133 32L103 47L56 32Z" fill="#C3DFD1"/>
+<path id="Vector_9" d="M56 26L86 12L133 26L103 41L56 26Z" fill="#F0F8EA"/>
+<path id="Vector_10" d="M103 41L133 26V32L103 47V41Z" fill="#9DCCBC"/>
+<path id="Vector_11" d="M25 61L78 77V96L25 80V61Z" fill="#188C81"/>
+<path id="Vector_12" d="M42 65V85M60 71V91" stroke-width="3" stroke="#A9F0DD"/>
+<path id="Vector_13" d="M132 88L155 77V112L132 123M167 71L190 60V95L167 106" fill="#FFF8E7"/>
+<path id="Vector_14" d="M136 91L151 84V110L136 117M171 74L186 67V93L171 100" fill="#086862"/>
+<path id="Vector_15" d="M126 84L193 51L202 54L135 88L126 84Z" fill="#FFD268"/>
+<path id="Vector_16" d="M135 88L202 54V59L135 93V88Z" fill="#DCA94B"/>
+</g>
+</svg>

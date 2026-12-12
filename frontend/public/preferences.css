@@ -1,0 +1,70 @@
+.va-brand-text { display: grid; gap: 1px; text-align: left; line-height: 1.2; }
+.va-brand-text small { color: #465b58; font-size: 11px; font-weight: 550; letter-spacing: 0; white-space: normal; }
+.vasha-settings {
+  position: fixed;
+  top: var(--settings-top, 42vh);
+  right: 0;
+  z-index: 30;
+  color: #193b3a;
+  font: 600 14px/1.45 system-ui, sans-serif;
+}
+.vasha-settings-trigger {
+  display: grid; place-items: center; width: 42px; height: 46px;
+  border: 1px solid #b5d1c6; border-right: 0; border-radius: 11px 0 0 11px;
+  color: #193b3a; background: #dff4eb; cursor: grab; touch-action: none;
+}
+.vasha-settings-trigger:active { cursor: grabbing; }
+.vasha-settings-trigger:focus-visible { outline: 2px solid #347871; outline-offset: -3px; }
+.vasha-settings-panel {
+  position: absolute; right: 8px; top: 53px; width: min(230px, calc(100vw - 20px));
+  border: 1px solid #c4d9d0; border-radius: 12px; background: #fff; padding: 12px;
+}
+.vasha-settings-panel label { display: grid; gap: 4px; margin-block: 0 10px; }
+.vasha-settings-panel label:last-child { margin: 0; }
+.vasha-settings-panel select {
+  width: 100%; min-height: 36px; padding: 4px 8px;
+  color: inherit; background: transparent; border: 1px solid #95b7aa; border-radius: 6px;
+}
+.vasha-footer, #vasha-admin .vasha-footer {
+  display: block;
+  padding: 0 clamp(20px, 4vw, 80px);
+  margin-top: auto;
+  background: #f5f8f3;
+  color: #385752;
+  font-size: 13px;
+}
+.vasha-footer-row {
+  border-top: 1px solid #b7c9c0; display: flex; justify-content: space-between;
+  flex-wrap: wrap; align-items: center; gap: 10px 22px; padding-block: 14px;
+}
+.vasha-footer-row nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.vasha-footer-row small { font-size: inherit; }
+.vasha-footer a, #vasha-admin .vasha-footer a { color: inherit; text-underline-offset: 3px; }
+.vasha-footer a:hover { text-decoration: underline; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] body:not(:has(.login-panel)) {
+  --ink: #e7f4ef; --brand: #a9ddd3; --muted: #bbd0c9; --accent: #347871;
+  --label: #9bddcb; --wash: #203632; --line: #3d5a54;
+  color: #e7f4ef; background: #142321;
+}
+:root[data-theme="dark"] #vasha-admin {
+  --va-ink: #e7f4ef; --va-muted: #bdcfc9; --va-bg: #142321; --va-panel: #203632;
+  --va-line: #3e5b54; --va-hover: #253f3a; --va-teal: #9adbd1; --va-soft: #29463f;
+  color: var(--va-ink); background: var(--va-bg); color-scheme: dark;
+}
+:root[data-theme="dark"] #vasha-admin :is(.va-header,.va-toolbar,.va-content,.va-user-form,.va-fields input,.va-fields select,.va-fields textarea,.va-role-block,.analysis-field input,.analysis-field select,.va-search,.va-subnav) {
+  background: #203632; color: var(--va-ink); border-color: var(--va-line);
+}
+:root[data-theme="dark"] #vasha-admin .analysis-field input:disabled { background: #263d38; }
+:root[data-theme="dark"] #vasha-admin :is(.va-nav button,.va-account strong,.va-account small,.va-brand,.va-link,.va-unfilled,.va-module,.analysis-panel-head h2 a) { color: #e7f4ef; }
+:root[data-theme="dark"] #vasha-admin .va-nav button[aria-current] { color: #a9ddd3; }
+:root[data-theme="dark"] #vasha-admin :is(.va-avatar,.va-logout,.va-button,.analysis-button) { background: #2a4942; color: #e7f4ef; border-color: #46655b; }
+:root[data-theme="dark"] #vasha-admin :is(.va-primary,.button) { background: #347871; color: #fff; }
+:root[data-theme="dark"] #vasha-admin .va-scene { background: #203e36; }
+:root[data-theme="dark"] .va-brand-text small { color: #bbd0c9; }
+:root[data-theme="dark"] .vasha-footer, :root[data-theme="dark"] #vasha-admin .vasha-footer { background: #192d29; color: #d2e3dc; }
+:root[data-theme="dark"] .vasha-footer-row { border-color: #456159; }
+:root[data-theme="dark"] .vasha-settings { color: #e7f4ef; }
+:root[data-theme="dark"] .vasha-settings-trigger, :root[data-theme="dark"] .vasha-settings-panel { color: inherit; background: #26413a; border-color: #64867a; }
+:root[data-theme="dark"] .vasha-settings-panel select, :root[data-theme="dark"] .vasha-settings-panel option { background: #203632; }
+:root[data-theme="dark"] :is(.feature-card,.visual-note,.callout,.hero-label) { background: #254039; border-color: #456159; color: #d7ece4; }
