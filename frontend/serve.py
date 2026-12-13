@@ -7,9 +7,10 @@ from urllib.request import urlopen
 
 PUBLIC = Path(__file__).resolve().parent / "public"
 DE_API = "http://127.0.0.1:8080/api/v1/logistics/"
-ENDPOINTS = {"time-trend", "compare-modes", "regions", "couriers", "delivery-duration", "pickup-duration"}
+ENDPOINTS = {"time-trend", "compare-modes", "regions", "couriers", "delivery-duration", "pickup-duration", "pickup-sla", "spatial-density"}
 REDIRECTS = {
     "/login": "/login.html",
+    "/density": "/vasha-user.html?view=map",
     "/workspace": "/vasha-user.html",
     "/admin/accounts": "/vasha-admin.html?view=accounts",
 }
@@ -23,7 +24,7 @@ class VashaHandler(SimpleHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == "/":
             self.path = "/vasha-home/index.html"
-        dashboard = url.path in {"/dashboard", "/dashboard/trends", "/dashboard/regions", "/dashboard/operations"}
+        dashboard = url.path in {"/dashboard", "/dashboard/trends", "/dashboard/regions", "/dashboard/operations", "/dashboard/quality"}
         if dashboard or url.path in REDIRECTS:
             if dashboard:
                 query = dict(parse_qsl(url.query))

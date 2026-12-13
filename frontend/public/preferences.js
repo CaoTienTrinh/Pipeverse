@@ -7,6 +7,12 @@
   root.lang = localStorage.getItem(languageKey) === 'en' ? 'en' : 'vi';
 
   const dictionary = new Map([
+    ['Tổng quan','Overview'], ['Nhu cầu','Demand'], ['Khu vực','Regions'], ['Vận hành','Operations'],
+    ['Không hợp lệ / 0','Invalid / 0'], ['Trên 24 giờ','Over 24 hours'],
+    ['0–15 phút','0–15 min'], ['15–30 phút','15–30 min'], ['30–60 phút','30–60 min'],
+    ['1–2 giờ','1–2 h'], ['2–4 giờ','2–4 h'], ['4–8 giờ','4–8 h'], ['8–24 giờ','8–24 h'],
+    ['Số tác vụ theo nhóm','Tasks by group'], ['ID shipper','Courier ID'], ['Tác vụ','Tasks'],
+    ['Chất lượng dịch vụ','Service quality'], ['Giao hàng · Lấy hàng · Tổng tác vụ','Delivery · Pickup · Total tasks'],
     ['Cài đặt giao diện', 'Display settings'], ['Giao diện', 'Appearance'], ['Ngôn ngữ', 'Language'],
     ['Chế độ sáng', 'Light mode'], ['Chế độ tối', 'Dark mode'], ['Trang chủ', 'Home'],
     ['Phân tích', 'Analytics'], ['Bản đồ 3D', '3D map'], ['Quản trị', 'Administration'],

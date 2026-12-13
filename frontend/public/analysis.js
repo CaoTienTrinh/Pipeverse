@@ -17,7 +17,13 @@ const VashaAnalysis = (() => {
 
   async function read(endpoint, query, signal) {
     const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== ''));
-    const response = await fetch(`/api/logistics/${endpoint}?${params}`, { signal, cache: 'no-store' });
+    let response;
+    try {
+      response = await fetch(`/api/logistics/${endpoint}?${params}`, { signal, cache: 'no-store' });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      throw new Error('Không tải được dữ liệu từ FastAPI. Hãy thử lại.');
+    }
     if (response.status === 503) throw new Error('Kho Gold chưa sẵn sàng.');
     if (!response.ok) throw new Error('Không tải được dữ liệu từ FastAPI. Hãy thử lại.');
     return response.json();
@@ -112,7 +118,9 @@ const VashaAnalysis = (() => {
       selected = index;
       const row = rows[index];
       const date = formatLabel(row.id);
-      details.textContent = `${date} · ${format(row.delivery + row.pickup)} tác vụ · ${format(row.delivery)} giao · ${format(row.pickup)} lấy`;
+      details.textContent = document.documentElement.lang === 'en'
+        ? `${date} · ${format(row.delivery + row.pickup)} tasks · ${format(row.delivery)} deliveries · ${format(row.pickup)} pickups`
+        : `${date} · ${format(row.delivery + row.pickup)} tác vụ · ${format(row.delivery)} giao · ${format(row.pickup)} lấy`;
       draw();
     }
 
@@ -214,8 +222,8 @@ const VashaAnalysis = (() => {
   }
 
   const modes = ['delivery', 'pickup'];
-  const views = { trends: 'Xu hướng giao nhận theo ngày', regions: 'So sánh khu vực', operations: 'Chi tiết vận hành' };
-  const minutes = value => value == null ? '—' : `${format(value)} phút`;
+  const views = { trends: 'Xu hướng giao nhận theo ngày', regions: 'So sánh khu vực', operations: 'Chi tiết vận hành', quality: 'Chất lượng dịch vụ' };
+  const minutes = value => value == null ? '—' : format(value) + (document.documentElement.lang === 'en' ? ' min' : ' phút');
 
   function regionRows(data, modeData, city, taskType) {
     const all = !city;
@@ -256,7 +264,7 @@ const VashaAnalysis = (() => {
       fill.style.setProperty('--size', `${row.tasks * 100 / axisMax}%`);
       const track = element('div', null, 'analysis-bar-track');
       track.tabIndex = 0;
-      track.title = `${row.label} · ${format(row.tasks)} tác vụ`;
+      track.title = VashaPreferences.translate(row.label)+' · '+format(row.tasks)+(document.documentElement.lang==='en'?' tasks':' tác vụ');
       track.setAttribute('aria-label', track.title);
       track.append(fill, element('span', format(row.tasks), 'analysis-bar-tip'));
       item.append(element('span', row.label), track);
@@ -278,6 +286,7 @@ const VashaAnalysis = (() => {
     const hourly = mode === 'hourly';
     const length = hourly ? 24 : 7;
     const rows = new Map(trend[mode].map(row => [hourly ? row.hour_of_day : row.day_of_week - 1, row.task_count]));
+    if (!rows.size) return element('p', 'Không có dữ liệu trong phạm vi này.', 'analysis-empty');
     const maximum = niceMax(Math.max(1, ...rows.values()));
     const outer = element('div', null, 'analysis-vertical');
     const axis = element('div', null, 'analysis-y-axis');
@@ -286,16 +295,16 @@ const VashaAnalysis = (() => {
     for (let n = 4; n >= 0; n--) axis.append(element('span', format(maximum * n / 4)));
     for (let i = 0; i < length; i++) {
       const count = rows.get(i) ?? 0;
-      const label = hourly ? hourLabel(i) : weekdays[i];
+      const label = hourly ? hourLabel(i) : VashaPreferences.translate(weekdays[i]);
       const column = element('div', null, 'analysis-column');
       const track = element('div', null, 'analysis-column-track');
       const fill = element('div', null, 'analysis-column-fill');
       fill.style.setProperty('--size', `${count * 100 / maximum}%`);
-      track.title = `${label} · ${format(count)} tác vụ`;
+      track.title = label + ' · ' + format(count) + (document.documentElement.lang === 'en' ? ' tasks' : ' tác vụ');
       track.setAttribute('aria-label', track.title);
       track.tabIndex = 0;
       track.append(fill);
-      column.append(track, element('span', !hourly || i % 2 ? label : ''));
+      column.append(track, element('span', !hourly ? label : (i % 3 === 0 ? String(i) : '')));
       bars.append(column);
     }
     outer.append(axis, bars);
@@ -328,8 +337,14 @@ const VashaAnalysis = (() => {
   let page = Object.hasOwn(views, filters.get('section')) ? filters.get('section') : 'overview';
   const operationFilters = { granularity: 'hourly', courierType: null, limit: '30', sort: 'total_tasks', duration: 'delivery' };
   let container;
+  window.addEventListener('vasha-language', () => {
+    const main = document.getElementById('va-main');
+    if (main?.dataset.view === 'analysis') render(main);
+    if (main?.dataset.view === 'map') VashaAnalysis.map(main);
+  });
 
   function setPage(next, anchor = '') {
+    if (page !== next) window.scrollTo(0, 0);
     page = next;
     const url = new URL(location.href);
     url.search = filters.toString();
@@ -391,22 +406,29 @@ const VashaAnalysis = (() => {
       ? element('p', 'Theo dõi khối lượng tác vụ, tải công việc và thời gian xử lý theo khu vực.', 'analysis-note')
       : jump('Về Phân tích', 'overview', 'analysis-button'));
     area.append(heading);
+    const tabs = element('nav', null, 'vx-tabs');
+    for (const [id, title] of Object.entries({overview:'Tổng quan', trends:'Nhu cầu', regions:'Khu vực', operations:'Vận hành', quality:'Chất lượng dịch vụ'})) {
+      const link = jump(title, id);
+      if (id === view) link.setAttribute('aria-current', 'page');
+      tabs.append(link);
+    }
+    area.append(tabs);
+    const extra = VashaInsights({element, panel, metrics, table, read, signal, city, format, taskType});
 
     const fieldChoices = [['all', 'Tất cả nghiệp vụ'], ...modes.map(mode => [mode, labels[mode]])];
     const status = element('p', 'Đang tải dữ liệu…', 'analysis-status');
     status.setAttribute('role', 'status');
 
-    if (overview) {
+    {
       const form = element('form', null, 'analysis-filters analysis-panel');
       const grid = element('div', null, 'analysis-filter-grid');
-      function field(label, name, value, disabled = false) {
+      function field(label, name, value) {
         const wrapper = element('label', label, 'analysis-field');
         const input = element('input');
         input.name = name;
         input.type = name.startsWith('date_') ? 'date' : 'text';
         input.value = value;
-        input.disabled = disabled;
-        if (!disabled) input.addEventListener('change', () => { filters.set(name, input.value); setPage(view); });
+        input.addEventListener('change', () => { filters.set(name, input.value); setPage(view); });
         wrapper.append(input);
         return wrapper;
       }
@@ -414,17 +436,20 @@ const VashaAnalysis = (() => {
       const reset = element('button', 'Đặt lại', 'analysis-button');
       reset.type = 'button';
       reset.onclick = () => {
+        operationFilters.courierType = null;
         for (const key of ['city', 'task_type', 'date_from', 'date_to']) filters.delete(key);
         setPage(view);
       };
-      grid.append(field('Từ ngày', 'date_from', from), field('Đến ngày', 'date_to', to),
-        field('Khu vực', 'region', '', true), control('Nguồn tác vụ', fieldChoices, taskType, value => update('task_type', value)),
-        control('Thành phố', [['', 'Tất cả thành phố'], ...cities.map(value => [value, value])], city, value => update('city', value)),
-        field('Điểm tác vụ · AOI', 'aoi', '', true), field('Nhân viên · courier_id', 'courier', '', true),
-        field('Mã tác vụ · order_id', 'order', '', true), reset);
+      grid.append(control('Thành phố', [['', 'Tất cả thành phố'], ...cities.map(value => [value, value])], city, value => update('city', value)));
+      if (view !== 'quality') grid.append(control('Nguồn tác vụ', fieldChoices, taskType, value => {
+        operationFilters.courierType = null;
+        update('task_type', value);
+      }));
+      if (view !== 'regions') grid.append(field('Từ ngày', 'date_from', from), field('Đến ngày', 'date_to', to));
+      grid.append(reset);
       form.addEventListener('submit', event => event.preventDefault());
       form.append(element('h2', 'Bộ lọc'), grid, element('p',
-        'Khoảng ngày áp dụng cho xu hướng. Các ô bị khóa cần dữ liệu chi tiết hơn từ Backend.', 'analysis-note'));
+        extra.scope(view), 'analysis-note'));
       area.append(form);
     }
     area.append(status);
@@ -440,8 +465,8 @@ const VashaAnalysis = (() => {
       const title = element('h2');
       title.append(overview ? jump(views.trends, 'trends') : document.createTextNode('Xu hướng giao và lấy hàng'));
       head.append(title);
-      if (overview) head.append(jump('Ước lượng 3 ngày tới', 'trends', 'analysis-button analysis-pill', 'du-bao'));
-      section.append(head, element('p', 'Miền giao hàng và lấy hàng · Tổng tác vụ · Ước lượng 3 ngày', 'analysis-note'));
+      if (overview) head.append(jump('Nhu cầu', 'trends', 'analysis-button analysis-pill'));
+      section.append(head, element('p', 'Giao hàng · Lấy hàng · Tổng tác vụ', 'analysis-note'));
       if (!validDates) {
         section.append(element('p', 'Ngày kết thúc phải từ ngày bắt đầu trở đi.', 'analysis-empty'));
         return { section, points: [] };
@@ -451,11 +476,13 @@ const VashaAnalysis = (() => {
       ]);
       const points = rowsFor(delivery, pickup, 'event_date', 'daily');
       section.append(trendChart(points, id => dateLabel(id), signal));
+      if (points.length) extra.tools(section, points);
       return { section, points };
     }
 
     async function draw() {
       try {
+        status.classList.add('vx-loading');
         if (overview) {
           const [modeData, courierData, regional, trending] = await Promise.all([
             readModes(), read('couriers', { city, task_type: 'all', limit: '1' }, signal), regions(), trendBlock(),
@@ -478,21 +505,30 @@ const VashaAnalysis = (() => {
           title.append(jump(views.operations, 'operations', 'analysis-text-link'));
           ops.append(title, element('p', 'Cơ cấu tác vụ · Khối lượng theo giờ · Nhân viên · AOI · Phân bố thời gian xử lý', 'analysis-note'));
           content.append(indicators, source, trending.section, regionalPanel, ops);
+          extra.tools(regionalPanel, city ? regional.top_regions.slice(0,5) : regional.by_city);
+          extra.overview(content, modeData);
         } else if (view === 'trends') {
           const { section, points } = await trendBlock();
           if (signal.aborted) return;
-          const forecast = panel('Ước lượng 3 ngày', element('p', 'Chưa có dữ liệu dự báo để hiển thị.'));
-          forecast.id = 'du-bao';
-          content.append(section, panel('Số liệu theo ngày', table(
+          content.append(section);
+          if (points.length) extra.demand(content, points);
+          const dailyPanel = panel('Số liệu theo ngày', table(
             ['Khoảng thời gian', 'Tổng tác vụ', 'Giao hàng', 'Lấy hàng'],
             points.map(row => [dateLabel(row.id), format(row.delivery + row.pickup), format(row.delivery), format(row.pickup)]),
-          )), forecast);
+          ));
+          extra.tools(dailyPanel, points);
+          content.append(dailyPanel);
         } else if (view === 'regions') {
           const [regional, modeData] = await Promise.all([regions(), readModes()]);
           if (signal.aborted) return;
           const rows = regionRows(regional, modeData, city, taskType);
           content.append(panel('So sánh khối lượng và tải công việc', regionTable(rows, city), regionalNote),
             panel('Chi tiết khu vực', horizontal(rows)));
+          extra.tools(content.firstElementChild,city ? regional.top_regions : regional.by_city);
+          extra.regions(content, regional, modeData);
+        } else if (view === 'quality') {
+          if (!validDates) content.append(element('p', 'Ngày kết thúc phải từ ngày bắt đầu trở đi.'));
+          else await extra.quality(content, period);
         } else {
           const state = operationFilters;
           const courierType = state.courierType ?? taskType;
@@ -537,12 +573,19 @@ const VashaAnalysis = (() => {
           durationHead.append(distribution.firstChild, control('Nghiệp vụ', fieldChoices.slice(1), state.duration, value => update('duration', value)));
           distribution.prepend(durationHead);
           content.append(panel('Cơ cấu tác vụ', donut(modeData), scopeNote), time,
-            panel('Nhân viên và điểm tác vụ', staffContent, `${scopeNote}. Chi tiết theo điểm AOI sẽ hiển thị khi có dữ liệu.`), distribution);
+            panel('Nhóm nhân viên giao nhận', staffContent, scopeNote), distribution);
+          extra.tools(content.firstElementChild,modeData.overall);
+          if(timeData)extra.tools(time,timeData[state.granularity]);
+          extra.tools(staffContent.parentElement,staff.couriers);
+          extra.tools(distribution,duration.distribution_buckets);
+          extra.operations(content, staff.couriers, courierType, duration);
         }
         status.textContent = '';
+        status.classList.remove('vx-loading');
         if (anchor) document.getElementById(anchor)?.scrollIntoView();
       } catch (error) {
         if (signal.aborted) return;
+        status.classList.remove('vx-loading');
         status.textContent = error.message || 'Không kết nối được với dịch vụ dữ liệu.';
         const retry = element('button', 'Thử lại', 'analysis-button');
         retry.onclick = () => render(main, anchor);
@@ -557,6 +600,11 @@ const VashaAnalysis = (() => {
       container = main;
       if (preserveSection) render(main);
       else setPage('overview');
+    },
+    map(main) {
+      request?.abort();
+      request = new AbortController();
+      VashaDensity({main, signal: request.signal, cities, filters, element, control, read, metrics, format});
     },
     close() { request?.abort(); },
   };

@@ -58,7 +58,13 @@ Hai trang User và Admin có CSS và JavaScript viết trực tiếp trong HTML.
 
 Từ trang User hoặc Admin, chọn **Phân tích**. Các đường dẫn tắt `/dashboard`, `/dashboard/trends`, `/dashboard/regions` và `/dashboard/operations` chuyển đến trang User, lần lượt mở Tổng quan, Xu hướng, So sánh khu vực và Chi tiết vận hành.
 
-Trình duyệt gửi `GET /api/logistics/<endpoint>` tới cổng 3000. Proxy chuyển tiếp tham số truy vấn đến `http://127.0.0.1:8080/api/v1/logistics/<endpoint>`. Danh sách cho phép gồm `time-trend`, `compare-modes`, `regions`, `couriers`, `delivery-duration` và `pickup-duration`. Khoảng ngày chỉ áp dụng cho xu hướng. Mục ước lượng ba ngày đang chờ dữ liệu dự báo.
+Trình duyệt gửi `GET /api/logistics/<endpoint>` tới cổng 3000. Proxy chuyển tiếp tham số truy vấn đến `http://127.0.0.1:8080/api/v1/logistics/<endpoint>`. Danh sách cho phép gồm `time-trend`, `compare-modes`, `regions`, `couriers`, `delivery-duration`, `pickup-duration`, `pickup-sla` và `spatial-density`. Khởi động lại serve.py sau khi cập nhật proxy. Không cần cài thêm gói hay chạy lại pipeline nếu đã có Gold.
+
+### Phân tích và bản đồ
+
+- [Chất lượng dịch vụ](http://127.0.0.1:3000/dashboard/quality) dùng SLA lấy hàng. Khoảng ngày áp dụng cho màn này, xu hướng ngày và khối lượng theo giờ/thứ. KPI tổng quan và các so sánh toàn kỳ giữ nguyên khi đổi ngày. Ngày tính theo lúc nhận, năm tham chiếu 2021. Tăng trưởng chỉ so sánh các kỳ liền kề đủ ngày, không bù số 0 cho ngày thiếu.
+- [Bản đồ](http://127.0.0.1:3000/density) mở Jilin theo mặc định và lấy tối đa 5.000 ô cho từng thành phố. Chọn 2D/3D, màu, nghiệp vụ và ngưỡng tối thiểu. Ban đầu bản đồ hướng về ô nhiều tác vụ nhất. Chọn **Vừa khung** để thấy toàn bộ lưới, kéo để di chuyển và dùng cuộn hoặc nút +/− để thu phóng. KPI tính trên các ô đạt ngưỡng kể cả ngoài khung nhìn. Màu được chia theo căn bậc hai của giá trị tương đối trong tập lọc. Chiều cao tỷ lệ với tác vụ. Đây là lưới tọa độ địa lý vẽ bằng Canvas, không có nền đường hay theo dõi trực tiếp.
+- Mẫu thử tối đa 100.000 dòng/file thiếu một số vùng. Không dùng để so sánh nhu cầu thật. Nhóm nhân viên tách theo thành phố và nghiệp vụ. Scatter dùng các dòng nhân viên đã chọn. Thời lượng hợp lệ theo DE lớn hơn 0 và tối đa 24 giờ. Các bảng có nút CSV, biểu đồ Canvas hỗ trợ PNG. Kiểm tra lại cả hai vai trò khi thay đổi `public/insights.js`, `public/density.js`, `public/insights.css` hoặc `public/analysis.js`.
 
 ## Phối hợp qua Git
 
