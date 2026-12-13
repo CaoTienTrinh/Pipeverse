@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi" data-display-dock="off">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f0ef">
+  <title>Đăng nhập · VASHA Express</title>
+  <link rel="icon" href="assets/vasha-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+  <main class="login-panel" aria-labelledby="login-title">
+    <button class="theme-switch" id="theme-switch" type="button" aria-pressed="false" aria-label="Chuyển chế độ sáng hoặc tối">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <path d="M20.8 14.2a8.8 8.8 0 0 1-11-11 8.9 8.9 0 1 0 11 11Z"/>
+      </svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>
+      </svg>
+      <span aria-hidden="true">Tối</span>
+    </button>
+    <div class="illustration">
+      <img class="mascot" src="assets/vasha-login-mascot.png" width="620" height="775"
+           alt="Nhân vật VASHA lái xe giao hàng">
+    </div>
+    <div class="headlight" id="headlight" aria-hidden="true">
+      <div class="beam-edge"><div class="beam"></div></div>
+      <div class="lamp-glow"></div>
+    </div>
+    <div class="login-content">
+      <div class="heading">
+        <img class="brand-mark" src="assets/vasha-logo.svg" width="56" height="66" alt="">
+        <h1 id="login-title"><small>Chào mừng đến</small>VASHA Express</h1>
+      </div>
+
+      <form id="login-form">
+        <div class="credentials">
+          <div class="field">
+            <label class="sr-only" for="username">Tên đăng nhập</label>
+            <input id="username" name="username" autocomplete="username" placeholder="Tên đăng nhập" required>
+          </div>
+          <div class="field">
+            <label class="sr-only" for="password">Mật khẩu</label>
+            <div class="password-field">
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu" required>
+              <button id="password-toggle" type="button" aria-label="Hiện mật khẩu" aria-controls="password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
+                  <circle cx="12" cy="12" r="2.65"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="login-actions">
+          <button class="submit" type="submit">Đăng nhập</button>
+          <button class="account-help" id="account-help" type="button">Quên mật khẩu?</button>
+        </div>
+        <p class="status" id="login-status" role="alert"></p>
+      </form>
+      <section id="recovery-screen" class="account-screen" hidden>
+        <p>Liên hệ quản trị viên để được cấp mật khẩu tạm thời. Dùng mật khẩu đó để đăng nhập rồi đặt mật khẩu mới.</p>
+        <button id="back-to-login" class="account-help" type="button">Về đăng nhập</button>
+      </section>
+      <form id="change-form" class="account-screen" hidden>
+        <p id="change-note"></p>
+        <label>Mật khẩu hiện tại
+          <input name="current_password" type="password" autocomplete="current-password">
+        </label>
+        <label>Mật khẩu mới
+          <input name="new_password" type="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <label>Nhập lại mật khẩu mới
+          <input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <p class="status" id="change-status" role="alert"></p>
+        <div class="login-actions">
+          <button class="submit" type="submit">Lưu mật khẩu</button>
+          <button class="account-help" id="cancel-change" type="button">Quay lại</button>
+        </div>
+      </form>
+      <p class="account-policy"><a href="/dieu-khoan.html">Điều khoản &amp; Chính sách</a></p>
+    </div>
+  </main>
+
+  <script src="/preferences.js"></script>
+  <script src="demo-accounts.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>

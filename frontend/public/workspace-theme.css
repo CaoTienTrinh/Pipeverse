@@ -1,0 +1,116 @@
+#vasha-admin {
+  --va-ink: #193b3a;
+  --va-teal: #347871;
+  --va-soft: #dff4eb;
+}
+
+#vasha-admin {
+  --va-gutter: clamp(20px, 4vw, 80px);
+}
+#vasha-admin .va-header-inner,
+#vasha-admin #va-main {
+  max-width: none;
+}
+#vasha-admin .va-footer {
+  padding: 32px var(--va-gutter);
+  background: #193b3a;
+  color: #dff4eb;
+  font-size: 15px;
+}
+#vasha-admin .va-footer strong {
+  color: #fff;
+  font-size: 20px;
+}
+#vasha-admin .va-footer p {
+  margin-top: 5px;
+}
+@media (min-width: 901px) {
+  #vasha-admin .va-welcome {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: clamp(24px, 4vw, 88px);
+  }
+  #vasha-admin .va-welcome h1 {
+    font-size: clamp(48px, 4vw, 76px);
+  }
+  #vasha-admin .va-intro {
+    max-width: 56ch;
+  }
+}
+
+#vasha-admin .va-page-scroll,
+#vasha-admin:has(.va-ai-dock[data-agent-context="analysis"]) .va-page-scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  max-height: none;
+  overflow: visible;
+}
+#vasha-admin #va-main {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+}
+#vasha-admin .va-header-inner { padding-block: 13px; }
+#vasha-admin .va-brand { font-size: 21px; font-weight: 750; }
+#vasha-admin .va-brand img { width: 37px; height: 44px; }
+#vasha-admin .va-nav button {
+  position: relative;
+  padding-block: 8px;
+  font-size: 16px;
+  font-weight: 650;
+  color: #254340;
+}
+#vasha-admin .va-nav button[aria-current="page"] { color: #286d65; text-decoration: none; }
+#vasha-admin .va-nav button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 3px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+}
+#vasha-admin .va-footer a { color: #fff; text-underline-offset: 4px; }
+#vasha-admin .va-password-link { display: inline-block; margin-top: 14px; }
+@media (min-width: 901px) and (min-height: 660px) {
+  #vasha-admin #va-main[data-view="home"] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: clamp(14px, 2.2vh, 30px);
+  }
+  #vasha-admin #va-main[data-view="home"] .va-welcome {
+    padding: 0 0 clamp(16px, 2.5vh, 32px);
+    gap: clamp(24px, 4vw, 74px);
+  }
+  #vasha-admin #va-main[data-view="home"] .va-welcome h1 {
+    font-size: clamp(36px, min(4vw, 6.7vh), 68px);
+    text-wrap: balance;
+  }
+  #vasha-admin #va-main[data-view="home"] .va-welcome figure {
+    max-width: min(100%, 69vh);
+    width: 100%;
+    justify-self: center;
+  }
+  #vasha-admin #va-main[data-view="home"] .va-intro { margin-top: 12px !important; }
+  #vasha-admin #va-main[data-view="home"] .va-actions { margin-top: 14px; }
+  #vasha-admin #va-main[data-view="home"] .va-start { padding-top: 14px; }
+  #vasha-admin #va-main[data-view="home"] .va-start-head { margin-bottom: 0; }
+  #vasha-admin #va-main[data-view="home"] .va-module { padding-block: clamp(8px, 1.45vh, 15px); }
+  #vasha-admin .va-footer { padding-block: 18px; }
+}
+@media (max-width: 900px) {
+  #vasha-admin .va-nav button { font-size: 14px; }
+  #vasha-admin .va-brand { font-size: 18px; }
+  #vasha-admin .va-brand img { width: 32px; height: 38px; }
+}
+
+@media (min-width: 1050px) {
+  #vasha-admin .va-header-inner { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  #vasha-admin .va-brand { justify-self: start; }
+  #vasha-admin .va-nav { justify-content: center; }
+  #vasha-admin .va-session { justify-self: end; }
+}
+@media (max-width: 900px) {
+  #vasha-admin .va-nav { justify-content: center; flex-wrap: wrap; gap: 8px 21px; }
+}

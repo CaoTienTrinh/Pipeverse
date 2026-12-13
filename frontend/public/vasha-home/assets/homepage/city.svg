@@ -1,0 +1,29 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="223" height="197" viewBox="0 0 223 197" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="City">
+<path id="Vector" d="M0 153L127 97L223 129L96 188L0 153Z" fill="#A9F0DD"/>
+<path id="Vector_2" d="M0 153L96 188L223 129V137L96 197L0 162V153Z" fill="#55BFAE"/>
+<g id="City-Tower">
+<path id="Vector_3" d="M76 31L124 13V131L76 151V31Z" fill="#75D6C3"/>
+<path id="Vector_4" d="M38 18L76 31V151L38 136V18Z" fill="#DDF7EC"/>
+<path id="Vector_5" d="M38 18L86 0L124 13L76 31L38 18Z" fill="#FFFEF5"/>
+<path id="Vector_6" d="M52 17L86 5L110 13L76 26L52 17Z" fill="#B7E6D7"/>
+<path id="Vector_7" d="M87 44L113 34M87 65L113 55M87 86L113 76M87 107L113 97M87 128L113 118" stroke-width="5" stroke="#279D93"/>
+<path id="Vector_8" d="M49 37L64 42M49 58L64 63M49 79L64 84M49 100L64 105M49 121L64 126" stroke-width="5" stroke="#9CDCCE"/>
+</g>
+<g id="City-Midrise">
+<path id="Vector_9" d="M155 74L193 58V145L155 162V74Z" fill="#10C5BF"/>
+<path id="Vector_10" d="M120 62L155 74V162L120 150V62Z" fill="#C5F3E4"/>
+<path id="Vector_11" d="M120 62L158 46L193 58L155 74L120 62Z" fill="#FFFEF5"/>
+<path id="Vector_12" d="M137 59L157 51L177 58L157 66L137 59Z" fill="#9DDCCE"/>
+<path id="Vector_13" d="M164 87L184 78M164 104L184 95M164 121L184 112M164 138L184 129" stroke-width="4" stroke="#087B77"/>
+<path id="Vector_14" d="M129 80L146 86M129 97L146 103M129 114L146 120M129 131L146 137" stroke-width="4" stroke="#75CBB8"/>
+</g>
+<g id="City-Lowrise">
+<path id="Vector_15" d="M8 117L47 100L83 113L45 131L8 117Z" fill="#FFFDF2"/>
+<path id="Vector_16" d="M8 117L45 131V168L8 154V117Z" fill="#D9F3E5"/>
+<path id="Vector_17" d="M45 131L83 113V150L45 168V131Z" fill="#49C6B5"/>
+<path id="Vector_18" d="M54 138L73 129V148L54 157V138Z" fill="#087B77"/>
+<path id="Vector_19" d="M16 128L36 136V147L16 139V128Z" fill="#7FD7C3"/>
+</g>
+</g>
+</svg>
