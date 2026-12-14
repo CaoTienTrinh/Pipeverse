@@ -47,6 +47,12 @@ Trên macOS, nếu Docker Desktop đang dùng context `desktop-linux`, có thể
 
 Hai trang User và Admin có CSS và JavaScript viết trực tiếp trong HTML. Khi cùng sửa một trang, hãy thống nhất trước ai phụ trách phần header, hồ sơ hoặc quản trị. Ưu tiên sửa tệp dùng chung nếu chức năng đã nằm ở đó.
 
+Trên trang chủ, **Cài đặt giao diện → Chuyển động** có hai lựa chọn. **Theo thiết bị** tôn trọng chế độ giảm chuyển động của hệ điều hành. **Tạm dừng** dừng hoạt cảnh tự chạy và chuyển động khi rê chuột. Trình duyệt lưu lựa chọn trong `localStorage` với khóa `vasha-home-motion` (`auto` hoặc `paused`). Các trang khác không dùng tùy chọn này.
+
+### Bảng màu trang chủ đã chốt
+
+Dùng các biến trong `public/vasha-home/homepage.css` cho cả hai giao diện. Giữ nền xanh đậm `--deep` (#063E3C) cho nhãn **Tính năng**, **Khám phá hệ thống** và **Cách hoạt động**, với chữ vàng `--signal` (#FFC940). Dùng cùng màu vàng cho nút chính. Các màu bổ trợ gồm cyan `--cyan` (#2EC7BD), san hô `--coral` (#FF9877) và kem `--cream` (#FFF7E6). Với chữ và nền thay đổi theo giao diện, dùng các biến theo vai trò như `--ink`, `--muted` và `--wash`.
+
 ### Tài khoản và hồ sơ
 
 - Tên đăng nhập quản trị ban đầu là `admin`. Nhận mật khẩu khởi tạo qua kênh nội bộ. Admin và User mới phải đổi mật khẩu lần đầu.

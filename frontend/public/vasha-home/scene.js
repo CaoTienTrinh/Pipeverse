@@ -9,6 +9,7 @@
   function route(d) {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', d);
+    path.line = new Path2D(d);
     return path;
   }
   const bay = route('M690 357 L744 379');
@@ -82,7 +83,7 @@
   function street(path, width) {
     ctx.save();
     ctx.clip(pavement);
-    const line = new Path2D(path.getAttribute('d'));
+    const line = path.line;
     for (const [size,ink] of [[width+7,'#f7fff5'],[width,'#478e89'],[2,'#d5f8e8']]) {
       ctx.lineWidth = size;
       ctx.strokeStyle = ink;
@@ -202,7 +203,7 @@
     ctx.strokeStyle = '#ffca4e';
     ctx.lineWidth = 4;
     ctx.setLineDash([progress * routeLength,routeLength]);
-    ctx.stroke(new Path2D(deliveryRoute.getAttribute('d')));
+    ctx.stroke(deliveryRoute.line);
     ctx.restore();
     ctx.save();
     ctx.globalAlpha *= ease(clamp(Math.min(t,1-t)*9));
@@ -358,33 +359,44 @@
   }
 
   let elapsed = 0, last = 0, frame = 0, visible = false;
+  const stages = [loading, transport, delivery];
+  const paused = () => reduced.matches || document.documentElement.dataset.homeMotion === 'paused';
+  let previousStage = -1;
   function draw() {
     ctx.clearRect(0,0,1180,510);
     const position = (elapsed % cycleMs) / stepMs;
     const stage = Math.floor(position);
-    const t = position - stage;
+    // A manually selected stage should show the van, not the fade at time zero.
+    const t = paused() && position === stage ? .5 : position - stage;
     const color = Math.floor(elapsed / cycleMs) % 2 ? '#f8bc39' : '#16bdb2';
-    steps.forEach((button,i) => {
-      if (i === stage && !button.hasAttribute('aria-current')) button.setAttribute('aria-current','step');
-      if (i !== stage) button.removeAttribute('aria-current');
-      button.style.setProperty('--progress',clamp(position-i));
-    });
+    if (previousStage !== stage) {
+      steps.forEach((button,i) => {
+        if (i === stage) button.setAttribute('aria-current','step');
+        else button.removeAttribute('aria-current');
+        button.style.setProperty('--progress', i < stage ? 1 : 0);
+      });
+      previousStage = stage;
+    }
+    steps[stage].style.setProperty('--progress', t);
     ctx.save();
     ctx.globalAlpha = .85 + .15 * ease(clamp(Math.min(t,1-t)*15));
-    [loading,transport,delivery][stage](t,color);
+    stages[stage](t,color);
     ctx.restore();
   }
   function tick(now) {
-    if (last) elapsed += Math.min(64,now-last);
-    last = now;
-    draw();
+    // Match the scooter's frame budget instead of redrawing at 120 Hz.
+    if (!last || now - last >= 1000 / 32) {
+      if (last) elapsed += Math.min(80, now - last);
+      last = now;
+      draw();
+    }
     frame = requestAnimationFrame(tick);
   }
   function sync() {
     cancelAnimationFrame(frame);
     last = 0;
-    const enabled = !reduced.matches && [warehouse,city].every(img => img.naturalWidth > 0);
-    scene.classList.toggle('is-animated',enabled);
+    const enabled = [warehouse,city].every(img => img.naturalWidth > 0);
+    scene.classList.toggle('is-animated',enabled && visible);
     for (const button of steps) {
       button.disabled = !enabled;
       if (!enabled) {
@@ -393,10 +405,11 @@
       }
     }
     if (!enabled) {
+      previousStage = -1;
       ctx.clearRect(0,0,1180,510);
     } else if (visible && !document.hidden) {
       draw();
-      frame = requestAnimationFrame(tick);
+      if (!paused()) frame = requestAnimationFrame(tick);
     }
   }
   steps.forEach((button,index) => button.addEventListener('click', () => {
@@ -405,7 +418,8 @@
   }));
   for (const img of [warehouse,city]) img.addEventListener('load',sync);
   new ResizeObserver(() => {
-    const scale = Math.min(2, Math.max(devicePixelRatio, 1180 / scene.clientWidth));
+    if (!scene.clientWidth) return;
+    const scale = Math.min(2, Math.max(devicePixelRatio, 1180 / scene.clientWidth), 2360 / scene.clientWidth);
     canvas.width = Math.round(scene.clientWidth * scale);
     canvas.height = Math.round(scene.clientHeight * scale);
     ctx.setTransform(canvas.width/1180,0,0,canvas.height/510,0,0);
@@ -417,4 +431,5 @@
   }).observe(scene);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',sync);
+  window.addEventListener('vasha-home-motion', sync);
 })();
