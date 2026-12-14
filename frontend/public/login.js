@@ -22,11 +22,12 @@ function positionHeadlight() {
     return;
   }
   const width = height * 620 / 775;
-  const mirrored = screen !== 'login' && matchMedia('(min-width: 721px)').matches;
+  const driving = Number(mascot.style.getPropertyValue('--facing'));
+  const mirrored = driving ? driving < 0 : screen !== 'login';
   const x = image.left - bounds.left + (image.width - width) / 2 + width * (mirrored ? .34 : .66);
   const y = image.top - bounds.top + (image.height - height) / 2 + height * .47;
-  const dx = target.left + target.width / 2 - bounds.left - x;
-  const dy = target.top + target.height / 2 - bounds.top - y;
+  const dx = driving ? driving * width * .8 : target.left + target.width / 2 - bounds.left - x;
+  const dy = driving ? height * .04 : target.top + target.height / 2 - bounds.top - y;
   const distance = Math.hypot(dx, dy);
   if (distance < 1) return;
   const ux = dx / distance;
@@ -80,14 +81,50 @@ const title = document.getElementById('login-title');
 const changeStatus = document.getElementById('change-status');
 let driveAnimation;
 let beamFrame;
+const dust = document.querySelector('.wheel-dust');
+
+function kickUpDust(direction, speed) {
+  const bike = mascot.getBoundingClientRect();
+  const layer = dust.getBoundingClientRect();
+  const height = Math.min(bike.height, bike.width * 775 / 620);
+  const x = bike.left - layer.left + bike.width / 2 - direction * height * .17;
+  const y = bike.top - layer.top + bike.height / 2 + height * .42;
+  for (const grain of [false, true, true]) {
+    const puff = document.createElement('i');
+    const size = grain
+      ? height * (.006 + Math.random() * .01)
+      : height * (.055 + Math.random() * .065) + Math.min(38, height * .08);
+    const drift = -direction * height * (.035 + Math.random() * .12) * speed;
+    // Keep grit low while the smoke rises to the rear body panel.
+    const rise = grain
+      ? height * (.015 + Math.random() * .065) * speed
+      : height * (.14 + Math.random() * .025) * (.8 + .2 * speed);
+    puff.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;font-size:${size}px`;
+    dust.append(puff);
+    const burst = puff.animate([
+      { transform: 'translate(0, 0) scale(.25)', opacity: 0 },
+      { transform: `translate(${drift * .45}px, ${-rise * .5}px) scale(1)`, opacity: (grain ? .8 : .36) * speed, offset: .3 },
+      ...grain ? [] : [{
+        transform: `translate(${drift * .8}px, ${-rise * .8}px) scale(1.28)`,
+        opacity: .26 * speed, offset: .65,
+      }],
+      { transform: `translate(${drift}px, ${grain ? 0 : -rise}px) scale(${grain ? .4 : 1.6})`, opacity: 0 },
+    ], { duration: (grain ? 300 : 470) + Math.random() * 160, easing: 'ease-out' });
+    burst.onfinish = () => puff.remove();
+  }
+}
 
 function openWorkspace(account) {
   location.assign(account.role === 'ADMIN' ? '/vasha-admin.html' : '/vasha-user.html');
 }
 
 function showScreen(screen) {
+  const switchingRecovery = (panel.dataset.screen === 'login' && screen === 'forgot') ||
+    (panel.dataset.screen === 'forgot' && screen === 'login');
+  dust.replaceChildren();
   const before = mascot.getBoundingClientRect();
   driveAnimation?.cancel();
+  mascot.style.removeProperty('--facing');
   cancelAnimationFrame(beamFrame);
   panel.dataset.screen = screen;
   form.hidden = screen !== 'login';
@@ -98,16 +135,31 @@ function showScreen(screen) {
   const after = mascot.getBoundingClientRect();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && before.width && after.width &&
       (before.x !== after.x || before.y !== after.y)) {
-    const dx = before.x - after.x;
+    const dx = before.x - after.x + (before.width - after.width) / 2;
     const dy = before.y - after.y;
+    const direction = -Math.sign(dx);
+    if (direction) mascot.style.setProperty('--facing', direction);
     driveAnimation = mascot.animate([
       { translate: `${dx}px ${dy}px`, rotate: '0deg', offset: 0, easing: 'ease-in' },
       { translate: `${dx * .82}px ${dy * .82 - 3}px`, rotate: dx < 0 ? '-1.5deg' : '1.5deg', offset: .26 },
       { translate: `${dx * .19}px ${dy * .19 - 2}px`, rotate: dx < 0 ? '1deg' : '-1deg', offset: .72, easing: 'ease-out' },
       { translate: '0 0', rotate: '0deg', offset: 1 },
     ], { duration: 1160 });
+    driveAnimation.onfinish = () => {
+      mascot.style.removeProperty('--facing');
+      positionHeadlight();
+    };
+    let lastX = before.left + before.width / 2;
     const track = () => {
       positionHeadlight();
+      const bike = mascot.getBoundingClientRect();
+      const center = bike.x + bike.width / 2;
+      // Emit by distance travelled so the trail thins out as the bike slows.
+      if (switchingRecovery && direction && Math.abs(center - lastX) >= Math.min(bike.width * .06, Math.abs(dx) / 10)) {
+        const progress = driveAnimation.effect.getComputedTiming().progress ?? 1;
+        kickUpDust(direction, Math.sin(Math.PI * progress));
+        lastX = center;
+      }
       if (driveAnimation?.playState === 'running') beamFrame = requestAnimationFrame(track);
     };
     beamFrame = requestAnimationFrame(track);

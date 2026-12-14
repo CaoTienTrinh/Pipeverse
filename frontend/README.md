@@ -42,7 +42,7 @@ Trên macOS, nếu Docker Desktop đang dùng context `desktop-linux`, có thể
 | Tài khoản demo và phiên đăng nhập | `public/demo-accounts.js` |
 | Giao diện theo vai trò, hồ sơ | `public/vasha-user.html`, `public/vasha-admin.html` |
 | Phân tích dùng chung | `public/analysis.js`, `public/analysis.css` |
-| Giao diện, ngôn ngữ và chính sách | `public/workspace-theme.css`, `public/preferences.*`, `public/dieu-khoan.html`, `public/policy.css` |
+| Giao diện, ngôn ngữ và chính sách | `public/workspace-theme.css`, `public/preferences.*`, `public/dieu-khoan.html`, `public/quyen-rieng-tu.html`, `public/luu-tru.html`, `public/policy.*`, `public/assets/policy.svg` |
 | Định tuyến và proxy | `serve.py` |
 
 Hai trang User và Admin có CSS và JavaScript viết trực tiếp trong HTML. Khi cùng sửa một trang, hãy thống nhất trước ai phụ trách phần header, hồ sơ hoặc quản trị. Ưu tiên sửa tệp dùng chung nếu chức năng đã nằm ở đó.
@@ -63,8 +63,9 @@ Trình duyệt gửi `GET /api/logistics/<endpoint>` tới cổng 3000. Proxy ch
 ### Phân tích và bản đồ
 
 - [Chất lượng dịch vụ](http://127.0.0.1:3000/dashboard/quality) dùng SLA lấy hàng. Khoảng ngày áp dụng cho màn này, xu hướng ngày và khối lượng theo giờ/thứ. KPI tổng quan và các so sánh toàn kỳ giữ nguyên khi đổi ngày. Ngày tính theo lúc nhận, năm tham chiếu 2021. Tăng trưởng chỉ so sánh các kỳ liền kề đủ ngày, không bù số 0 cho ngày thiếu.
-- [Bản đồ](http://127.0.0.1:3000/density) mở Jilin theo mặc định và lấy tối đa 5.000 ô cho từng thành phố. Chọn 2D/3D, màu, nghiệp vụ và ngưỡng tối thiểu. Ban đầu bản đồ hướng về ô nhiều tác vụ nhất. Chọn **Vừa khung** để thấy toàn bộ lưới, kéo để di chuyển và dùng cuộn hoặc nút +/− để thu phóng. KPI tính trên các ô đạt ngưỡng kể cả ngoài khung nhìn. Màu được chia theo căn bậc hai của giá trị tương đối trong tập lọc. Chiều cao tỷ lệ với tác vụ. Đây là lưới tọa độ địa lý vẽ bằng Canvas, không có nền đường hay theo dõi trực tiếp.
-- Mẫu thử tối đa 100.000 dòng/file thiếu một số vùng. Không dùng để so sánh nhu cầu thật. Nhóm nhân viên tách theo thành phố và nghiệp vụ. Scatter dùng các dòng nhân viên đã chọn. Thời lượng hợp lệ theo DE lớn hơn 0 và tối đa 24 giờ. Các bảng có nút CSV, biểu đồ Canvas hỗ trợ PNG. Kiểm tra lại cả hai vai trò khi thay đổi `public/insights.js`, `public/density.js`, `public/insights.css` hoặc `public/analysis.js`.
+- [Bản đồ 3D](http://127.0.0.1:3000/density) dùng MapLibre GL JS 5.6.2 đóng gói trong `public/vendor/maplibre/`. Khởi động lại `serve.py` sau khi cập nhật. Cần WebGL 2, Internet cho OpenFreeMap, FastAPI cổng 8080 và Silver. Phân tích → Luồng dữ liệu cần Prefect cổng 4200. Đọc [hướng dẫn MAP-01 V4 và kết quả nghiệm thu](../docs/spatial/v4/README.md).
+- Bản đồ mở ở Tất cả thành phố. Trong `/api/logistics/`, các endpoint đọc gồm `map-geography`, `map-overview`, `map-tasks` và `map-pipeline`. Biến môi trường `VASHA_MAP_CITIES` giới hạn các API địa lý và tác vụ cho cả tiến trình, ví dụ `VASHA_MAP_CITIES=Jilin,Yantai python3 frontend/serve.py` từ gốc repo. Chỉ chạy cục bộ với dữ liệu thử. Máy chủ chưa xác thực theo vai trò.
+- Mẫu thử tối đa 100.000 dòng/file thiếu một số vùng. Không dùng để so sánh nhu cầu thật. Nhóm nhân viên tách theo thành phố và nghiệp vụ. Scatter dùng các dòng nhân viên đã chọn. Thời lượng hợp lệ theo DE lớn hơn 0 và tối đa 24 giờ. Các bảng có nút CSV, biểu đồ Canvas hỗ trợ PNG. Kiểm tra lại cả hai vai trò khi thay đổi `public/insights.js`, `public/spatial.js`, `public/spatial.css`, `public/insights.css` hoặc `public/analysis.js`.
 
 ## Phối hợp qua Git
 

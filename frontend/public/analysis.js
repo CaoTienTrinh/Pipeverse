@@ -1,3 +1,12 @@
+// Shared by workspace navigation and analytics tabs. Filters refresh in place.
+function enterView(target) {
+  if (!target?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  target.animate([
+    { opacity: .6, transform: 'translateY(6px)' },
+    { opacity: 1, transform: 'translateY(0)' },
+  ], { duration: 210, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+}
+
 const VashaAnalysis = (() => {
   const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
   const format = value => value == null ? '—' : number.format(value);
@@ -125,10 +134,11 @@ const VashaAnalysis = (() => {
     }
 
     function draw() {
-      const width = plot.clientWidth;
-      const height = plot.clientHeight;
+      const unit = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+      const width = plot.clientWidth / unit;
+      const height = plot.clientHeight / unit;
       if (!width || !height) return;
-      const scale = window.devicePixelRatio || 1;
+      const scale = (window.devicePixelRatio || 1) * unit;
       if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) {
         canvas.width = Math.round(width * scale);
         canvas.height = Math.round(height * scale);
@@ -172,8 +182,8 @@ const VashaAnalysis = (() => {
         ctx.closePath();
         ctx.fill();
       }
-      area(deliveryTotal, () => 0, '#c6e7dd');
-      area(total, deliveryTotal, '#f9e7a5');
+      area(deliveryTotal, () => 0, dark ? '#50bca9' : '#c6e7dd');
+      area(total, deliveryTotal, dark ? '#deb45b' : '#f9e7a5');
       ctx.beginPath();
       rows.forEach((row, index) => ctx.lineTo(x(index), y(total(row))));
       ctx.strokeStyle = ink;
@@ -222,7 +232,7 @@ const VashaAnalysis = (() => {
   }
 
   const modes = ['delivery', 'pickup'];
-  const views = { trends: 'Xu hướng giao nhận theo ngày', regions: 'So sánh khu vực', operations: 'Chi tiết vận hành', quality: 'Chất lượng dịch vụ' };
+  const views = { trends: 'Số tác vụ giao nhận theo ngày', regions: 'So sánh khu vực', operations: 'Chi tiết vận hành', quality: 'Chất lượng dịch vụ' };
   const minutes = value => value == null ? '—' : format(value) + (document.documentElement.lang === 'en' ? ' min' : ' phút');
 
   function regionRows(data, modeData, city, taskType) {
@@ -234,8 +244,9 @@ const VashaAnalysis = (() => {
       const totals = modes.map(mode => all
         ? modeData.by_city.find(item => item.city === row.city && item.task_type === mode)?.task_count
         : row.task_type === mode ? row.task_count : null);
-      const total = modeData.overall.reduce((sum, item) => sum + item.task_count, 0);
-      const share = all && taskType === 'all' && total ? ` · ${format(row.task_count * 100 / total)}%` : '';
+      const total = all ? modeData.overall.reduce((sum, item) => sum + item.task_count, 0)
+        : data.by_city.find(item => item.city === city)?.task_count;
+      const share = (!all || taskType === 'all') && total ? ` · ${format(row.task_count * 100 / total)}%` : '';
       return {
         label: all ? row.city : `Vùng ${row.region_id} · ${labels[row.task_type]}`,
         tasks: row.task_count,
@@ -334,7 +345,7 @@ const VashaAnalysis = (() => {
 
   const scopeNote = 'Phạm vi: toàn bộ thời gian trong kho dữ liệu';
   const regionalNote = 'Giao / lấy · Tỷ trọng · Nhân viên · Tải công việc · Thời gian xử lý';
-  let page = Object.hasOwn(views, filters.get('section')) ? filters.get('section') : 'overview';
+  let page = (Object.hasOwn(views, filters.get('section')) || Object.hasOwn(Spatial.sections, filters.get('section'))) ? filters.get('section') : 'overview';
   const operationFilters = { granularity: 'hourly', courierType: null, limit: '30', sort: 'total_tasks', duration: 'delivery' };
   let container;
   window.addEventListener('vasha-language', () => {
@@ -343,7 +354,8 @@ const VashaAnalysis = (() => {
     if (main?.dataset.view === 'map') VashaAnalysis.map(main);
   });
 
-  function setPage(next, anchor = '') {
+  function setPage(next, anchor = '', activeArea = null) {
+    const switching = page !== next && container.querySelector('.vx-tabs');
     if (page !== next) window.scrollTo(0, 0);
     page = next;
     const url = new URL(location.href);
@@ -353,7 +365,8 @@ const VashaAnalysis = (() => {
     else url.searchParams.set('section', next);
     url.hash = anchor;
     history.replaceState(null, '', url);
-    render(container, anchor);
+    render(container, anchor, activeArea);
+    if (switching) enterView(container.querySelector('.analysis-filters'));
   }
 
   function jump(text, section, className, anchor = '') {
@@ -383,7 +396,8 @@ const VashaAnalysis = (() => {
     return field;
   }
 
-  function render(main, anchor = location.hash.slice(1)) {
+  let filtersOpen;
+  function render(main, anchor = location.hash.slice(1), activeArea = null) {
     container = main;
     request?.abort();
     request = new AbortController();
@@ -397,29 +411,53 @@ const VashaAnalysis = (() => {
     const validDates = !from || !to || from <= to;
     const query = { city, task_type: taskType };
     const period = { city, date_from: from, date_to: to };
-    const area = element('div', null, `analysis-view${overview ? '' : ' analysis-detail-view'}`);
-    main.replaceChildren(area);
-    const heading = element('header', null, 'analysis-heading');
-    if (!overview) heading.append(element('p', `VASHA Express · ${city || 'Tất cả thành phố'}`, 'analysis-overline'));
-    heading.append(element('h1', overview ? 'Phân tích hoạt động giao nhận' : views[view]));
-    heading.append(overview
-      ? element('p', 'Theo dõi khối lượng tác vụ, tải công việc và thời gian xử lý theo khu vực.', 'analysis-note')
-      : jump('Về Phân tích', 'overview', 'analysis-button'));
-    area.append(heading);
-    const tabs = element('nav', null, 'vx-tabs');
-    for (const [id, title] of Object.entries({overview:'Tổng quan', trends:'Nhu cầu', regions:'Khu vực', operations:'Vận hành', quality:'Chất lượng dịch vụ'})) {
-      const link = jump(title, id);
-      if (id === view) link.setAttribute('aria-current', 'page');
-      tabs.append(link);
+    const area = activeArea || element('div', null, `analysis-view${overview ? '' : ' analysis-detail-view'}`);
+    if (!activeArea) {
+      main.replaceChildren(area);
+      const modules = element('nav', null, 'vx-tabs sp-modules');
+      for (const [id, name] of Object.entries({overview:'Vận hành', ...Spatial.sections})) {
+        const item = VashaIcons.add(jump(name, id), id);
+        if (id === (Object.hasOwn(Spatial.sections,view) ? view : 'overview')) item.setAttribute('aria-current','page');
+        modules.append(item);
+      }
+      area.append(modules);
+      if (Object.hasOwn(Spatial.sections,view)) return Spatial.moduleView(area,view,signal);
+      const heading = element('header', null, 'analysis-heading');
+      heading.append(element('h1', overview ? 'Phân tích hoạt động giao nhận' : views[view]));
+      heading.append(element('p', overview
+        ? 'Theo dõi khối lượng tác vụ, tải công việc và thời gian xử lý theo khu vực.'
+        : city || 'Tất cả thành phố', 'analysis-note'));
+      area.append(heading);
+      const tabs = element('nav', null, 'vx-tabs');
+      tabs.setAttribute('aria-label', 'Phân tích hoạt động giao nhận');
+      for (const [id, title] of Object.entries({overview:'Tổng quan', trends:'Nhu cầu', regions:'Khu vực', operations:'Chi tiết vận hành', quality:'Chất lượng dịch vụ'})) {
+        const link = jump(title, id);
+        if (id === view) link.setAttribute('aria-current', 'page');
+        tabs.append(link);
+      }
+      area.append(tabs);
+      if (typeof VashaInsights !== 'function') {
+        const english = document.documentElement.lang === 'en';
+        const message = element('p', english ? 'Charts failed to load.' : 'Không tải được thành phần biểu đồ.', 'analysis-status');
+        message.setAttribute('role', 'alert');
+        const retry = element('button', english ? 'Retry' : 'Thử lại', 'analysis-button');
+        retry.type = 'button';
+        retry.onclick = () => location.reload();
+        area.append(message, retry);
+        return;
+      }
     }
-    area.append(tabs);
     const extra = VashaInsights({element, panel, metrics, table, read, signal, city, format, taskType});
 
     const fieldChoices = [['all', 'Tất cả nghiệp vụ'], ...modes.map(mode => [mode, labels[mode]])];
-    const status = element('p', 'Đang tải dữ liệu…', 'analysis-status');
+    const selection = [city, view !== 'quality' && labels[taskType],
+      view !== 'regions' && from && '≥ '+dateLabel(from),
+      view !== 'regions' && to && '≤ '+dateLabel(to)].filter(Boolean);
+    const summaryText = selection.join(' · ') || (document.documentElement.lang === 'en' ? 'All data' : 'Toàn bộ dữ liệu');
+    const status = area.querySelector('.analysis-status') || element('p', 'Đang tải dữ liệu…', 'analysis-status');
     status.setAttribute('role', 'status');
 
-    {
+    if (!activeArea) {
       const form = element('form', null, 'analysis-filters analysis-panel');
       const grid = element('div', null, 'analysis-filter-grid');
       function field(label, name, value) {
@@ -428,17 +466,19 @@ const VashaAnalysis = (() => {
         input.name = name;
         input.type = name.startsWith('date_') ? 'date' : 'text';
         input.value = value;
-        input.addEventListener('change', () => { filters.set(name, input.value); setPage(view); });
+        input.addEventListener('change', () => { filters.set(name, input.value); setPage(view, '', area); });
         wrapper.append(input);
         return wrapper;
       }
-      function update(key, value) { filters.set(key, value); setPage(view); }
+      function update(key, value) { filters.set(key, value); setPage(view, '', area); }
       const reset = element('button', 'Đặt lại', 'analysis-button');
       reset.type = 'button';
       reset.onclick = () => {
         operationFilters.courierType = null;
+        for (const input of grid.querySelectorAll('input')) input.value = '';
+        for (const select of grid.querySelectorAll('select')) select.selectedIndex = 0;
         for (const key of ['city', 'task_type', 'date_from', 'date_to']) filters.delete(key);
-        setPage(view);
+        setPage(view, '', area);
       };
       grid.append(control('Thành phố', [['', 'Tất cả thành phố'], ...cities.map(value => [value, value])], city, value => update('city', value)));
       if (view !== 'quality') grid.append(control('Nguồn tác vụ', fieldChoices, taskType, value => {
@@ -446,24 +486,58 @@ const VashaAnalysis = (() => {
         update('task_type', value);
       }));
       if (view !== 'regions') grid.append(field('Từ ngày', 'date_from', from), field('Đến ngày', 'date_to', to));
-      grid.append(reset);
       form.addEventListener('submit', event => event.preventDefault());
-      form.append(element('h2', 'Bộ lọc'), grid, element('p',
-        extra.scope(view), 'analysis-note'));
-      area.append(form);
+      const toggle = element('button', 'Bộ lọc', 'vx-filter-toggle');
+      toggle.type = 'button';
+      grid.id = 'analysis-fields';
+      toggle.setAttribute('aria-controls', grid.id);
+      const summary = element('span', summaryText, 'vx-filter-summary');
+      const note = element('p', extra.scope(view), 'analysis-note');
+      function expand(open) {
+        toggle.setAttribute('aria-expanded', String(open));
+        grid.hidden = note.hidden = !open;
+        summary.hidden = open;
+      }
+      toggle.onclick = () => {
+        filtersOpen = grid.hidden;
+        expand(filtersOpen);
+      };
+      expand(filtersOpen ?? !matchMedia('(max-width: 760px), (max-height: 540px)').matches);
+      form.append(toggle, summary, grid, reset, note);
+      area.append(form, status);
+    } else {
+      if (!overview) area.querySelector('.analysis-heading p').textContent = city || 'Tất cả thành phố';
+      area.querySelector('.vx-filter-summary').textContent = summaryText;
+      for (const link of area.querySelectorAll('.vx-tabs a')) {
+        const url = new URL(link.href);
+        for (const key of ['city','task_type','date_from','date_to']) {
+          if (filters.get(key)) url.searchParams.set(key,filters.get(key));
+          else url.searchParams.delete(key);
+        }
+        link.href = url.href;
+      }
     }
-    area.append(status);
     const content = element('div', null, 'analysis-content');
-    area.append(content);
+    // Keep the previous charts in layout until the new selection is ready.
+    const previous = area.querySelector(':scope > .analysis-content');
+    if (previous) {
+      previous.setAttribute('aria-busy', 'true');
+      previous.inert = true;
+      status.replaceChildren();
+      status.classList.remove('vx-loading');
+    } else area.append(content);
+    function publish() {
+      if (previous) previous.replaceWith(content);
+    }
 
     const readModes = () => read('compare-modes', { city }, signal);
     const trend = mode => read('time-trend', { ...period, task_type: mode }, signal);
-    const regions = () => read('regions', { ...query, top_regions: '25' }, signal);
+    const regions = () => read('regions', { ...query, top_regions: city ? '200' : '25' }, signal);
     async function trendBlock() {
       const section = element('section', null, 'analysis-panel analysis-trend-panel');
       const head = element('div', null, 'analysis-panel-head');
       const title = element('h2');
-      title.append(overview ? jump(views.trends, 'trends') : document.createTextNode('Xu hướng giao và lấy hàng'));
+      title.append(overview ? jump(views.trends, 'trends') : document.createTextNode(views.trends));
       head.append(title);
       if (overview) head.append(jump('Nhu cầu', 'trends', 'analysis-button analysis-pill'));
       section.append(head, element('p', 'Giao hàng · Lấy hàng · Tổng tác vụ', 'analysis-note'));
@@ -482,7 +556,8 @@ const VashaAnalysis = (() => {
 
     async function draw() {
       try {
-        status.classList.add('vx-loading');
+        if (!previous) status.classList.add('vx-loading');
+        let secondary;
         if (overview) {
           const [modeData, courierData, regional, trending] = await Promise.all([
             readModes(), read('couriers', { city, task_type: 'all', limit: '1' }, signal), regions(), trendBlock(),
@@ -506,12 +581,12 @@ const VashaAnalysis = (() => {
           ops.append(title, element('p', 'Cơ cấu tác vụ · Khối lượng theo giờ · Nhân viên · AOI · Phân bố thời gian xử lý', 'analysis-note'));
           content.append(indicators, source, trending.section, regionalPanel, ops);
           extra.tools(regionalPanel, city ? regional.top_regions.slice(0,5) : regional.by_city);
-          extra.overview(content, modeData);
+          secondary = extra.overview(content, modeData);
         } else if (view === 'trends') {
           const { section, points } = await trendBlock();
           if (signal.aborted) return;
           content.append(section);
-          if (points.length) extra.demand(content, points);
+          if (points.length) secondary = extra.demand(content, points);
           const dailyPanel = panel('Số liệu theo ngày', table(
             ['Khoảng thời gian', 'Tổng tác vụ', 'Giao hàng', 'Lấy hàng'],
             points.map(row => [dateLabel(row.id), format(row.delivery + row.pickup), format(row.delivery), format(row.pickup)]),
@@ -522,8 +597,8 @@ const VashaAnalysis = (() => {
           const [regional, modeData] = await Promise.all([regions(), readModes()]);
           if (signal.aborted) return;
           const rows = regionRows(regional, modeData, city, taskType);
-          content.append(panel('So sánh khối lượng và tải công việc', regionTable(rows, city), regionalNote),
-            panel('Chi tiết khu vực', horizontal(rows)));
+          content.append(panel('So sánh khối lượng và tải công việc', regionTable(rows, city), regionalNote));
+          if (!city) content.append(panel('Chi tiết khu vực', horizontal(rows)));
           extra.tools(content.firstElementChild,city ? regional.top_regions : regional.by_city);
           extra.regions(content, regional, modeData);
         } else if (view === 'quality') {
@@ -538,7 +613,7 @@ const VashaAnalysis = (() => {
             read(`${state.duration}-duration`, { city }, signal),
           ]);
           if (signal.aborted) return;
-          function update(key, value) { state[key] = value; render(main, ''); }
+          function update(key, value) { state[key] = value; render(main, '', area); }
           const time = panel('Khối lượng theo giờ', timeData ? vertical(timeData, state.granularity)
             : element('p', 'Khoảng ngày không hợp lệ.'));
           const timeHead = element('div', null, 'analysis-panel-head');
@@ -578,8 +653,11 @@ const VashaAnalysis = (() => {
           if(timeData)extra.tools(time,timeData[state.granularity]);
           extra.tools(staffContent.parentElement,staff.couriers);
           extra.tools(distribution,duration.distribution_buckets);
-          extra.operations(content, staff.couriers, courierType, duration);
+          secondary = extra.operations(content, staff.couriers, courierType, duration);
         }
+        if (previous && secondary) await secondary;
+        if (signal.aborted) return;
+        publish();
         status.textContent = '';
         status.classList.remove('vx-loading');
         if (anchor) document.getElementById(anchor)?.scrollIntoView();
@@ -588,8 +666,9 @@ const VashaAnalysis = (() => {
         status.classList.remove('vx-loading');
         status.textContent = error.message || 'Không kết nối được với dịch vụ dữ liệu.';
         const retry = element('button', 'Thử lại', 'analysis-button');
-        retry.onclick = () => render(main, anchor);
+        retry.onclick = () => render(main, anchor, area);
         content.replaceChildren(retry);
+        publish();
       }
     }
     draw();
@@ -604,7 +683,7 @@ const VashaAnalysis = (() => {
     map(main) {
       request?.abort();
       request = new AbortController();
-      VashaDensity({main, signal: request.signal, cities, filters, element, control, read, metrics, format});
+      Spatial.open({main, signal: request.signal, cities, filters, element, control, read, metrics, format});
     },
     close() { request?.abort(); },
   };

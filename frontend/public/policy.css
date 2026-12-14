@@ -1,8 +1,69 @@
-.policy { min-height: 100svh; display: flex; flex-direction: column; }
-.policy-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px; }
-.policy-header > a:last-child { text-decoration: underline; text-underline-offset: 3px; }
-.policy-content { flex: 1; max-width: 780px; padding-block: 30px 52px; }
-.policy-content h1 { font-size: clamp(28px, 4vw, 44px); }
-.policy-content section { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
-.policy-content h2 { font-size: 20px; margin-bottom: 7px; }
-.policy-footer { color: #dff4eb; background: #193b3a; padding-block: 22px; }
+.policy { font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; min-height: 100svh; display: flex; flex-direction: column; }
+.policy-header, .policy-banner .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.policy-header { padding-block: 1rem; }
+.policy-header .header-actions a { color: white; background: var(--accent); font-weight: 600; font-size: .9375rem; padding: .68rem 1.25rem; border-radius: 2rem; }
+.policy main { flex: 1; border-top: 1px solid var(--line); }
+.policy main svg { width: 1.35rem; height: 1.35rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.policy-pages { display: flex; gap: 3vw; }
+.policy-pages a, .policy-layout h2, .policy-layout article > a { display: flex; align-items: center; gap: .65rem; }
+.policy-pages a { position: relative; padding-block: 1.1rem; color: var(--muted); font-weight: 600; }
+.policy-pages a::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: currentColor; transform: scaleX(0); }
+.policy-pages a:is([aria-current], :hover)::after { transform: scaleX(1); }
+.policy-pages a:is([aria-current], :hover), .policy-layout svg, .policy-layout article > a { color: var(--label); }
+.policy-banner { background: var(--wash); border-block: 1px solid var(--line); }
+.policy-banner .container { padding-block: 1.25rem; }
+.policy-banner h1 { margin: 0; font-size: clamp(2rem, 3.4vw, 3.75rem); }
+.policy-banner p { color: var(--muted); margin-top: .85rem; line-height: 1.6; }
+.policy-art { position: relative; width: 33%; max-width: 28rem; aspect-ratio: 400/180; margin-right: 4vw; color: var(--brand); flex: none; }
+.policy .policy-art svg:first-child { width: 100%; height: 100%; display: block; stroke: none; }
+.policy .policy-art svg:last-child { position: absolute; bottom: 7%; left: 56%; width: 19%; height: auto; aspect-ratio: 1; padding: 4%; border-radius: 50%; background: #086b62; color: white; border: 3px solid #b7e9dc; }
+.policy-layout { display: grid; grid-template-columns: 29% minmax(0, 1fr); gap: 7vw; padding-block: clamp(2rem, 3.5vw, 4rem) 5rem; }
+.policy-index { align-self: start; position: sticky; top: 2rem; max-height: calc(100svh - 4rem); overflow: auto; }
+.policy-index strong { display: block; margin-bottom: 1rem; font-size: 1.2rem; }
+.policy-index a { display: block; padding: .8rem 1.1rem; border-left: 3px solid var(--line); color: var(--muted); line-height: 1.55; }
+.policy-index a:is([aria-current], :hover) { color: var(--label); border-color: currentColor; background: var(--wash); }
+.policy-index a:focus-visible { outline-offset: -2px; }
+.policy-layout article { font-size: clamp(1rem, 1.18vw, 1.25rem); line-height: 1.72; }
+.policy-layout article p { max-width: 60ch; }
+.policy-layout p, .policy-banner p { text-wrap: pretty; }
+.policy-layout h2, .policy-index a { text-wrap: balance; }
+.policy-layout article > p { color: var(--muted); }
+.policy-layout section { margin-block: 1.75rem; padding-top: 1.75rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
+.policy-layout h2 { font-size: 1.32em; line-height: 1.35; letter-spacing: -.025em; }
+.policy-layout h2 svg { width: 1.15em; height: 1.15em; }
+.policy-layout section p { margin-top: .85rem; }
+.policy-layout article > a { width: fit-content; font-weight: 600; }
+.policy-layout article > a:hover { text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 820px) {
+  .policy-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .policy-index { position: static; max-height: none; }
+  .policy-index a { padding-block: .6rem; }
+  .policy-art { margin: 0; }
+  .policy-pages { justify-content: space-between; gap: .4rem; }
+  .policy-pages a { font-size: .9rem; }
+}
+@media (max-width: 650px) {
+  .policy-header .brand { gap: .4rem; font-size: 1rem; }
+  .policy-header .brand img { width: 1.55rem; height: auto; }
+  .policy-header .header-actions a { padding: .6rem .75rem; font-size: .82rem; }
+  .policy-pages a { flex: 1; text-align: center; flex-direction: column; font-size: .8125rem; padding-block: .85rem; gap: .4rem; text-wrap: balance; }
+  .policy-banner h1 { font-size: 1.8rem; }
+  .policy-banner p { font-size: .875rem; }
+  .policy .policy-art svg:first-child { display: none; }
+  .policy-art { width: 3.5rem; aspect-ratio: 1; }
+  .policy .policy-art svg:last-child { width: 100%; padding: 18%; inset: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.policy) { scroll-behavior: smooth; }
+  .policy-pages a::after, .policy-index a { transition: transform .2s, color .2s, background-color .2s; }
+  .policy-banner h1, .policy-layout article { animation: policy-enter .35s ease-out; }
+  .policy-art svg:last-child { animation: policy-stamp .6s .12s backwards; }
+  .policy-layout section:target svg { animation: policy-stamp .4s; }
+  .policy-pages a:hover svg, .policy-layout article > a:hover svg { transform: translateY(-2px); }
+  .policy main svg { transition: transform .2s; }
+}
+@keyframes policy-enter { from { opacity: 0; transform: translateY(.5rem); } }
+@keyframes policy-stamp {
+  from { opacity: 0; transform: translateY(-.65rem) rotate(-14deg) scale(.8); }
+  70% { transform: scale(1.08); }
+}
