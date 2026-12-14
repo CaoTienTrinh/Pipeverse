@@ -83,7 +83,7 @@
 </style>
 <link rel="stylesheet" href="/workspace-theme.css">
 <div class="va-page-scroll">
-<header class="va-header"><div class="va-header-inner"><button class="va-brand" data-nav="home" aria-label="VASHA Express — Trang chủ"><img src="/vasha-home/assets/homepage/logo.png" width="31" height="37" alt="Logo VASHA Express"><span class="va-brand-text">VASHA Express<small>Nhìn toàn cảnh. Hiểu từng chuyển động.</small></span></button><nav class="va-nav" aria-label="Chức năng chính"><button data-nav="home" aria-current="page">Trang chủ</button><button data-nav="analysis">Phân tích</button><button data-nav="map">Bản đồ 3D</button><button data-nav="accounts">Quản trị</button></nav><div class="va-session"><button class="va-account" data-nav="profile" aria-label="Hồ sơ cá nhân"><span class="va-avatar">MA</span><span><strong id="va-header-name">Nguyễn Minh Anh</strong><small>Quản trị viên · ADMIN</small></span></button><button class="va-button va-logout" data-nav="logout">Đăng xuất</button></div></div></header>
+<header class="va-header"><div class="va-header-inner"><button class="va-brand" data-nav="home" aria-label="VASHA Express — Trang chủ"><img src="/vasha-home/assets/homepage/logo.png" width="31" height="37" alt="Logo VASHA Express"><span class="va-brand-text">VASHA Express<small>Nhìn toàn cảnh. Hiểu từng chuyển động.</small></span></button><nav class="va-nav" aria-label="Chức năng chính"><button data-nav="home" aria-current="page">Tổng quan</button><button data-nav="analysis">Phân tích</button><button data-nav="map">Bản đồ 3D</button></nav><div class="va-session"><button class="va-button" data-nav="accounts">Quản trị</button><button class="va-account" data-nav="profile" aria-label="Hồ sơ cá nhân"><span class="va-avatar">MA</span><span><strong id="va-header-name">Nguyễn Minh Anh</strong><small>Quản trị viên · ADMIN</small></span></button><button class="va-button va-logout" data-nav="logout">Đăng xuất</button></div></div></header>
 <div class="va-subnav" id="va-admin-nav" hidden><button data-nav="accounts">Tài khoản</button><button data-nav="roles">Vai trò & phân quyền</button></div>
 
 <main id="va-main"></main>
@@ -95,7 +95,9 @@
 <script src="demo-accounts.js"></script>
 <link rel="stylesheet" href="/insights.css">
 <script src="/insights.js"></script>
-<script src="/density.js"></script>
+<link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="/spatial.css">
+<script src="/spatial.js"></script>
 <script src="/analysis.js"></script>
 <script>
 (()=>{

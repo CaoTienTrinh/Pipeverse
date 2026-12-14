@@ -7,6 +7,33 @@
   root.lang = localStorage.getItem(languageKey) === 'en' ? 'en' : 'vi';
 
   const dictionary = new Map([
+    ['Toàn cảnh','Network'], ['Tất cả thành phố','All cities'], ['Tìm thành phố','Find a city'],
+    ['Chỉ số hiển thị','Display metric'], ['Cột dữ liệu 3D','3D columns'], ['Hiển thị toàn cảnh','Network display'],
+    ['Tổng quan mạng lưới','Network overview'], ['Tác vụ / nhóm','Tasks per group'], ['Tác vụ lấy hàng','Pickup tasks'],
+    ['Tác vụ giao hàng','Delivery tasks'], ['Phân bố nghiệp vụ','Task breakdown'], ['Khám phá thành phố','Explore city'],
+    ['Khám phá cụm nhiều tác vụ nhất','Explore busiest cluster'], ['Xem đường phố','Street view'],
+    ['So sánh thành phố','Compare cities'], ['Từ ngày','From'], ['Đến ngày','To'],
+    ['Cụm tác vụ','Task cluster'], ['Cụm · số tác vụ','Cluster · tasks'], ['Ô lục giác','Hexagon'],
+    ['Chọn tối đa 4 thành phố. Công trình, tuyến đường và tác vụ hiện khi khám phá sâu hơn.', 'Compare up to 4 cities. Zoom into a city to see buildings, routes and tasks.'],
+    ['Nhóm tài xế tính riêng theo thành phố và nghiệp vụ. Chưa có nguồn cảnh báo và rủi ro.', 'Courier groups are counted by city and task type. Alert and risk data are unavailable.'],
+    ['Dữ liệu LaDe chưa khả dụng. Bạn vẫn có thể xem bản đồ.', 'LaDe data unavailable. You can still explore the map.'],
+    ['Luồng dữ liệu','Data pipeline'], ['Tối ưu hóa','Optimization'], ['Mô phỏng','Simulation'],
+    ['Chi tiết vận hành','Operations detail'], ['Lớp dữ liệu','Map layers'], ['Tài xế','Couriers'],
+    ['Đơn hàng','Orders'], ['Phân tích không gian','Spatial analysis'], ['Cảnh báo','Alerts'],
+    ['Cài đặt bản đồ','Map settings'], ['Thông tin','Details'], ['Nhóm tài xế','Courier groups'],
+    ['Ô có dữ liệu','Occupied cells'], ['LaDe · Lịch sử','LaDe · Historical'], ['Cả ngày','Full day'],
+    ['Đặt lại','Reset'], ['Góc nghiêng','Oblique'], ['Từ trên xuống','Overhead'], ['Góc thấp','Low angle'],
+    ['Tự do','Free'], ['Bản đồ nền','Base map'], ['Công trình 3D','3D buildings'], ['Đường phố','Streets'],
+    ['Tên địa điểm','Place names'], ['Công viên','Parks'], ['Mặt nước','Water'], ['Địa giới','Boundaries'],
+    ['Điểm lấy hàng','Pickup points'], ['Điểm giao hàng','Delivery points'], ['Trình tự tác vụ','Task sequence'],
+    ['Tuyến đề xuất','Suggested route'], ['Tuyến thay thế','Alternative route'], ['Mật độ tác vụ','Task density'],
+    ['Điểm nóng','Hotspots'], ['Môi trường','Environment'], ['Rủi ro','Risk'], ['Tùy chỉnh','Custom'],
+    ['Tác vụ theo giờ nhận','Tasks by acceptance hour'], ['Nguồn dữ liệu','Data source'], ['Khoanh vùng','Select area'],
+    ['Đo khoảng cách','Measure distance'], ['Bỏ chọn','Clear selection'], ['Tính tuyến tham khảo','Explore routes'],
+    ['Tìm mã tài xế','Search courier ID'], ['Mã tác vụ hoặc tài xế','Task or courier ID'],
+    ['Mọi khu vực','All regions'], ['Mọi thời lượng','All durations'], ['Chưa có nguồn','No source available'],
+    ['Chọn điểm trên bản đồ hoặc tìm mã để so sánh. Mỗi nhóm tài xế được xác định theo thành phố và nghiệp vụ.', 'Select a point or search by ID to compare. Couriers are grouped by city and task type.'],
+    ['LaDe → Bronze → silver.unified_tasks · WGS84 theo DE · năm tham chiếu 2021. Giờ gốc không kèm múi giờ. Tọa độ tác vụ không phải GPS trực tiếp.', 'LaDe → Bronze → silver.unified_tasks · WGS84 per DE · reference year 2021. No source time zone. Historical task locations only.'],
     ['Tổng quan','Overview'], ['Nhu cầu','Demand'], ['Khu vực','Regions'], ['Vận hành','Operations'],
     ['Không hợp lệ / 0','Invalid / 0'], ['Trên 24 giờ','Over 24 hours'],
     ['0–15 phút','0–15 min'], ['15–30 phút','15–30 min'], ['30–60 phút','30–60 min'],
@@ -128,6 +155,10 @@
     if (root.lang !== 'en') return source;
     const clean = source.trim();
     const value = dictionary.get(clean)
+      ?? (clean.endsWith(' lớp đang bật') ? clean.replace(' lớp đang bật',' active layers') : undefined)
+      ?? (clean.startsWith('Ô cao nhất · ') ? clean.replace('Ô cao nhất','Peak cell').replace(' tác vụ',' tasks') : undefined)
+      ?? (clean.startsWith('Tác vụ / ô · ') ? clean.replace('Tác vụ / ô','Tasks / cell') : undefined)
+      ?? (clean.includes(' · LaDe · Tải lúc ') ? clean.replace('Tải lúc','Loaded at') : undefined)
       ?? (clean.startsWith('VASHA Express · ') ? 'VASHA Express · ' + (dictionary.get(clean.slice(16)) ?? clean.slice(16)) : undefined)
       ?? (clean.startsWith('Vùng ') ? clean.replace(/^Vùng /, 'Region ').replace(/ · (Giao hàng|Lấy hàng)$/, (_, mode) => ' · ' + dictionary.get(mode)) : undefined)
       ?? (clean.match(/^([\d., /]+) nhóm nhân viên$/) ? clean.replace(' nhóm nhân viên', ' courier groups') : undefined)

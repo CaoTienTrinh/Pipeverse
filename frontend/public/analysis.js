@@ -334,7 +334,7 @@ const VashaAnalysis = (() => {
 
   const scopeNote = 'Phạm vi: toàn bộ thời gian trong kho dữ liệu';
   const regionalNote = 'Giao / lấy · Tỷ trọng · Nhân viên · Tải công việc · Thời gian xử lý';
-  let page = Object.hasOwn(views, filters.get('section')) ? filters.get('section') : 'overview';
+  let page = (Object.hasOwn(views, filters.get('section')) || Object.hasOwn(Spatial.sections, filters.get('section'))) ? filters.get('section') : 'overview';
   const operationFilters = { granularity: 'hourly', courierType: null, limit: '30', sort: 'total_tasks', duration: 'delivery' };
   let container;
   window.addEventListener('vasha-language', () => {
@@ -399,6 +399,14 @@ const VashaAnalysis = (() => {
     const period = { city, date_from: from, date_to: to };
     const area = element('div', null, `analysis-view${overview ? '' : ' analysis-detail-view'}`);
     main.replaceChildren(area);
+    const modules = element('nav', null, 'vx-tabs sp-modules');
+    for (const [id, name] of Object.entries({overview:'Vận hành', ...Spatial.sections})) {
+      const item = jump(name, id);
+      if (id === (Object.hasOwn(Spatial.sections,view) ? view : 'overview')) item.setAttribute('aria-current','page');
+      modules.append(item);
+    }
+    area.append(modules);
+    if (Object.hasOwn(Spatial.sections,view)) return Spatial.moduleView(area,view,signal);
     const heading = element('header', null, 'analysis-heading');
     if (!overview) heading.append(element('p', `VASHA Express · ${city || 'Tất cả thành phố'}`, 'analysis-overline'));
     heading.append(element('h1', overview ? 'Phân tích hoạt động giao nhận' : views[view]));
@@ -407,7 +415,7 @@ const VashaAnalysis = (() => {
       : jump('Về Phân tích', 'overview', 'analysis-button'));
     area.append(heading);
     const tabs = element('nav', null, 'vx-tabs');
-    for (const [id, title] of Object.entries({overview:'Tổng quan', trends:'Nhu cầu', regions:'Khu vực', operations:'Vận hành', quality:'Chất lượng dịch vụ'})) {
+    for (const [id, title] of Object.entries({overview:'Tổng quan', trends:'Nhu cầu', regions:'Khu vực', operations:'Chi tiết vận hành', quality:'Chất lượng dịch vụ'})) {
       const link = jump(title, id);
       if (id === view) link.setAttribute('aria-current', 'page');
       tabs.append(link);
@@ -604,7 +612,7 @@ const VashaAnalysis = (() => {
     map(main) {
       request?.abort();
       request = new AbortController();
-      VashaDensity({main, signal: request.signal, cities, filters, element, control, read, metrics, format});
+      Spatial.open({main, signal: request.signal, cities, filters, element, control, read, metrics, format});
     },
     close() { request?.abort(); },
   };
