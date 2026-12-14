@@ -23,10 +23,16 @@
 
   const themeKey = 'vasha-theme';
   const languageKey = 'vasha-language';
+  const motionKey = 'vasha-home-motion';
+  const home = root.hasAttribute('data-home-motion');
+  if (home && localStorage.getItem(motionKey) === 'paused') root.dataset.homeMotion = 'paused';
   root.dataset.theme = (localStorage.getItem(themeKey) ?? localStorage.getItem('vasha-login-theme')) === 'dark' ? 'dark' : 'light';
   root.lang = localStorage.getItem(languageKey) === 'en' ? 'en' : 'vi';
 
   const dictionary = new Map([
+    ['Khám phá hệ thống sau khi đăng nhập', 'Explore the platform after signing in'],
+    ['Xe tải lấy hàng tại kho trung tâm, chạy qua thành phố và giao hàng tại điểm nhận', 'A truck picks up goods at the central warehouse, crosses the city and delivers them to the pickup point'],
+    ['Chuyển động', 'Motion'], ['Theo thiết bị', 'Use device setting'], ['Tạm dừng', 'Pause animations'],
     ['Toàn cảnh','Network'], ['Tất cả thành phố','All cities'], ['Tìm thành phố','Find a city'],
     ['Chỉ số hiển thị','Display metric'], ['Cột dữ liệu 3D','3D columns'], ['Hiển thị toàn cảnh','Network display'],
     ['Tổng quan mạng lưới','Network overview'], ['Tác vụ / nhóm','Tasks per group'], ['Tác vụ lấy hàng','Pickup tasks'],
@@ -141,16 +147,34 @@
     ['Thứ Hai', 'Monday'], ['Thứ Ba', 'Tuesday'], ['Thứ Tư', 'Wednesday'], ['Thứ Năm', 'Thursday'],
     ['Thứ Sáu', 'Friday'], ['Thứ Bảy', 'Saturday'], ['Chủ Nhật', 'Sunday'],
     ['Chuyển chế độ sáng hoặc tối', 'Toggle light or dark mode'], ['Sáng', 'Light'], ['Tối', 'Dark'],
-    ['Một góc nhìn mới về logistics', 'A fresh perspective on logistics'],
     ['Hiểu từng', 'Understand every'], ['chuyển động', 'movement'],
-    ['Kết nối kho hàng, vận tải và điểm giao nhận trong một không gian 3D trực quan. Để mọi hành trình trở nên dễ hình dung hơn.', 'Connect warehouses, transport and delivery points in an intuitive 3D space. Make every journey easier to visualize.'],
+    ['Theo dõi hành trình hàng hóa từ kho đến điểm giao trên bản đồ 3D của VASHA Express.', 'Follow goods from warehouse to delivery on the VASHA Express 3D map.'],
     ['Kho hàng', 'Warehouses'], ['Vận tải', 'Transport'], ['Giao nhận', 'Pickup and delivery'],
     ['Bỏ qua điều hướng', 'Skip navigation'], ['Kho trung tâm', 'Central warehouse'],
     ['Tuyến vận chuyển', 'Transport route'], ['Điểm giao nhận', 'Delivery point'],
-    ['MÔ HÌNH MINH HỌA 3D', '3D illustrative model'],
+    ["Nhìn","See the"],
+    ["toàn cảnh","big picture"],
+    ["Mạng lưới logistics 3D","3D logistics network"],
+    ["Trực quan hóa mọi hành trình","Visualize every journey"],
+    ['Xem toàn mạng lưới hoặc tập trung vào từng tuyến vận chuyển.', 'View the entire network or focus on a single route.'],
+    ["Mạng lưới logistics trong không gian 3D","The logistics network in 3D"],
+    ['Chọn một chặng bên dưới để xem xe lấy hàng, di chuyển hoặc giao hàng.', 'Select a stage below to see the truck pick up, transport or deliver goods.'],
+    ["Hệ thống vận hành như thế nào?","How does the platform work?"],
+    ["Sẵn sàng khám phá VASHA?","Ready to explore VASHA?"],
+    ["Đăng nhập để xem bản đồ 3D và phân tích hoạt động giao nhận.","Sign in to view the 3D map and analyze pickup and delivery operations."],
+    ["Từ kho hàng đến điểm giao","From warehouse to delivery"],
+    ["Mô hình minh họa 3D","Illustrative 3D model"],
+    ['Xác định vị trí các kho và điểm giao trên bản đồ 3D.', 'Locate warehouses and delivery points on the 3D map.'],
+    ['Theo dõi đường đi của kiện hàng qua từng chặng.', 'Follow a parcel through each leg of its journey.'],
+    ['Xem hoạt động lấy hàng và giao hàng theo khu vực.', 'Explore pickups and deliveries by area.'],
+    ['Tập hợp dữ liệu', 'Collect data'],
+    ['Hệ thống tổng hợp dữ liệu lấy hàng và giao hàng theo thời gian, địa điểm.', 'The system groups pickups and deliveries by time and location.'],
+    ["Tái hiện trong không gian 3D","Build the 3D view"],
+    ['Bản đồ hiển thị vị trí và số lượng tác vụ ở từng khu vực.', 'The map shows locations and task volumes for each area.'],
+    ['So sánh hoạt động', 'Compare activity'],
+    ['Chọn khu vực và khoảng thời gian để so sánh lượng hàng giao và nhận.', 'Select an area and a date range to compare delivery and pickup volumes.'],
     ['Không gian 3D trực quan', 'Intuitive 3D view'], ['Kết nối toàn hành trình', 'Connect the whole journey'],
-    ['Khám phá từng lớp vận hành', 'Explore operational layers'], ['Từ kết nối đến thấu hiểu.', 'From connections to understanding.'],
-    ['Đổi góc nhìn. Mở kết nối.', 'See differently. Build connections.'],
+    ['Khám phá từng lớp vận hành', 'Explore operational layers'],
     ["Cập nhật ngày 14 tháng 12 năm 2026 · Bản thử nghiệm nội bộ", "Updated 14 December 2026 · Internal test version"],
     ["VASHA Express giúp nhóm dự án tìm hiểu hoạt động giao nhận qua dữ liệu lịch sử. Chỉ dùng tài khoản và dữ liệu thử. Không nhập thông tin cá nhân thật hoặc mật khẩu bạn đang dùng ở nơi khác.", "VASHA Express helps the project team explore historical pickup and delivery data. Use test accounts and sample data only. Do not enter real personal information or a password you use elsewhere."],
     ["Mục lục", "Contents"],
@@ -280,6 +304,10 @@
       ['theme', 'Giao diện', palette, [['light', 'Chế độ sáng'], ['dark', 'Chế độ tối']]],
       ['language', 'Ngôn ngữ', globe, [['vi', 'Tiếng Việt'], ['en', 'English']]],
     ];
+    if (home) {
+      const motion = icon('<path d="M6 5v14M11 5v14M16 6l6 6-6 6Z"/>');
+      groups.push(['motion', 'Chuyển động', motion, [['auto', 'Theo thiết bị'], ['paused', 'Tạm dừng']]]);
+    }
     const dock = document.createElement('div');
     dock.className = 'vasha-settings';
     dock.innerHTML = `
@@ -302,8 +330,9 @@
     const panel = dock.querySelector('#vasha-preferences');
     const categories = dock.querySelectorAll('.pref-category');
     function syncOptions() {
+      const choices = { theme: root.dataset.theme, language: root.lang, motion: root.dataset.homeMotion };
       for (const option of panel.querySelectorAll('button[name]')) {
-        const current = option.name === 'theme' ? root.dataset.theme : root.lang;
+        const current = choices[option.name];
         option.setAttribute('aria-pressed', String(option.value === current));
       }
     }
@@ -340,7 +369,11 @@
         expand(button.nextElementSibling.hidden ? button : null);
         return;
       }
-      if (button.name === 'theme') {
+      if (button.name === 'motion') {
+        root.dataset.homeMotion = button.value;
+        localStorage.setItem(motionKey, button.value);
+        dispatchEvent(new Event('vasha-home-motion'));
+      } else if (button.name === 'theme') {
         root.dataset.theme = button.value;
         localStorage.setItem(themeKey, button.value);
         dispatchEvent(new Event('vasha-analysis-theme'));
