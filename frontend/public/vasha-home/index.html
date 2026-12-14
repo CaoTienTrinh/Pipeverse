@@ -7,7 +7,8 @@
   <meta name="description" content="Khám phá kho hàng, vận tải và điểm giao nhận trong không gian logistics 3D của VASHA Express.">
   <title>VASHA Express — Logistics 3D</title>
   <link rel="icon" href="/vasha-home/assets/homepage/logo.png" type="image/png">
-  <link rel="stylesheet" href="/vasha-home/homepage.css?v=20261214e">
+  <link rel="stylesheet" href="/vasha-home/homepage.css?v=20261214j">
+  <script src="/vasha-home/scene.js?v=20261214o" defer></script>
   <link rel="stylesheet" href="/preferences.css?v=20261214e">
   <script src="/preferences.js?v=20261213q" defer></script>
 </head>
@@ -87,8 +88,8 @@
         </div>
         <figure class="system-figure">
           <figcaption>Mô hình minh họa 3D</figcaption>
-          <div class="system-scene" role="img" aria-label="Mô hình phối cảnh gồm kho trung tâm, xe vận tải, tuyến đường, khu đô thị và điểm giao nhận">
-            <img class="scene-ground" src="/vasha-home/assets/homepage/ground.svg" loading="lazy" alt="">
+          <div class="system-scene" role="img" aria-label="Xe tải lấy hàng tại kho trung tâm, chạy qua thành phố và giao hàng tại điểm nhận">
+            <img class="scene-ground" src="/vasha-home/assets/homepage/ground.svg?v=2" loading="lazy" alt="">
             <img class="scene-routes" src="/vasha-home/assets/homepage/routes.svg" loading="lazy" alt="">
             <img class="scene-city" src="/vasha-home/assets/homepage/city.svg" loading="lazy" alt="">
             <img class="scene-warehouse" src="/vasha-home/assets/homepage/warehouse.svg" loading="lazy" alt="">
@@ -97,13 +98,14 @@
             <img class="scene-truck-one" src="/vasha-home/assets/homepage/truck-one.svg" loading="lazy" alt="">
             <img class="scene-truck-two" src="/vasha-home/assets/homepage/truck-two.svg" loading="lazy" alt="">
             <img class="scene-landscape" src="/vasha-home/assets/homepage/landscape.svg" loading="lazy" alt="">
+            <canvas class="scene-traffic" aria-hidden="true"></canvas>
           </div>
         </figure>
         <div class="system-legend">
           <ol>
-            <li><span aria-hidden="true">01</span> Kho trung tâm</li>
-            <li><span aria-hidden="true">02</span> Tuyến vận chuyển</li>
-            <li><span aria-hidden="true">03</span> Điểm giao nhận</li>
+            <li><button type="button" disabled><span aria-hidden="true">01</span> Kho trung tâm</button></li>
+            <li><button type="button" disabled><span aria-hidden="true">02</span> Tuyến vận chuyển</button></li>
+            <li><button type="button" disabled><span aria-hidden="true">03</span> Điểm giao nhận</button></li>
           </ol>
           <p>Kết nối để thấu hiểu</p>
         </div>

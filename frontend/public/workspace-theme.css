@@ -18,6 +18,17 @@
 #vasha-admin #va-main {
   max-width: none;
 }
+#vasha-admin .va-welcome h1 { position: relative; }
+#vasha-admin .va-welcome h1::before {
+  content: "";
+  position: absolute;
+  top: -.14em;
+  left: max(-.42em, 4px - var(--va-gutter));
+  width: .57em;
+  height: .57em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='%23ffbf12'%3E%3Cpath d='M21 24C20 25 19 25 17 24L3 14C-2 10 4 4 8 8L21 21Q22 23 21 24ZM31 18Q29 19 28 17L22 5C20 0 28-2 29 3L32 16Q32 18 31 18ZM16 35L4 36C-1 36-1 29 4 29L16 32Q19 34 16 35Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
 #vasha-admin .va-welcome h1 span { overflow-wrap: anywhere; }
 @media (min-width: 901px) {
   #vasha-admin .va-welcome {

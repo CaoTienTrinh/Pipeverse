@@ -107,6 +107,22 @@ body {
   background: radial-gradient(ellipse at 44% 51%, #203033, var(--card) 79%);
 }
 
+.wheel-dust {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #b08e60;
+}
+:root[data-theme="dark"] .wheel-dust { color: #f1d9af; }
+.wheel-dust i {
+  position: absolute;
+  opacity: 0;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, currentColor 25%, transparent);
+}
+
 .mascot {
   display: block;
   position: absolute;
@@ -116,7 +132,7 @@ body {
   height: min(110%, 33rem);
   max-width: 100%;
   object-fit: contain;
-  transform: translateX(-50%);
+  transform: translateX(-50%) scaleX(var(--facing, 1));
   pointer-events: none;
   filter: drop-shadow(0 13px 10px rgb(35 48 41 / .14));
 }
@@ -296,7 +312,7 @@ input:focus-visible, button:focus-visible, a:focus-visible {
   body { padding: 22px 16px 28px; }
   .login-panel { grid-template-columns: 1fr; min-height: auto; max-width: 470px; border-radius: 23px; }
   .illustration { border-radius: 23px 23px 42% 42%; display: grid; justify-items: center; padding-top: 34px; }
-  .mascot { position: relative; bottom: auto; left: auto; width: min(61%, 235px); height: auto; transform: none; margin-top: -12px; }
+  .mascot { position: relative; bottom: auto; left: auto; width: min(61%, 235px); height: auto; transform: scaleX(var(--facing, 1)); margin-top: -12px; }
   .login-content { padding: 18px 23px 26px; }
   .heading { margin-bottom: 21px; }
   h1 { font-size: clamp(1.55rem, 7.4vw, 2.25rem); }
@@ -312,13 +328,13 @@ input:focus-visible, button:focus-visible, a:focus-visible {
 .account-screen > .account-help { justify-self: start; }
 .account-policy { font-size: 13px; margin: 18px 0 0; }
 .account-policy a { color: inherit; text-underline-offset: 3px; }
+.login-panel:is([data-screen="forgot"],[data-screen="change"]) .mascot {
+  --facing: -1;
+}
 @media (min-width: 721px) {
   :root { font-size: max(100%, var(--desktop-unit, .888889vw)); }
   .login-content { font-size: .9375rem; }
   .account-policy { font-size: .8125rem; }
-  .login-panel:is([data-screen="forgot"],[data-screen="change"]) .mascot {
-    transform: translateX(-50%) scaleX(-1);
-  }
   .login-panel:is([data-screen="forgot"],[data-screen="change"]) .illustration { grid-area: 1 / 2; }
   .login-panel:is([data-screen="forgot"],[data-screen="change"]) .login-content {
     grid-area: 1 / 1;
