@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f2f0ef">
   <title>Đăng nhập · VASHA Express</title>
   <link rel="icon" href="assets/vasha-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="login.css">
+  <link rel="stylesheet" href="login.css?v=20261214e">
 </head>
 <body>
   <main class="login-panel" aria-labelledby="login-title">
@@ -36,13 +36,13 @@
       <form id="login-form">
         <div class="credentials">
           <div class="field">
-            <label class="sr-only" for="username">Tên đăng nhập</label>
-            <input id="username" name="username" autocomplete="username" placeholder="Tên đăng nhập" required>
+            <label for="username">Tên đăng nhập</label>
+            <input id="username" name="username" autocomplete="username" required>
           </div>
           <div class="field">
-            <label class="sr-only" for="password">Mật khẩu</label>
+            <label for="password">Mật khẩu</label>
             <div class="password-field">
-              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu" required>
+              <input id="password" name="password" type="password" autocomplete="current-password" required>
               <button id="password-toggle" type="button" aria-label="Hiện mật khẩu" aria-controls="password" aria-pressed="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/>
@@ -83,7 +83,7 @@
     </div>
   </main>
 
-  <script src="/preferences.js"></script>
+  <script src="/preferences.js?v=20261213q"></script>
   <script src="demo-accounts.js"></script>
   <script src="login.js"></script>
 </body>

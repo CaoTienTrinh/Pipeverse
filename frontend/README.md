@@ -42,7 +42,7 @@ Trên macOS, nếu Docker Desktop đang dùng context `desktop-linux`, có thể
 | Tài khoản demo và phiên đăng nhập | `public/demo-accounts.js` |
 | Giao diện theo vai trò, hồ sơ | `public/vasha-user.html`, `public/vasha-admin.html` |
 | Phân tích dùng chung | `public/analysis.js`, `public/analysis.css` |
-| Giao diện, ngôn ngữ và chính sách | `public/workspace-theme.css`, `public/preferences.*`, `public/dieu-khoan.html`, `public/policy.css` |
+| Giao diện, ngôn ngữ và chính sách | `public/workspace-theme.css`, `public/preferences.*`, `public/dieu-khoan.html`, `public/quyen-rieng-tu.html`, `public/luu-tru.html`, `public/policy.*`, `public/assets/policy.svg` |
 | Định tuyến và proxy | `serve.py` |
 
 Hai trang User và Admin có CSS và JavaScript viết trực tiếp trong HTML. Khi cùng sửa một trang, hãy thống nhất trước ai phụ trách phần header, hồ sơ hoặc quản trị. Ưu tiên sửa tệp dùng chung nếu chức năng đã nằm ở đó.

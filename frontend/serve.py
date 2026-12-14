@@ -22,6 +22,13 @@ class VashaHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(PUBLIC), **kwargs)
 
+    def end_headers(self):
+        # Revalidate editable frontend files on reload, including the home route.
+        path = urlsplit(self.path).path
+        if path == "/" or path.endswith((".html", ".css", ".js")):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path == "/":

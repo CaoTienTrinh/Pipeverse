@@ -9,7 +9,8 @@ function VashaInsights({element: el, panel, metrics, table, read, signal, city, 
   const minutes = t('phút','min');
   const tasks = t('Tác vụ','Tasks');
   const allTime = t('Toàn kỳ','All dates');
-  const palette = ['#218879','#e6ac35','#db6556','#6681c3','#9c78bb'];
+  const lightPalette = ['#218879','#e6ac35','#db6556','#6681c3','#9c78bb'];
+  const darkPalette = ['#55c9b5','#f0bf5c','#f28c80','#94b9ff','#cca1ef'];
   const scope = view => ({
     overview: t('Ngày và nghiệp vụ lọc xu hướng. So sánh khu vực theo nghiệp vụ. KPI tính toàn kỳ, cả hai nghiệp vụ.',
       'Dates and type filter the trend. Regions follow task type. KPIs cover all dates and types.'),
@@ -77,7 +78,6 @@ function VashaInsights({element: el, panel, metrics, table, read, signal, city, 
     const key = el('div', null, 'vx-key');
     labels.forEach((name,j) => {
       const item = el('span',name);
-      item.style.setProperty('--swatch',palette[j%palette.length]);
       key.append(item);
     });
     const canvas = el('canvas');
@@ -89,19 +89,30 @@ function VashaInsights({element: el, panel, metrics, table, read, signal, city, 
     const section = panel(title,box,note);
     const c = canvas.getContext('2d');
     let marks = [];
+    let layoutScale = 1;
     const info = i => {
       const row = rows[i];
       out.textContent = [row[0], ...labels.map((name,j) => name+' '+fmt(row[j+1])+(row[j+1]==null?'':unit))].join('  ·  ');
     };
     let index = 0;
     info(index);
+    let lastPalette;
     function draw() {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const palette = document.documentElement.dataset.theme === 'dark' ? darkPalette : lightPalette;
+      if (palette !== lastPalette) {
+        Array.from(key.children).forEach((item, j) => item.style.setProperty('--swatch', palette[j % palette.length]));
+        lastPalette = palette;
+      }
+      layoutScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+      const w = canvas.clientWidth / layoutScale, h = canvas.clientHeight / layoutScale;
       if (!w || !h) return;
-      const dpr = devicePixelRatio || 1;
-      canvas.width = w*dpr;
-      canvas.height = h*dpr;
-      c.scale(dpr,dpr);
+      const dpr = (devicePixelRatio || 1) * layoutScale;
+      const width = Math.round(w * dpr), height = Math.round(h * dpr);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, w, h);
+      c.lineWidth = 1;
       c.font = '11px system-ui';
       const ink = getComputedStyle(box).color;
       const n = rows.length;
@@ -200,7 +211,7 @@ function VashaInsights({element: el, panel, metrics, table, read, signal, city, 
     }
     canvas.onpointermove = e => {
       if (!marks.length) return;
-      const dist = ([x,y]) => (x-e.offsetX)**2+(y-e.offsetY)**2;
+      const dist = ([x,y]) => (x-e.offsetX/layoutScale)**2+(y-e.offsetY/layoutScale)**2;
       index=marks.reduce((a,b)=>dist(a)<dist(b)?a:b)[2];
       info(index);
     };

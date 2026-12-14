@@ -1,8 +1,28 @@
 (() => {
   const root = document.documentElement;
+  // Safari page zoom can scale viewport units differently from the layout width.
+  // Size rem-based content from the space the columns actually have.
+  let layoutWidth, resizeTimer;
+  function sizeDesktop() {
+    if (layoutWidth === root.clientWidth) return;
+    layoutWidth = root.clientWidth;
+    // At 1800px use the former 50% zoom reference (32px / 2).
+    // Let type grow more slowly than the viewport on wider desktops.
+    const unit = Math.min(layoutWidth / 112.5, 6 + layoutWidth / 180);
+    root.style.setProperty('--desktop-unit', unit + 'px');
+  }
+  sizeDesktop();
+  window.addEventListener('resize', sizeDesktop);
+  // Safari may resize the layout without firing window.resize on page zoom.
+  // Write after the observer callback so changing rem sizes cannot invalidate this delivery.
+  new ResizeObserver(() => {
+    if (layoutWidth === root.clientWidth) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(sizeDesktop, 0);
+  }).observe(root);
+
   const themeKey = 'vasha-theme';
   const languageKey = 'vasha-language';
-  const positionKey = 'vasha-settings-top';
   root.dataset.theme = (localStorage.getItem(themeKey) ?? localStorage.getItem('vasha-login-theme')) === 'dark' ? 'dark' : 'light';
   root.lang = localStorage.getItem(languageKey) === 'en' ? 'en' : 'vi';
 
@@ -46,8 +66,9 @@
     ['Quản trị viên · ADMIN', 'Administrator · ADMIN'], ['Người dùng · USER', 'User · USER'],
     ['Quản trị viên VASHA', 'VASHA Administrator'], ['VASHA Express — Trang chủ', 'VASHA Express — Home'],
     ['Đăng xuất', 'Sign out'], ['Đăng nhập', 'Sign in'], ['Hồ sơ cá nhân', 'My profile'],
-    ['Nhìn toàn cảnh. Hiểu từng chuyển động.', 'See the big picture. Understand every movement.'],
-    ['Nhìn toàn cảnh.', 'See the big picture.'], ['Hiểu từng chuyển động.', 'Understand every movement.'],
+    ['Nhìn toàn cảnh. Hiểu từng chuyển động', 'See the big picture. Understand every movement'],
+    ['Chào mừng trở lại,', 'Welcome back,'],
+    ['Nhìn toàn cảnh.', 'See the big picture.'], ['Hiểu từng chuyển động', 'Understand every movement'],
     ['Chức năng chính', 'Main navigation'], ['Điều hướng chính', 'Main navigation'],
     ['Bạn muốn bắt đầu từ đâu?', 'Where would you like to start?'], ['Các chức năng', 'Features'],
     ['Quản lý tài khoản', 'Manage accounts'], ['Khám phá phân tích', 'Explore analytics'],
@@ -104,7 +125,7 @@
     ['Nhân viên', 'Couriers'], ['Tác vụ / nhân viên', 'Tasks per courier'], ['Xử lý TB', 'Avg. handling time'],
     ['Chi tiết vận hành', 'Operations details'],
     ['Cơ cấu tác vụ · Khối lượng theo giờ · Nhân viên · AOI · Phân bố thời gian xử lý', 'Task mix · Hourly volume · Couriers · AOI · Handling time distribution'],
-    ['Về Phân tích', 'Back to analytics'], ['Xu hướng giao và lấy hàng', 'Delivery and pickup trends'],
+    ['Xu hướng giao và lấy hàng', 'Delivery and pickup trends'],
     ['Số liệu theo ngày', 'Daily figures'], ['Khoảng thời gian', 'Period'], ['Cơ cấu tác vụ', 'Task mix'],
     ['Khối lượng theo giờ', 'Hourly volume'], ['Giờ', 'Hour'], ['Thứ', 'Weekday'],
     ['Hiển thị khối lượng theo', 'Group volume by'], ['Số tác vụ', 'Tasks'],
@@ -121,7 +142,7 @@
     ['Thứ Sáu', 'Friday'], ['Thứ Bảy', 'Saturday'], ['Chủ Nhật', 'Sunday'],
     ['Chuyển chế độ sáng hoặc tối', 'Toggle light or dark mode'], ['Sáng', 'Light'], ['Tối', 'Dark'],
     ['Một góc nhìn mới về logistics', 'A fresh perspective on logistics'],
-    ['Hiểu từng', 'Understand every'], ['chuyển động.', 'movement.'],
+    ['Hiểu từng', 'Understand every'], ['chuyển động', 'movement'],
     ['Kết nối kho hàng, vận tải và điểm giao nhận trong một không gian 3D trực quan. Để mọi hành trình trở nên dễ hình dung hơn.', 'Connect warehouses, transport and delivery points in an intuitive 3D space. Make every journey easier to visualize.'],
     ['Kho hàng', 'Warehouses'], ['Vận tải', 'Transport'], ['Giao nhận', 'Pickup and delivery'],
     ['Bỏ qua điều hướng', 'Skip navigation'], ['Kho trung tâm', 'Central warehouse'],
@@ -130,11 +151,44 @@
     ['Không gian 3D trực quan', 'Intuitive 3D view'], ['Kết nối toàn hành trình', 'Connect the whole journey'],
     ['Khám phá từng lớp vận hành', 'Explore operational layers'], ['Từ kết nối đến thấu hiểu.', 'From connections to understanding.'],
     ['Đổi góc nhìn. Mở kết nối.', 'See differently. Build connections.'],
-    ['Tài khoản người dùng do quản trị viên cấp. Đổi mật khẩu tạm thời ở lần đăng nhập đầu tiên. Hãy giữ mật khẩu riêng và đăng xuất khi dùng chung thiết bị.', 'Administrators issue user accounts. Change your temporary password when you first sign in. Keep your password private and sign out on shared devices.'],
-    ['Bản chạy nội bộ lưu thông tin tài khoản, giá trị băm mật khẩu và lựa chọn giao diện trong trình duyệt. Phiên đăng nhập được lưu theo tab. Xóa dữ liệu trang web sẽ xóa các tài khoản được cấp trên trình duyệt này và đưa ứng dụng về cấu hình ban đầu.', 'This internal version stores account details, password hashes and display preferences in your browser. The session is tab-specific. Clearing site data removes accounts issued in this browser and restores the initial configuration.'],
-    ['Phân tích gửi bộ lọc đến dịch vụ dữ liệu nội bộ và hiển thị số liệu lịch sử Cainiao LaDe. Mô hình logistics trên Trang chủ là hình minh họa.', 'Analytics sends filters to the internal data service and displays historical Cainiao LaDe data. The logistics model on the homepage is for illustration.'],
-    ['Nếu quên mật khẩu hoặc cần cập nhật thông tin tài khoản, hãy liên hệ quản trị viên VASHA Express của bạn.', 'Contact your VASHA Express administrator for password recovery or account updates.'],
-    ['Biểu đồ miền giao hàng và lấy hàng, kèm đường tổng tác vụ', 'Delivery and pickup area chart with a total tasks line'],
+    ["Cập nhật ngày 14 tháng 12 năm 2026 · Bản thử nghiệm nội bộ", "Updated 14 December 2026 · Internal test version"],
+    ["VASHA Express giúp nhóm dự án tìm hiểu hoạt động giao nhận qua dữ liệu lịch sử. Chỉ dùng tài khoản và dữ liệu thử. Không nhập thông tin cá nhân thật hoặc mật khẩu bạn đang dùng ở nơi khác.", "VASHA Express helps the project team explore historical pickup and delivery data. Use test accounts and sample data only. Do not enter real personal information or a password you use elsewhere."],
+    ["Mục lục", "Contents"],
+    ["Thông tin tài khoản và mục đích sử dụng", "Account information and its use"],
+    ["Quản trị viên cấp tài khoản và có thể xem tên hiển thị, tên đăng nhập, email nếu có, vai trò, trạng thái và thông tin tạo tài khoản. Ứng dụng dùng các thông tin này để hiển thị hồ sơ, xác định quyền truy cập và hỗ trợ cấp lại mật khẩu.", "Administrators issue accounts and can see the display name, username, optional email, role, status and account creation details. The app uses these details to display profiles, determine access and help reset passwords."],
+    ["Trình duyệt kiểm tra mật khẩu tại chỗ. Khi bạn đổi mật khẩu, ứng dụng lưu giá trị băm để đối chiếu lần sau. Người có quyền truy cập cùng hồ sơ trình duyệt có thể xem hoặc sửa dữ liệu cục bộ. Hãy dùng hồ sơ trình duyệt riêng trên máy dùng chung.", "The browser checks passwords locally. When you change a password, the app stores a hash for future checks. Anyone with access to the same browser profile may be able to view or change local data. Use a separate browser profile on shared devices."],
+    ["Hồ sơ nhân viên và tệp đính kèm", "Employee profiles and attachments"],
+    ["Biểu mẫu có các mục liên hệ, công việc, học vấn và gia đình. Các mục chi tiết này chỉ phục vụ thử nghiệm trong trang đang mở và có thể mất khi tải lại. Khi chọn tệp, biểu mẫu ghi nhận tên tệp trong bộ nhớ trang. Bản thử nghiệm không tải nội dung tệp lên máy chủ.", "The form includes contact, employment, education and family details. These fields are for testing in the open page and may be lost on reload. When a file is selected, the form keeps its name in page memory. This version does not upload file contents to a server."],
+    ["Không dùng giấy tờ tùy thân, địa chỉ thật, thông tin người thân hoặc hồ sơ nhân sự thật để thử biểu mẫu. Tên tệp cũng có thể tiết lộ thông tin cá nhân.", "Do not test the form with identity documents, real addresses, family information or actual personnel records. File names can also reveal personal information."],
+    ["Dữ liệu gửi đến dịch vụ phân tích", "Data sent to the analytics service"],
+    ["Khi bạn mở Phân tích hoặc Bản đồ, trình duyệt gửi yêu cầu đọc dữ liệu qua máy chủ VASHA Express đến dịch vụ dữ liệu nội bộ. Tùy báo cáo, yêu cầu có thể gồm khoảng ngày, thành phố và loại tác vụ. Bạn có thể xem mã nhân viên giao nhận và số liệu theo khu vực trong kết quả.", "When you open Analytics or Maps, the browser requests data through the VASHA Express server from the internal data service. Depending on the report, requests may include dates, city and task type. Results may show courier IDs and regional figures."],
+    ["Đường dẫn và tham số truy vấn có thể xuất hiện trong nhật ký máy chủ cùng địa chỉ mạng và thời điểm truy cập. Người vận hành máy chủ có thể xem các bản ghi đó. Thời hạn lưu nhật ký phụ thuộc vào môi trường triển khai. Xóa dữ liệu trình duyệt không xóa nhật ký máy chủ.", "Server logs may contain request paths and query parameters, network addresses and access times. Server operators may see these records. Log retention depends on the deployment. Clearing browser data does not delete server logs."],
+    ["Yêu cầu về dữ liệu cá nhân", "Personal data requests"],
+    ["Để xem, nhận bản sao, sửa, xóa, hạn chế hoặc phản đối việc xử lý dữ liệu, hãy liên hệ quản trị viên qua kênh nội bộ đã cấp tài khoản. Bạn cũng có thể yêu cầu rút lại sự đồng ý nếu việc xử lý dựa trên sự đồng ý của bạn.", "To access, obtain a copy of, correct or delete data, restrict processing or object to it, contact the administrator through the internal channel used to issue your account. You can also withdraw consent where processing relies on it."],
+    ["Nêu tên đăng nhập, mục dữ liệu liên quan và điều bạn muốn thay đổi. Không gửi mật khẩu. Nếu yêu cầu liên quan đến nhật ký hoặc dữ liệu nguồn, hãy đề nghị quản trị viên chuyển đến nhóm vận hành phụ trách. Bạn có thể phản ánh khiếu nại qua cùng kênh hoặc với cơ quan có thẩm quyền.", "Provide your username, the relevant data and the action you want taken. Never send a password. For logs or source data, ask the administrator to refer your request to the responsible operations team. You may raise a complaint through the same channel or with the competent authority."],
+    ["Phạm vi sử dụng", "Permitted use"],
+    ["Bản nội bộ dành cho thành viên được cấp quyền học tập, kiểm thử và phân tích dữ liệu mẫu. Chỉ sử dụng tính năng và dữ liệu được giao. Không dùng hệ thống để đặt đơn, điều phối giao hàng thật hoặc theo dõi vị trí cá nhân.", "This internal version is for authorized members to learn, test and analyze sample data. Use only the features and data assigned to you. Do not use it to place orders, dispatch real deliveries or track individuals."],
+    ["Tài khoản và phân quyền", "Accounts and permissions"],
+    ["Đổi mật khẩu tạm thời khi đăng nhập lần đầu hoặc sau khi được cấp lại. Không chia sẻ tài khoản hoặc dùng phiên của người khác. Khi quên mật khẩu, liên hệ quản trị viên để được cấp lại. Đăng xuất sau khi làm việc trên từng tab.", "Change your temporary password at first sign-in or after a reset. Do not share accounts or use another person’s session. Contact the administrator for a reset if you forget your password. Sign out of each tab when done."],
+    ["Người dùng có thể xem hồ sơ, phân tích và bản đồ theo quyền được cấp. Quản trị viên có thể tạo, cập nhật, cấp lại mật khẩu và vô hiệu hóa tài khoản người dùng. Khi bạn rời nhóm hoặc nghi ngờ có truy cập trái phép, hãy đề nghị quản trị viên kiểm tra và thu hồi quyền khi cần.", "Users may view their profile, analytics and maps as authorized. Administrators can create, update and disable user accounts and reset passwords. If you leave the team or suspect unauthorized access, ask the administrator to review and revoke access as needed."],
+    ["Bảo vệ hệ thống và báo cáo sự cố", "Protecting the system and reporting incidents"],
+    ["Không vượt quyền, sửa trái phép dữ liệu, gây gián đoạn dịch vụ hoặc tìm cách xác định danh tính người giao nhận từ mã và tọa độ. Nếu thấy dữ liệu ngoài phạm vi được cấp, hãy dừng thao tác, không sao chép và báo ngay cho quản trị viên, kèm thời điểm và tên màn hình.", "Do not bypass permissions, change data without authorization, disrupt the service or try to identify couriers from IDs and coordinates. If you see data outside your permissions, stop, do not copy it and promptly report the time and screen name to the administrator."],
+    ["Giới hạn của báo cáo và bản đồ", "Report and map limitations"],
+    ["Báo cáo dùng dữ liệu lịch sử Cainiao LaDe. Mẫu thử có thể thiếu ngày hoặc khu vực. Một số chỉ số dùng toàn bộ kỳ dữ liệu dù bạn đã lọc ngày. Bản đồ thể hiện mật độ tác vụ theo ô địa lý. Mô hình trên trang chủ chỉ để minh họa.", "Reports use historical Cainiao LaDe data. Samples may omit dates or regions. Some metrics cover the full dataset even when a date filter is active. Maps show task density by geographic cell. The homepage model is illustrative."],
+    ["Kiểm tra nguồn, phạm vi và bộ lọc trước khi trích dẫn. Không dùng riêng các kết quả này để dự báo nhu cầu thực tế, đánh giá nhân viên hoặc ra quyết định vận hành. Khi dịch vụ dữ liệu gián đoạn, báo cáo có thể không đầy đủ.", "Check sources, coverage and filters before quoting results. Do not rely on these results alone to predict actual demand, assess employees or make operational decisions. Reports may be incomplete during service interruptions."],
+    ["Quyền sử dụng và chia sẻ", "Use and sharing rights"],
+    ["Quyền truy cập không chuyển giao quyền sở hữu phần mềm, hình ảnh hoặc dữ liệu nguồn. Khi sử dụng lại, hãy ghi nguồn và tuân thủ giấy phép tương ứng. Chỉ chia sẻ báo cáo, ảnh chụp và tệp xuất với người được phép. Loại bỏ mã định danh và thông tin riêng tư trước khi chia sẻ.", "Access does not transfer ownership of software, images or source data. Attribute sources and follow the applicable licenses when reusing material. Share reports, screenshots and exports only with authorized recipients. Remove identifiers and private information first."],
+    ["Thay đổi và hỗ trợ", "Changes and support"],
+    ["Tính năng và dữ liệu mẫu có thể thay đổi trong quá trình thử nghiệm. Xem ngày cập nhật ở đầu trang để nhận biết phiên bản tài liệu. Nếu chưa rõ quyền sử dụng hoặc cần báo lỗi, hãy liên hệ người đã cấp tài khoản trước khi tiếp tục.", "Features and sample data may change during testing. The date at the top identifies this document version. If you are unsure about permissions or need to report an issue, contact the person who issued your account before continuing."],
+    ["Dữ liệu nào còn lại sau khi đăng xuất?", "What stays after sign-out?"],
+    ["Phiên đăng nhập (sessionStorage) gồm mã tài khoản và mã phiên bản thông tin đăng nhập của từng tab. Đăng xuất xóa hai mục này trong tab hiện tại. Nếu bạn mở nhiều tab, hãy đăng xuất ở từng tab.", "The sign-in session (sessionStorage) holds the account ID and credential revision for each tab. Signing out clears both items in the current tab. If several tabs are open, sign out in each one."],
+    ["Bộ nhớ cục bộ (localStorage) giữ danh sách tài khoản, dữ liệu kiểm tra mật khẩu, chế độ sáng hoặc tối và ngôn ngữ. Các mục này không có thời hạn tự xóa do ứng dụng đặt và có thể còn sau khi đóng trình duyệt. Tài khoản thử không tự đồng bộ sang thiết bị khác.", "Local storage (localStorage) keeps the account list, password verification data, theme and language. The app sets no automatic expiry for these items. They may remain after the browser closes. Test accounts do not automatically sync to other devices."],
+    ["Tệp CSV, PNG và ảnh chụp nằm ở nơi bạn lưu trên thiết bị. Đăng xuất hoặc xóa dữ liệu trang web không xóa những tệp này. Hãy xóa riêng các bản sao khi không còn cần thiết.", "CSV files, PNG files and screenshots stay where you saved them on your device. Signing out or clearing site data does not remove them. Delete copies separately when no longer needed."],
+    ["Cách xóa dữ liệu an toàn", "Clearing data safely"],
+    ["Nếu chỉ muốn ngừng dùng một tài khoản, hãy liên hệ quản trị viên. Vô hiệu hóa tài khoản sẽ chặn đăng nhập nhưng vẫn giữ bản ghi tài khoản.", "If you only want to stop using one account, contact the administrator. Disabling an account blocks sign-in but keeps its record."],
+    ["Xóa dữ liệu trang web sẽ đặt lại toàn bộ tài khoản thử và tùy chọn của trang trong hồ sơ trình duyệt này, kể cả tài khoản của người khác. Hãy thống nhất với nhóm trước khi thực hiện trên máy dùng chung.", "Clearing site data resets all test accounts and preferences for this site in this browser profile, including other people’s accounts. Check with your team before doing this on a shared device."],
+    ["Để đặt lại bản thử nghiệm, hãy đăng xuất, đóng các tab VASHA Express, mở phần quản lý dữ liệu trang web trong cài đặt trình duyệt và chọn đúng địa chỉ đang sử dụng. Kiểm tra các ứng dụng khác dùng chung địa chỉ trước khi xác nhận xóa.", "To reset the test version, sign out, close VASHA Express tabs, open website data management in your browser settings and select the correct site address. Check for other applications sharing that address before confirming removal."],
+    ["Về đầu trang", "Back to top"],
     ['Đăng nhập · VASHA Express', 'Sign in · VASHA Express'], ['Chào mừng đến', 'Welcome to'],
     ['Mật khẩu', 'Password'], ['Mật khẩu mới', 'New password'], ['Mật khẩu hiện tại', 'Current password'],
     ['Nhập lại mật khẩu mới', 'Confirm new password'], ['Quên mật khẩu?', 'Forgot password?'],
@@ -214,87 +268,111 @@
   }
 
   function setupDock() {
-    const dock = document.createElement('aside');
+    const host = document.querySelector('.header-actions, .va-session');
+    if (!host) return;
+    const icon = paths => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+    const sliders = icon('<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>');
+    const palette = icon('<path d="M12 3a9 9 0 1 0 0 18c2 0 2.6-1.8 1.6-3.2-1.1-1.6 0-3.3 1.8-3.3H17c2.6 0 4-1.8 4-4C21 6.5 17 3 12 3Z"/><path stroke-width="3" d="M7 12h.01M10 8h.01M15 8h.01"/>');
+    const globe = icon('<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>');
+    const arrow = icon('<path d="m14 6-6 6 6 6"/>');
+    const check = icon('<path d="m5 12 4 4L19 6"/>');
+    const groups = [
+      ['theme', 'Giao diện', palette, [['light', 'Chế độ sáng'], ['dark', 'Chế độ tối']]],
+      ['language', 'Ngôn ngữ', globe, [['vi', 'Tiếng Việt'], ['en', 'English']]],
+    ];
+    const dock = document.createElement('div');
     dock.className = 'vasha-settings';
     dock.innerHTML = `
-      <button class="vasha-settings-trigger" type="button" aria-label="Cài đặt giao diện" aria-controls="vasha-preferences" aria-expanded="false" title="Cài đặt giao diện">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 8v8m4-8v8m4-8v8M6 10h4m0 4h4m0-4h4"/>
-        </svg>
-      </button>
-      <div id="vasha-preferences" class="vasha-settings-panel" hidden>
-        <label>Giao diện<select name="theme"><option value="light">Chế độ sáng</option><option value="dark">Chế độ tối</option></select></label>
-        <label>Ngôn ngữ<select name="language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+      <button class="vasha-settings-trigger" type="button" aria-label="Cài đặt giao diện" aria-controls="vasha-preferences" aria-expanded="false">${sliders}</button>
+      <div id="vasha-preferences" hidden>
+        <div class="pref-card">
+          ${groups.map(([id, label, symbol, options]) => `
+            <div class="pref-group">
+              <button type="button" class="pref-category" aria-expanded="false" aria-controls="pref-${id}">
+                ${symbol}<span>${label}</span>${arrow}
+              </button>
+              <div class="pref-card pref-options" id="pref-${id}" role="group" aria-label="${label}" hidden>
+                ${options.map(([value, name]) => `<button type="button" name="${id}" value="${value}"><span>${name}</span>${check}</button>`).join('')}
+              </div>
+            </div>`).join('')}
+        </div>
       </div>`;
-    document.body.append(dock);
-    const trigger = dock.querySelector('button');
-    const panel = dock.querySelector('.vasha-settings-panel');
-    const language = dock.querySelector('[name="language"]');
-    const theme = dock.querySelector('[name="theme"]');
-    theme.value = root.dataset.theme;
-    language.value = root.lang;
-    const place = top => {
-      const available = innerHeight - (panel.hidden ? 54 : panel.offsetHeight + 61);
-      const bounded = Math.min(Math.max(top, 8), Math.max(8, available));
-      dock.style.setProperty('--settings-top', `${bounded}px`);
-      return bounded;
-    };
-    let top = Number(localStorage.getItem(positionKey)) || innerHeight * .42;
-    const show = open => {
-      panel.hidden = !open;
-      trigger.setAttribute('aria-expanded', String(open));
-      if (open) place(top);
-      else top = place(top);
-    };
-    top = place(top);
-    let drag;
-    let moved = false;
-    trigger.addEventListener('pointerdown', event => {
-      if (event.button !== 0) return;
-      moved = false;
-      drag = { id: event.pointerId, origin: event.clientY, top: dock.getBoundingClientRect().top };
-      trigger.setPointerCapture(event.pointerId);
-    });
-    trigger.addEventListener('pointermove', event => {
-      if (drag?.id !== event.pointerId) return;
-      const delta = event.clientY - drag.origin;
-      if (Math.abs(delta) > 5) moved = true;
-      if (moved) top = place(drag.top + delta);
-    });
-    const endDrag = event => {
-      if (drag?.id !== event.pointerId) return;
-      drag = undefined;
-      if (moved) localStorage.setItem(positionKey, String(top));
-    };
-    trigger.addEventListener('pointerup', endDrag);
-    trigger.addEventListener('pointercancel', endDrag);
-    trigger.addEventListener('click', event => {
-      if (moved && event.detail) { moved = false; return; }
-      show(panel.hidden);
-    });
-    trigger.addEventListener('keydown', event => {
-      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-      event.preventDefault();
-      top = place(top + (event.key === 'ArrowUp' ? -24 : 24));
-      localStorage.setItem(positionKey, String(top));
-    });
-    document.addEventListener('pointerdown', event => { if (!dock.contains(event.target)) show(false); });
-    dock.addEventListener('keydown', event => { if (event.key === 'Escape') { show(false); trigger.focus(); } });
-    addEventListener('resize', () => { top = place(top); });
-    theme.addEventListener('change', () => {
-      root.dataset.theme = theme.value;
-      localStorage.setItem(themeKey, theme.value);
-      dispatchEvent(new Event('vasha-analysis-theme'));
-      dispatchEvent(new Event('vasha-display-theme'));
-    });
-    language.addEventListener('change', () => {
-      root.lang = language.value;
-      localStorage.setItem(languageKey, language.value);
-      scan(document.body);
-      scan(document.querySelector('title'));
-      dispatchEvent(new Event('vasha-language'));
-    });
+    host.append(dock);
+    const trigger = dock.querySelector('.vasha-settings-trigger');
+    const panel = dock.querySelector('#vasha-preferences');
+    const categories = dock.querySelectorAll('.pref-category');
+    function syncOptions() {
+      for (const option of panel.querySelectorAll('button[name]')) {
+        const current = option.name === 'theme' ? root.dataset.theme : root.lang;
+        option.setAttribute('aria-pressed', String(option.value === current));
+      }
+    }
+    syncOptions();
 
+    function expand(active) {
+      for (const category of categories) {
+        category.setAttribute('aria-expanded', String(category === active));
+        category.nextElementSibling.hidden = category !== active;
+      }
+    }
+    let pinned = false;
+    let leaveTimer;
+    function show(open, keepOpen = false) {
+      clearTimeout(leaveTimer);
+      pinned = open && keepOpen;
+      trigger.setAttribute('aria-expanded', String(open));
+      panel.hidden = !open;
+      if (!open) expand(null);
+    }
+    dock.addEventListener('pointerenter', event => {
+      clearTimeout(leaveTimer);
+      if (event.pointerType === 'mouse' && panel.hidden) show(true);
+    });
+    dock.addEventListener('pointerleave', () => {
+      if (!pinned) leaveTimer = setTimeout(() => show(false), 180);
+    });
+    trigger.addEventListener('click', () => show(!pinned, true));
+    panel.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.classList.contains('pref-category')) {
+        show(true, true);
+        expand(button.nextElementSibling.hidden ? button : null);
+        return;
+      }
+      if (button.name === 'theme') {
+        root.dataset.theme = button.value;
+        localStorage.setItem(themeKey, button.value);
+        dispatchEvent(new Event('vasha-analysis-theme'));
+        dispatchEvent(new Event('vasha-display-theme'));
+      } else {
+        root.lang = button.value;
+        localStorage.setItem(languageKey, button.value);
+        scan(document.body);
+        scan(document.querySelector('title'));
+        dispatchEvent(new Event('vasha-language'));
+      }
+      syncOptions();
+      show(false);
+      trigger.focus({preventScroll: true});
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!dock.contains(event.target)) show(false);
+    });
+    dock.addEventListener('focusout', event => {
+      if (event.relatedTarget && !dock.contains(event.relatedTarget)) show(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (panel.hidden || event.key !== 'Escape') return;
+      const active = panel.querySelector('[aria-expanded="true"]');
+      if (active) {
+        expand(null);
+        active.focus();
+      } else {
+        show(false);
+        trigger.focus();
+      }
+    });
   }
 
   globalThis.VashaPreferences = { translate };

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="privacy" viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z M8 12l3 3 5-6"/></symbol>
+  <symbol id="terms" viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5z M14 2v6h6M9 12h7m-7 4h5"/></symbol>
+  <symbol id="storage" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="9" ry="4"/><path d="M3 6v12a9 4 0 0 0 18 0V6M3 12a9 4 0 0 0 18 0"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="account" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></symbol>
+  <symbol id="report" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-6m5 6V5m5 11v-4"/></symbol>
+  <symbol id="support" viewBox="0 0 24 24"><path d="M3 15V11a9 9 0 1 1 18 0v6q0 5-9 5M3 11h4v7H4l-1-1zM21 11h-4v7h4"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-5M8 13l7 5"/></symbol>
+  <symbol id="delete" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="route" viewBox="0 0 400 180">
+    <path d="M16 108H85Q115 108 115 78T150 48h210q26 0 26 26t-26 26h-35q-23 0-23 23t-24 23H95" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round"/>
+    <circle cx="16" cy="108" r="7" fill="#ffc942" stroke="#215954" stroke-width="3"/>
+    <g transform="translate(155 16) rotate(-9 60 70)" stroke="#185954" stroke-width="3" stroke-linejoin="round">
+      <rect x="-13" y="8" width="115" height="135" rx="10" fill="#76cdbb"/>
+      <path d="M10 0H84L114 30V125Q114 135 104 135H10Q0 135 0 125V10Q0 0 10 0Z" fill="#f8fffb"/>
+      <path d="M84 0v30h30" fill="#b7e9dc"/>
+      <path d="M20 26h32" stroke="#0b8379" stroke-width="8" stroke-linecap="round"/>
+      <path d="M20 52h70M20 70h57M20 88h65M20 106h35" stroke="#85b8b0" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <path d="M345 86q-20-22-20-32a20 20 0 1 1 40 0q0 10-20 32Z" fill="#ffc942" stroke="#215954" stroke-width="3"/>
+    <circle cx="345" cy="54" r="7" fill="#215954"/>
+  </symbol>
+</svg>

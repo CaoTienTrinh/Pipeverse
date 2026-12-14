@@ -1,3 +1,12 @@
+// Shared by workspace navigation and analytics tabs. Filters refresh in place.
+function enterView(target) {
+  if (!target?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  target.animate([
+    { opacity: .6, transform: 'translateY(6px)' },
+    { opacity: 1, transform: 'translateY(0)' },
+  ], { duration: 210, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+}
+
 const VashaAnalysis = (() => {
   const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
   const format = value => value == null ? '—' : number.format(value);
@@ -125,10 +134,11 @@ const VashaAnalysis = (() => {
     }
 
     function draw() {
-      const width = plot.clientWidth;
-      const height = plot.clientHeight;
+      const unit = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+      const width = plot.clientWidth / unit;
+      const height = plot.clientHeight / unit;
       if (!width || !height) return;
-      const scale = window.devicePixelRatio || 1;
+      const scale = (window.devicePixelRatio || 1) * unit;
       if (canvas.width !== Math.round(width * scale) || canvas.height !== Math.round(height * scale)) {
         canvas.width = Math.round(width * scale);
         canvas.height = Math.round(height * scale);
@@ -172,8 +182,8 @@ const VashaAnalysis = (() => {
         ctx.closePath();
         ctx.fill();
       }
-      area(deliveryTotal, () => 0, '#c6e7dd');
-      area(total, deliveryTotal, '#f9e7a5');
+      area(deliveryTotal, () => 0, dark ? '#50bca9' : '#c6e7dd');
+      area(total, deliveryTotal, dark ? '#deb45b' : '#f9e7a5');
       ctx.beginPath();
       rows.forEach((row, index) => ctx.lineTo(x(index), y(total(row))));
       ctx.strokeStyle = ink;
@@ -344,6 +354,7 @@ const VashaAnalysis = (() => {
   });
 
   function setPage(next, anchor = '') {
+    const switching = page !== next && container.querySelector('.vx-tabs');
     if (page !== next) window.scrollTo(0, 0);
     page = next;
     const url = new URL(location.href);
@@ -354,6 +365,7 @@ const VashaAnalysis = (() => {
     url.hash = anchor;
     history.replaceState(null, '', url);
     render(container, anchor);
+    if (switching) enterView(container.querySelector('.analysis-filters'));
   }
 
   function jump(text, section, className, anchor = '') {
@@ -408,19 +420,29 @@ const VashaAnalysis = (() => {
     area.append(modules);
     if (Object.hasOwn(Spatial.sections,view)) return Spatial.moduleView(area,view,signal);
     const heading = element('header', null, 'analysis-heading');
-    if (!overview) heading.append(element('p', `VASHA Express · ${city || 'Tất cả thành phố'}`, 'analysis-overline'));
     heading.append(element('h1', overview ? 'Phân tích hoạt động giao nhận' : views[view]));
-    heading.append(overview
-      ? element('p', 'Theo dõi khối lượng tác vụ, tải công việc và thời gian xử lý theo khu vực.', 'analysis-note')
-      : jump('Về Phân tích', 'overview', 'analysis-button'));
+    heading.append(element('p', overview
+      ? 'Theo dõi khối lượng tác vụ, tải công việc và thời gian xử lý theo khu vực.'
+      : city || 'Tất cả thành phố', 'analysis-note'));
     area.append(heading);
     const tabs = element('nav', null, 'vx-tabs');
+    tabs.setAttribute('aria-label', 'Phân tích hoạt động giao nhận');
     for (const [id, title] of Object.entries({overview:'Tổng quan', trends:'Nhu cầu', regions:'Khu vực', operations:'Chi tiết vận hành', quality:'Chất lượng dịch vụ'})) {
       const link = jump(title, id);
       if (id === view) link.setAttribute('aria-current', 'page');
       tabs.append(link);
     }
     area.append(tabs);
+    if (typeof VashaInsights !== 'function') {
+      const english = document.documentElement.lang === 'en';
+      const message = element('p', english ? 'Charts failed to load.' : 'Không tải được thành phần biểu đồ.', 'analysis-status');
+      message.setAttribute('role', 'alert');
+      const retry = element('button', english ? 'Retry' : 'Thử lại', 'analysis-button');
+      retry.type = 'button';
+      retry.onclick = () => location.reload();
+      area.append(message, retry);
+      return;
+    }
     const extra = VashaInsights({element, panel, metrics, table, read, signal, city, format, taskType});
 
     const fieldChoices = [['all', 'Tất cả nghiệp vụ'], ...modes.map(mode => [mode, labels[mode]])];
