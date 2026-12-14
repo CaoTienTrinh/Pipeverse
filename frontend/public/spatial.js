@@ -1,15 +1,39 @@
 const Spatial = (() => {
   const sections={ai:'AI',pipeline:'Luồng dữ liệu',routing:'Tối ưu hóa',simulation:'Mô phỏng'};
+  const actions=new Map([
+    ['Đặt lại','reset'],['Toàn cảnh','network'],['Cả ngày','clock'],['Thử lại','reset'],['Tải lại','reset'],
+    ['Khám phá thành phố','pin'],['Xem đường phố','street'],['Khám phá cụm nhiều tác vụ nhất','fit'],
+    ['Thông tin','info'],['Phân tích','analysis'],['Cảnh báo','alert'],['Bỏ chọn','close'],
+    ['Khoanh vùng','area'],['Đo khoảng cách','measure'],['Xóa vùng','close'],['Hủy','close'],
+    ['Xoay trái','reset'],['Xoay phải','rotate'],['Vừa khung','fit'],['Mở góc đã lưu','eye'],
+    ['Lưu góc nhìn','save'],['Tính tuyến tham khảo','routing'],['Trước','left'],['Tiếp','right'],
+    ['‹','left'],['›','right']
+  ]);
+  const headings=new Map([
+    ['Chỉ số hiển thị','analysis'],['Hiển thị toàn cảnh','eye'],['So sánh thành phố','compare'],
+    ['Tổng quan mạng lưới','network'],['Xếp hạng','analysis'],['Phân bố nghiệp vụ','split'],
+    ['Nguồn dữ liệu','database'],['Góc nhìn cá nhân','save'],['Tác vụ theo giờ nhận','clock'],
+    ['Bản đồ nền','map'],['Logistics','overview'],['Phân tích','analysis'],['Cảnh báo','alert'],
+    ['Mật độ tác vụ','analysis'],['Chưa kết nối nguồn cảnh báo','alert']
+  ]);
   function node(tag, parent, value, cls) {
     const n=document.createElement(tag);
     if(cls)n.className=cls;
     if(value!=null)n.textContent=value;
+    if(tag==='h2'||tag==='h3'){
+      const symbol=headings.get(value?.split(' · ')[0]);
+      if(symbol)VashaIcons.add(n,symbol);
+    }
     parent.append(n);
     return n;
   }
   function button(parent,title,click,cls) {
     const b=node('button',parent,title,cls);
     b.type='button'; b.onclick=click;
+    if(actions.has(title)){
+      if(title==='‹'||title==='›')b.textContent='';
+      VashaIcons.add(b,actions.get(title));
+    }
     return b;
   }
   function select(parent,label,items,current,change){
@@ -457,6 +481,7 @@ const Spatial = (() => {
       node('h3',drawer,'So sánh thành phố · '+compare.length+'/4');
       for(const r of network){
         const b=button(drawer,r.city,()=>toggleCity(r.city),'sp-row');
+        VashaIcons.add(b,'city');
         b.setAttribute('aria-pressed',String(compare.includes(r.city)));
       }
       node('p',drawer,'Chọn tối đa 4 thành phố. Công trình, tuyến đường và tác vụ hiện khi khám phá sâu hơn.');

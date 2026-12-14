@@ -141,3 +141,32 @@
   .sp .sp-pin[data-align=right] .sp-label {left:14px}
   .sp .sp-pin[data-align=left] .sp-label {right:13px}
 }
+
+/* Keep decorative strokes aligned with the label and inherit interactive states. */
+#vasha-admin .va-symbol {
+  display:inline-block;vertical-align:-.18em;width:1.15em;height:1.15em;
+  flex:none;pointer-events:none;color:inherit;margin-inline-end:.42em
+}
+#vasha-admin .sp aside header button:last-child .va-symbol {margin-inline-end:0}
+#vasha-admin :is(.va-nav,.sp-modules) .va-symbol {width:1.18em;height:1.18em}
+#vasha-admin :is(.va-nav,.sp-modules,.sp-camera) :is(button,a) {white-space:nowrap}
+#vasha-admin .sp :is(h2,h3) .va-symbol {color:var(--brand)}
+#vasha-admin .sp .sp-inspector header {gap:2px}
+#vasha-admin .sp .sp-inspector header button:not(.maplibregl-ctrl button) {padding:7px 4px;white-space:nowrap}
+#vasha-admin .sp .sp-inspector header .va-symbol {width:13px;height:13px;margin-right:3px}
+#vasha-admin .sp .sp-inspector header button:last-child .va-symbol {margin-right:0}
+#vasha-admin .sp .sp-drawer button:has(.va-symbol):not(.sp-row) {margin:2px 2px 2px 0}
+#vasha-admin .sp .sp-drawer .sp-row .va-symbol {margin-right:9px}
+#vasha-admin .sp .sp-crumb .va-symbol {width:14px;height:14px}
+#vasha-admin .sp .sp-action:has(.va-symbol) {display:inline-flex;align-items:center;max-width:100%;text-align:left}
+@media(max-width:1100px){
+  #vasha-admin .va-session .va-symbol {display:none}
+}
+@media(max-width:600px){
+  #vasha-admin .va-nav .va-symbol {width:14px;height:14px;margin-right:4px}
+  #vasha-admin .sp-camera .va-symbol {display:none}
+  #vasha-admin .sp-bottom .va-symbol {display:none}
+}
+@media(max-width:359px){
+  #vasha-admin .va-nav .va-symbol {display:none}
+}

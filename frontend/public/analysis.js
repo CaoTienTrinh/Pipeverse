@@ -413,7 +413,7 @@ const VashaAnalysis = (() => {
     main.replaceChildren(area);
     const modules = element('nav', null, 'vx-tabs sp-modules');
     for (const [id, name] of Object.entries({overview:'Vận hành', ...Spatial.sections})) {
-      const item = jump(name, id);
+      const item = VashaIcons.add(jump(name, id), id);
       if (id === (Object.hasOwn(Spatial.sections,view) ? view : 'overview')) item.setAttribute('aria-current','page');
       modules.append(item);
     }

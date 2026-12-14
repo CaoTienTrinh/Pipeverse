@@ -106,6 +106,7 @@
 <script src="/insights.js?v=20261213n"></script>
 <link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
 <link rel="stylesheet" href="/spatial.css">
+<script src="/workspace-icons.js"></script>
 <script src="/spatial.js"></script>
 <script src="/analysis.js?v=20261214f"></script>
 <script>
@@ -130,11 +131,11 @@ const currentUser=()=>signedIn;
 const isAdmin=()=>currentUser().role==='ADMIN';
 let view='home', q='',role='',status='', selected=null;
 let roleDescriptions={ADMIN:'Quản lý tài khoản, vai trò và phân quyền hệ thống.',USER:'Tài khoản người dùng được quản trị viên cấp.'};
-const icon=n=>`<i data-lucide="${n}" aria-hidden="true"></i>`;
+const icon=VashaIcons.svg;
 const button=(text,action,cls='')=>`<button type="button" class="va-button ${cls}" data-action="${action}">${text}</button>`;
 const badge=u=>`<span class="va-badge ${u.active?'':'va-inactive'}">${u.active?'Đang hoạt động':'Đã vô hiệu hóa'}</span>`;
 const initials=n=>n.split(' ').slice(-2).map(x=>x[0]).join('');
-function icons(){if(globalThis.lucide)lucide.createIcons({attrs:{width:17,height:17}})}
+function icons(){VashaIcons.profile(main)}
 function notice(t){let el=main.querySelector('#va-status');if(el)el.textContent=t}
 function heading(title,sub,action=''){return `<div class="va-heading"><div><h1>${title}</h1><p>${sub}</p></div>${action}</div>`}
 function go(v, fromAddress = false){
