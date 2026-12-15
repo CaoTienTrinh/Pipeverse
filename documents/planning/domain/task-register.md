@@ -1,0 +1,13 @@
+# Danh sách Bài toán ML Ứng viên (Candidate Task Register — Stage A4)
+
+* **Phiên bản:** v2.1 (Content-Audited — Open Candidate Register)
+* **Trạng thái cổng:** **MỞ (OPEN)** — Danh sách ứng viên tham chiếu; không chốt kiến trúc mô hình hay cam kết KPI trước khi hoàn tất kiểm toán độ phủ (`Gate B4`) và phân phối nhãn (`Gate C–D`).
+
+| Mã | Tên bài toán | Nhánh dữ liệu & Phạm vi | Định nghĩa nhãn (`Target`) & Độ đo tham chiếu ứng viên | Câu hỏi mở chờ kiểm chứng ở Gate B–D |
+| :--- | :--- | :--- | :--- | :--- |
+| **T1A** | **Next-Confirmed Order / AOI Prediction** | Nhánh A (`delivery_all`, `pickup_all`, `roads.csv`; 5 TP) | Đơn/cụm kế tiếp trên chuỗi sự kiện theo `(courier_id, ds)` sau Tie-Breaking 3 bậc; độ đo tham chiếu: `HR@3`, `KRC`, `LSD`. | Mức độ ảnh hưởng của các cụm ghi nhận gần nhau và lọc nhiễu thứ tự log. |
+| **T1B** | **Physical Next-Stop Prediction** | Nhánh B (`*_traj_pkl`, `traj_20s`; tập giao thoa / thí điểm `Chongqing`) | Điểm dừng kế tiếp trên chuỗi dừng trừu tượng hóa của `EKG` kết hợp $O_{\text{active}}(t)$; độ đo tham chiếu: `HR@3`, `KRC`, `LSD`. | Độ phủ chuỗi dừng đầy đủ theo `(postman_id, ds)` và thiên lệch chọn mẫu (*selection bias*). |
+| **T2A** | **Total Elapsed Time Prediction** | Nhánh A (`delivery_all`, `pickup_all`, `roads.csv`; 5 TP) | Khoảng thời gian giữa mốc hoàn tất và mốc tiếp nhận trên từng đơn; độ đo tham chiếu: `MAE`, `RMSE`, `ACC@30`. | Sự khác biệt phân phối giữa đơn hoàn tất trong ngày và đơn lệch sang ngày khác. |
+| **T2B** | **Decomposed ETA Prediction** | Nhánh B (`*_traj_pkl`, `traj_20s`; tập giao thoa) | Thời gian hoàn tất tách phần di chuyển và phần dừng trên `EKG` (phân bổ cụm dùng chung theo trọng số); độ đo tham chiếu: `MAE`, `RMSE`, `ACC@30`. | Độ nhạy của tham số cụm dừng (`configurable & unverified — pending Gate C/D`) và cách gán thời gian dừng khi có nhiều đơn. |
+| **T3** | **Rollover & Pickup SLA Window Risk** | Nhánh A (`delivery_all`, `pickup_all`, `roads.csv`; 5 TP) | Cờ đơn hoàn tất sau ngày `ds` và cờ đơn lấy hàng vượt khung giờ hẹn (`pickup_*`). | Tỷ lệ mất cân bằng lớp theo `city_std` và cách phân tách đơn lệch 1 ngày với đơn lệch nhiều ngày. |
+| **T4** | **Latent Hub Discovery & AOI Offset Audit** | Nhánh A & Nhánh B (`traj_20s` điểm đầu ngày / `Chongqing`) | Cụm điểm xuất phát/tập kết ẩn và sai lệch tiếp cận (`Gate/Post offset`) vượt `R_prior` theo `aoi_id` và `city_std`. | Tính ổn định của các cụm theo ngày/shipper và mối liên hệ với hạ tầng đường bộ ở `Chongqing`. |

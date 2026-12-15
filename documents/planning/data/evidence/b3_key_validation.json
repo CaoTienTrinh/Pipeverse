@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "audited_at_utc": "2026-12-09T07:17:56.984354+00:00",
+    "mode": "full",
+    "sample_rows": null
+  },
+  "K1_order_id": {
+    "delivery_all_unique": 4514661,
+    "delivery_all_rows": 4514661,
+    "pickup_all_unique": 6136147,
+    "pickup_all_rows": 6136147,
+    "false_collision_delivery_vs_pickup_csv": 4488810,
+    "cross_branch_overlap_csv_vs_pkl": 0,
+    "verdict": "DO NOT JOIN delivery_all <-> pickup_all on order_id (independent auto-increment)."
+  },
+  "K2_courier_and_telemetry_keys": {
+    "csv_delivery_couriers": 4877,
+    "csv_pickup_couriers": 16059,
+    "csv_delivery_vs_pickup_courier_overlap": 4874,
+    "cross_branch_csv_courier_vs_traj_postman": 0,
+    "traj_20s_unique_postmen": 2076,
+    "delivery_traj_pkl_unique_users": 2079,
+    "delivery_traj_pkl_matched_users_in_traj": 860,
+    "delivery_traj_pkl_matched_user_rate": 0.41366,
+    "delivery_traj_pkl_matched_rows_by_user_ds": 251625,
+    "delivery_traj_pkl_matched_row_rate": 0.26932,
+    "pickup_traj_pkl_unique_users": 10484,
+    "pickup_traj_pkl_matched_users_in_traj": 1136,
+    "pickup_traj_pkl_matched_user_rate": 0.108356,
+    "pickup_traj_pkl_matched_rows_by_user_ds": 210423,
+    "pickup_traj_pkl_matched_row_rate": 0.187324,
+    "verdict": "CSV branches join on (courier_id, ds); Pickle branches join partially on (delivery_user_id, ds) == (postman_id, ds)."
+  },
+  "K3_region_vs_dipan": {
+    "csv_unique_regions": 168,
+    "pkl_unique_dipans": 268,
+    "cross_branch_overlap": 0,
+    "verdict": "DOES NOT JOIN (integer region_id vs MD5 from_dipan_id)."
+  },
+  "K4_aoi_id": {
+    "csv_delivery_unique_aoi": 60150,
+    "csv_pickup_unique_aoi": 24536,
+    "csv_delivery_vs_pickup_aoi_overlap": 24536,
+    "pkl_unique_aoi": 43059,
+    "cross_branch_overlap_csv_vs_pkl": 0,
+    "verdict": "Internal CSV AOI overlap valid; 0% cross-branch overlap."
+  },
+  "K5_city_normalization": {
+    "unmapped_cities": [],
+    "delivery_all": {
+      "Chongqing": 931351,
+      "Hangzhou": 1861600,
+      "Shanghai": 1483864,
+      "Yantai": 206431,
+      "Jilin": 31415
+    },
+    "pickup_all": {
+      "Chongqing": 1172703,
+      "Hangzhou": 2130456,
+      "Shanghai": 1424406,
+      "Yantai": 1146781,
+      "Jilin": 261801
+    },
+    "delivery_traj_pkl": {
+      "Hangzhou": 373995,
+      "Shanghai": 320772,
+      "Chongqing": 239532
+    },
+    "pickup_traj_pkl": {
+      "Hangzhou": 403841,
+      "Shanghai": 296972,
+      "Chongqing": 237840,
+      "Yantai": 166023,
+      "Jilin": 18633
+    },
+    "roads": {
+      "Hangzhou": 97881,
+      "Jilin": 20088,
+      "Shanghai": 163237,
+      "Yantai": 128098,
+      "Chongqing": 121976
+    }
+  },
+  "K6_internal_uniqueness": {
+    "delivery_all_is_unique_order_id": true,
+    "delivery_all_is_unique_order_ds": true,
+    "pickup_all_is_unique_order_id": true,
+    "pickup_all_is_unique_order_ds": true,
+    "delivery_traj_pkl_is_unique_order_id": true,
+    "delivery_traj_pkl_is_unique_order_ds": true,
+    "pickup_traj_pkl_is_unique_order_id": true,
+    "pickup_traj_pkl_is_unique_order_ds": true,
+    "traj_20s_total_rows_checked": 51122257
+  }
+}

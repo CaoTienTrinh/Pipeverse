@@ -1,0 +1,9 @@
+# Cơ chế Sinh Dữ liệu & Tác nhân Gây Nhiễu (Stage D2)
+
+Tổng hợp cơ chế vận hành và kỹ thuật tạo ra các trường dữ liệu và nhiễu trên `contract.md` làm căn cứ tham chiếu cho các giai đoạn sau (giữ ngôn ngữ trung tính, gắn cờ rõ các ngưỡng chưa kiểm chứng):
+
+1. **Mất sóng GPS & khuyết dữ liệu theo thiết kế:** Tín hiệu bị gián đoạn tại các khu vực mật độ cao hoặc bị khuyết có cấu trúc (`accept_gps_*` trong `pickup_all`, `sign_lng/lat` trong `delivery_traj_pkl`, `accept_gps_lng/lat` và `got_gps_*` trong `pickup_traj_pkl`).
+2. **Độ trễ đồng bộ & ghi nhận hàng loạt (`gps_lag` & `batching` — `pending Gate C/D`):** Dấu thời gian ghi nhận trên hệ thống quản lý lệch so với dấu thời gian chốt GPS của thiết bị, hoặc nhiều đơn hàng tại cùng điểm/khu vực được hệ thống ghi nhận hoàn tất liên tiếp trong vài giây ($\Delta t \le 5\text{ s}$, `configurable & unverified`).
+3. **Sai lệch điểm tập kết do địa hình (`Gate/Post offset`):** Tại các đô thị có địa hình dốc hoặc phân tầng phức tạp như `Chongqing`, mốc tọa độ hoàn tất thường ghi nhận tại cổng khu dân cư, chốt bảo vệ hoặc điểm tập kết thuận tiện thay vì đúng tâm tọa độ đích (`11.77%` đơn giao tại Trùng Khánh vượt `R_prior`, trung vị lệch `815–1,011 m`).
+4. **Nhận đơn muộn & hoàn tất lệch ngày (`Late accept` & `Rollover`):** Đơn ghi nhận trong ngày `ds` nhưng hoàn tất sang `ds + 1` hoặc trễ nhiều ngày (ví dụ `ds=406` nhận `04-06` ghi nhận `04-19`), làm kéo dài đuôi phân phối thời lượng.
+5. **Gián đoạn nhịp lấy mẫu viễn trắc & khuyết thuộc tính đường bộ:** Chuỗi ping `traj_20s` có các khoảng trống lớn hơn chu kỳ 20s danh định (ví dụ ngưỡng khảo sát $\Delta t > 25\text{ s}$ — `configurable & unverified, pending Gate C/D`), trong khi `roads.csv` khuyết `524,280 / 531,280` dòng (`98.68%` / `~98.7%`) giới hạn tốc độ `maxspeed` (mã hóa `'0'` hoặc `NaN`).
