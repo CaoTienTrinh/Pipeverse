@@ -1,0 +1,41 @@
+# --- OS & IDE ---
+.DS_Store
+Thumbs.db
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# --- Node / Frontend ---
+node_modules/
+.next/
+dist/
+
+# --- Environment secrets (keep .env.example) ---
+.env
+.env.local
+dataengineer/.env
+
+# --- Pipeverse Data Engineer local artifacts ---
+# 1. Raw LaDe datasets (large CSV/ZIP/PKL)
+dataengineer/LaDe/**/*.csv
+dataengineer/LaDe/**/*.zip
+dataengineer/LaDe/**/*.pkl
+dataengineer/LaDe/**/*.pkl.*
+
+# 2. Local DuckDB Warehouse & WAL files (keep storage/warehouse.duckdb.dvc)
+dataengineer/storage/warehouse.duckdb
+dataengineer/storage/warehouse.duckdb.wal
+dataengineer/storage/warehouse.duckdb.tmp
+
+# 3. Pipeline 2 Raw Storage (OSM & Open-Meteo JSON batches)
+dataengineer/storage/raw_storage/
+
+# 4. Local DVC cache & credentials (keep .dvc/config)
+dataengineer/.dvc/cache/
+dataengineer/.dvc/tmp/
+dataengineer/.dvc/config.local
