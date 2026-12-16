@@ -1,12 +1,19 @@
-# --- OS & IDE ---
+# --- OS, IDE & Local Storage ---
 .DS_Store
 Thumbs.db
+.local-storage/
+*.log
 
-# --- Python ---
+# --- Python & AI / Data Tooling ---
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
 .venv/
 *.egg-info/
 
@@ -17,20 +24,25 @@ dist/
 
 # --- Environment secrets (keep .env.example) ---
 .env
-.env.local
-dataengineer/.env
+.env.*
+!.env.example
+!*/.env.example
 
 # --- Pipeverse Data Engineer local artifacts ---
-# 1. Raw LaDe datasets (large CSV/ZIP/PKL)
+# 1. Raw LaDe datasets (large CSV/ZIP/GZ/XZ/PKL/Parquet)
 dataengineer/LaDe/**/*.csv
 dataengineer/LaDe/**/*.zip
+dataengineer/LaDe/**/*.gz
+dataengineer/LaDe/**/*.xz
 dataengineer/LaDe/**/*.pkl
 dataengineer/LaDe/**/*.pkl.*
+dataengineer/LaDe/**/*.parquet
 
-# 2. Local DuckDB Warehouse & WAL files (keep storage/warehouse.duckdb.dvc)
+# 2. Local DuckDB Warehouse, WAL & temp Parquet (keep storage/warehouse.duckdb.dvc)
 dataengineer/storage/warehouse.duckdb
 dataengineer/storage/warehouse.duckdb.wal
 dataengineer/storage/warehouse.duckdb.tmp
+dataengineer/storage/*.parquet
 
 # 3. Pipeline 2 Raw Storage (OSM & Open-Meteo JSON batches)
 dataengineer/storage/raw_storage/
