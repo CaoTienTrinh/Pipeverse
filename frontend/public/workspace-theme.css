@@ -46,8 +46,7 @@
   }
 }
 
-#vasha-admin .va-page-scroll,
-#vasha-admin:has(.va-ai-dock[data-agent-context="analysis"]) .va-page-scroll {
+#vasha-admin .va-page-scroll {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -214,4 +213,19 @@
 @media (max-width: 365px) {
   #vasha-admin .va-nav button { font-size: .8125rem; }
   #vasha-admin .va-session { gap: .375rem; }
+}
+
+#vasha-admin .va-scene video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-mask: url("/assets/logistics-mask.png") center / 100% 100% no-repeat;
+  mask: url("/assets/logistics-mask.png") center / 100% 100% no-repeat;
+}
+#vasha-admin .va-scene:has(video:not([hidden])) img { visibility: hidden; }
+
+@media (max-width: 540px) {
+  #vasha-admin .va-session:has([data-nav="accounts"]) .va-account > span:last-child { display: none; }
+  #vasha-admin .va-session .va-button { padding-inline: .625rem; }
 }

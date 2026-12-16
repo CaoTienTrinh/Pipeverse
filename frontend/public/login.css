@@ -124,18 +124,20 @@ body {
 }
 
 .mascot {
+  z-index: 2;
   display: block;
   position: absolute;
   left: 49%;
   bottom: -1.5rem;
-  width: auto;
-  height: min(110%, 33rem);
-  max-width: 100%;
-  object-fit: contain;
+  width: min(96%, 26rem);
+  aspect-ratio: 416 / 512;
   transform: translateX(-50%) scaleX(var(--facing, 1));
   pointer-events: none;
   filter: drop-shadow(0 13px 10px rgb(35 48 41 / .14));
 }
+.login-rider, .hero-ride { display: block; width: 100%; height: 100%; }
+.hero-ride { position: absolute; inset: 0; }
+.login-rider.ride-ready { opacity: 0; }
 :root[data-theme="dark"] .mascot {
   filter: drop-shadow(0 13px 12px rgb(0 0 0 / .3));
 }
@@ -233,7 +235,7 @@ h1 small { display: block; color: var(--welcome); font-size: clamp(1rem, 1.6vw, 
 .password-field { position: relative; }
 
 input, button { font: inherit; }
-input {
+input:where(:not([type="checkbox"])) {
   display: block;
   width: 100%;
   padding: .6875rem .875rem;
@@ -289,7 +291,32 @@ input:focus-visible, button:focus-visible, a:focus-visible {
   cursor: pointer;
 }
 
-.submit:hover { background: var(--submit-hover); }
+.submit:enabled:hover { background: var(--submit-hover); }
+.submit:disabled {
+  background: color-mix(in srgb, var(--text-subtle) 14%, var(--card));
+  color: var(--text-subtle);
+  cursor: not-allowed;
+}
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: .625rem;
+  margin-top: 1rem;
+  font-size: .875rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.consent input {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: #08796f;
+  cursor: pointer;
+}
+.consent label { cursor: pointer; }
+.consent a { display: inline-block; color: var(--link); font-weight: 600; text-underline-offset: 3px; }
+.consent a:hover { text-decoration-thickness: 2px; }
 .account-help, .demo-note button {
   color: var(--link);
   text-decoration: underline;
@@ -309,10 +336,12 @@ input:focus-visible, button:focus-visible, a:focus-visible {
 .status:empty { display: none; }
 
 @media (max-width: 720px) {
-  body { padding: 22px 16px 28px; }
+  body { align-items: start; padding: max(22px, 50svh - 24rem) 16px 28px; }
   .login-panel { grid-template-columns: 1fr; min-height: auto; max-width: 470px; border-radius: 23px; }
-  .illustration { border-radius: 23px 23px 42% 42%; display: grid; justify-items: center; padding-top: 34px; }
-  .mascot { position: relative; bottom: auto; left: auto; width: min(61%, 235px); height: auto; transform: scaleX(var(--facing, 1)); margin-top: -12px; }
+  .illustration { border-radius: 23px 23px 42% 42%; display: grid; justify-items: center; padding-top: 50px; }
+  .mascot { position: relative; bottom: auto; left: auto; width: min(56%, 205px, 24svh); height: auto; transform: none; }
+  .headlight, .wheel-dust, .hero-ride { display: none; }
+  .login-rider.ride-ready { opacity: 1; }
   .login-content { padding: 18px 23px 26px; }
   .heading { margin-bottom: 21px; }
   h1 { font-size: clamp(1.55rem, 7.4vw, 2.25rem); }
@@ -326,25 +355,18 @@ input:focus-visible, button:focus-visible, a:focus-visible {
 .account-screen label { display: grid; font-weight: 600; gap: 4px; }
 .account-screen input { border: 1px solid var(--line); border-radius: 10px; }
 .account-screen > .account-help { justify-self: start; }
-.account-policy { font-size: 13px; margin: 18px 0 0; }
-.account-policy a { color: inherit; text-underline-offset: 3px; }
-.login-panel:is([data-screen="forgot"],[data-screen="change"]) .mascot {
-  --facing: -1;
-}
+
+
 @media (min-width: 721px) {
   :root { font-size: max(100%, var(--desktop-unit, .888889vw)); }
   .login-content { font-size: .9375rem; }
-  .account-policy { font-size: .8125rem; }
+
+  .login-panel:is([data-screen="forgot"],[data-screen="change"]) { grid-template-columns: .93fr 1.07fr; }
+  .login-panel:is([data-screen="forgot"],[data-screen="change"]) .theme-switch { left: 18px; right: auto; }
   .login-panel:is([data-screen="forgot"],[data-screen="change"]) .illustration { grid-area: 1 / 2; }
+  .login-panel:is([data-screen="forgot"],[data-screen="change"]) .mascot { --facing: -1; }
   .login-panel:is([data-screen="forgot"],[data-screen="change"]) .login-content {
     grid-area: 1 / 1;
     padding-inline: clamp(1.75rem, 4vw, 3.25rem) .875rem;
   }
-}
-@media (max-width: 720px) {
-  .login-panel:is([data-screen="forgot"],[data-screen="change"]) .mascot {
-    justify-self: end;
-    margin-right: 12%;
-  }
-  .login-panel[data-screen="login"] .mascot { justify-self: start; margin-left: 12%; }
 }

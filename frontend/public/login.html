@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#f2f0ef">
   <title>Đăng nhập · VASHA Express</title>
   <link rel="icon" href="assets/vasha-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="login.css?v=20261214g">
+  <link rel="stylesheet" href="login.css?v=20261215w">
+  <script defer src="/mascot.js"></script>
 </head>
 <body>
   <main class="login-panel" aria-labelledby="login-title">
@@ -21,8 +22,11 @@
     </button>
     <div class="illustration">
       <div class="wheel-dust" aria-hidden="true"></div>
-      <img class="mascot" src="assets/vasha-login-mascot.png" width="620" height="775"
-           alt="Nhân vật VASHA lái xe giao hàng">
+      <div class="mascot">
+        <img class="login-rider" src="/vasha-home/assets/homepage/courier-ride.webp" width="416" height="512"
+             alt="Nhân vật VASHA lái xe giao hàng" fetchpriority="high">
+        <canvas class="hero-ride" data-rider-only aria-hidden="true"></canvas>
+      </div>
     </div>
     <div class="headlight" id="headlight" aria-hidden="true">
       <div class="beam-edge"><div class="beam"></div></div>
@@ -53,8 +57,12 @@
             </div>
           </div>
         </div>
+        <div class="consent">
+          <input id="login-consent" type="checkbox" required autocomplete="off" aria-labelledby="consent-text">
+          <span id="consent-text"><label for="login-consent">Tôi đồng ý với</label> <a href="/dieu-khoan.html" target="_blank" rel="noopener">Điều khoản sử dụng</a> và <a href="/quyen-rieng-tu.html" target="_blank" rel="noopener">Chính sách riêng tư</a>.</span>
+        </div>
         <div class="login-actions">
-          <button class="submit" type="submit">Đăng nhập</button>
+          <button class="submit" type="submit" disabled>Đăng nhập</button>
           <button class="account-help" id="account-help" type="button">Quên mật khẩu?</button>
         </div>
         <p class="status" id="login-status" role="alert"></p>
@@ -80,12 +88,11 @@
           <button class="account-help" id="cancel-change" type="button">Quay lại</button>
         </div>
       </form>
-      <p class="account-policy"><a href="/dieu-khoan.html">Điều khoản &amp; Chính sách</a></p>
     </div>
   </main>
 
-  <script src="/preferences.js?v=20261213q"></script>
+  <script src="/preferences.js?v=20261215r"></script>
   <script src="demo-accounts.js"></script>
-  <script src="login.js?v=20261214i"></script>
+  <script src="login.js?v=20261215t"></script>
 </body>
 </html>

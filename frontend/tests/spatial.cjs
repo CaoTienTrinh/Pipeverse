@@ -28,6 +28,8 @@ await p.evaluate(async secret=>{
 },password);
 await p.fill('#username',role==='admin'?'admin':'test');
 await p.fill('#password',password);
+assert(await p.isDisabled('#login-form .submit'));
+await p.check('#login-consent');
 await click('#login-form .submit');
 await p.waitForURL('**/vasha-'+role+'.html');
 

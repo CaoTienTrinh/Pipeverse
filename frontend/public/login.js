@@ -6,26 +6,31 @@ const status = document.getElementById('login-status');
 const accountHelp = document.getElementById('account-help');
 const panel = document.querySelector('.login-panel');
 const mascot = document.querySelector('.mascot');
+const riderCanvas = mascot.querySelector('canvas');
 const credentials = document.querySelector('.credentials');
 const headlight = document.getElementById('headlight');
 const themeSwitch = document.getElementById('theme-switch');
 
+const mobileLogin = matchMedia('(max-width: 720px)');
+
 function positionHeadlight() {
+  if (mobileLogin.matches) return;
   const bounds = panel.getBoundingClientRect();
   const image = mascot.getBoundingClientRect();
   const screen = panel.dataset.screen || 'login';
   const target = document.querySelector(screen === 'login' ? '.credentials' :
     screen === 'forgot' ? '#recovery-screen' : '#change-form').getBoundingClientRect();
-  const height = Math.min(image.height, image.width * 775 / 620);
+  const { width, height } = image;
   if (!height || !target.width) {
     delete headlight.dataset.ready;
     return;
   }
-  const width = height * 620 / 775;
+  // Lamp center in the shared 416 × 512 courier artwork.
+  const lampX = 298 / 416;
   const driving = Number(mascot.style.getPropertyValue('--facing'));
   const mirrored = driving ? driving < 0 : screen !== 'login';
-  const x = image.left - bounds.left + (image.width - width) / 2 + width * (mirrored ? .34 : .66);
-  const y = image.top - bounds.top + (image.height - height) / 2 + height * .47;
+  const x = image.left - bounds.left + width * (mirrored ? 1 - lampX : lampX);
+  const y = image.top - bounds.top + height * (266 / 512);
   const dx = driving ? driving * width * .8 : target.left + target.width / 2 - bounds.left - x;
   const dy = driving ? height * .04 : target.top + target.height / 2 - bounds.top - y;
   const distance = Math.hypot(dx, dy);
@@ -83,12 +88,32 @@ let driveAnimation;
 let beamFrame;
 const dust = document.querySelector('.wheel-dust');
 
+function stopDrive() {
+  driveAnimation?.cancel();
+  cancelAnimationFrame(beamFrame);
+  mascot.style.removeProperty('--facing');
+  dust.replaceChildren();
+}
+
+function syncRiderLayout() {
+  if (mobileLogin.matches) {
+    stopDrive();
+    delete headlight.dataset.ready;
+    return;
+  }
+  // The static WebP remains visible until the desktop animation is ready.
+  import('/vasha-home/ride.js?v=20261215t').catch(() => {});
+  positionHeadlight();
+}
+mobileLogin.addEventListener('change', syncRiderLayout);
+syncRiderLayout();
+
 function kickUpDust(direction, speed) {
   const bike = mascot.getBoundingClientRect();
   const layer = dust.getBoundingClientRect();
-  const height = Math.min(bike.height, bike.width * 775 / 620);
-  const x = bike.left - layer.left + bike.width / 2 - direction * height * .17;
-  const y = bike.top - layer.top + bike.height / 2 + height * .42;
+  const height = bike.height;
+  const x = bike.left - layer.left + bike.width / 2 - direction * bike.width * (122 / 416);
+  const y = bike.top - layer.top + height * (490 / 512);
   for (const grain of [false, true, true]) {
     const puff = document.createElement('i');
     const size = grain
@@ -121,19 +146,17 @@ function openWorkspace(account) {
 function showScreen(screen) {
   const switchingRecovery = (panel.dataset.screen === 'login' && screen === 'forgot') ||
     (panel.dataset.screen === 'forgot' && screen === 'login');
-  dust.replaceChildren();
-  const before = mascot.getBoundingClientRect();
-  driveAnimation?.cancel();
-  mascot.style.removeProperty('--facing');
-  cancelAnimationFrame(beamFrame);
+  const before = mobileLogin.matches ? null : mascot.getBoundingClientRect();
+  stopDrive();
   panel.dataset.screen = screen;
   form.hidden = screen !== 'login';
   recovery.hidden = screen !== 'forgot';
   changeForm.hidden = screen !== 'change';
   title.innerHTML = screen === 'login' ? '<small>Chào mừng đến</small>VASHA Express'
     : '<small>VASHA Express</small>' + (screen === 'forgot' ? 'Quên mật khẩu' : 'Đổi mật khẩu');
+  if (!before) return;
   const after = mascot.getBoundingClientRect();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && before.width && after.width &&
+  if (switchingRecovery && !matchMedia('(prefers-reduced-motion: reduce)').matches && before.width && after.width &&
       (before.x !== after.x || before.y !== after.y)) {
     const dx = before.x - after.x + (before.width - after.width) / 2;
     const dy = before.y - after.y;
@@ -150,12 +173,19 @@ function showScreen(screen) {
       positionHeadlight();
     };
     let lastX = before.left + before.width / 2;
+    let wheelX = lastX;
     const track = () => {
       positionHeadlight();
       const bike = mascot.getBoundingClientRect();
       const center = bike.x + bike.width / 2;
+      // Convert travel to the 416px artwork scale, including the mirrored return trip.
+      const travel = (center - wheelX) * direction * 416 / after.width;
+      if (travel > 0) {
+        riderCanvas.dispatchEvent(new CustomEvent('ride-distance', { detail: travel }));
+        wheelX = center;
+      }
       // Emit by distance travelled so the trail thins out as the bike slows.
-      if (switchingRecovery && direction && Math.abs(center - lastX) >= Math.min(bike.width * .06, Math.abs(dx) / 10)) {
+      if (direction && Math.abs(center - lastX) >= Math.min(bike.width * .06, Math.abs(dx) / 10)) {
         const progress = driveAnimation.effect.getComputedTiming().progress ?? 1;
         kickUpDust(direction, Math.sin(Math.PI * progress));
         lastX = center;
@@ -190,6 +220,8 @@ document.getElementById('cancel-change').addEventListener('click', () => {
   const account = VashaAccounts.current();
   if (account && !account.change) return openWorkspace(account);
   VashaAccounts.signOut();
+  consent.checked = false;
+  syncConsent();
   changeForm.reset();
   showScreen('login');
   username.focus();
@@ -237,11 +269,23 @@ const session = VashaAccounts.current();
 if (session && (session.change || location.search.includes('change=1'))) showChange(session);
 else showScreen(new URLSearchParams(location.search).get('view') === 'forgot' ? 'forgot' : 'login');
 
+const consent = document.getElementById('login-consent');
+const signInButton = form.querySelector('[type="submit"]');
+function syncConsent() {
+  signInButton.disabled = !consent.checked;
+}
+consent.addEventListener('change', syncConsent);
+window.addEventListener('pageshow', () => {
+  consent.checked = false;
+  syncConsent();
+});
+
 form.addEventListener('input', () => { status.textContent = ''; });
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const submit = form.querySelector('[type="submit"]');
-  submit.disabled = true;
+  if (!consent.checked || signInButton.disabled) return;
+  signInButton.disabled = true;
+  consent.disabled = true;
   try {
     const account = VashaAccounts.list().find(candidate =>
       candidate.active && candidate.username.toLowerCase() === username.value.trim().toLowerCase()
@@ -255,6 +299,7 @@ form.addEventListener('submit', async event => {
     if (account.change) showChange(account);
     else openWorkspace(account);
   } finally {
-    submit.disabled = false;
+    consent.disabled = false;
+    syncConsent();
   }
 });

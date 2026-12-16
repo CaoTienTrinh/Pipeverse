@@ -1,20 +1,22 @@
 (() => {
   const canvas = document.querySelector('.hero-ride');
-  const rider = document.querySelector('.hero-visual .mascot');
+  const riderOnly = canvas.hasAttribute('data-rider-only');
+  const rider = canvas.parentElement.querySelector('img.mascot, .login-rider');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
   // Work in original artwork pixels. The scooter stays at the same anchor
   // while the road, wheel rims and exhaust move past the camera.
-  const width = 416 / .56;
-  const height = width * 690 / 720;
-  const left = width * .22;
-  const top = height * .115;
+  const width = riderOnly ? 416 : 416 / .56;
+  const height = riderOnly ? 512 : width * 690 / 720;
+  const left = riderOnly ? 0 : width * .22;
+  const top = riderOnly ? 0 : height * .115;
   const speed = 320;
   const tau = 2 * Math.PI;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let visible = false, ready = false, frame, last, time = 0;
-  let nextWink = 3 + Math.random() * 3;
+  const blinkInterval = () => 6 + Math.random() * 4;
+  let nextBlink = blinkInterval();
 
   // Project longitudinal and lateral distances on the road onto the
   // image plane. Both tyre contacts lie on the same longitudinal line.
@@ -103,7 +105,7 @@
   }
 
   // Irregular clusters and gaps keep the two moving skylines distinct.
-  const farTrees = grove([
+  const farTrees = !riderOnly && grove([
     [85, 228, 'round', 1, .04], [165, 278, 'slender', .87, -.03],
     [260, 192, 'spreading', .98, 0], [405, 312, 'pine', .82, .02],
     [483, 239, 'pine', .94, -.03], [596, 202, 'round', 1.2, .06],
@@ -111,7 +113,7 @@
     [956, 268, 'spreading', 1, .04], [1085, 185, 'round', .9, -.05],
     [1222, 243, 'pine', .85, 0], [1348, 274, 'round', .97, .02]
   ], 7, '#78b9af');
-  const nearTrees = grove([
+  const nearTrees = !riderOnly && grove([
     [112, 324, 'round', 1, .05], [221, 407, 'slender', .78, -.04],
     [467, 282, 'spreading', 1.18, -.055], [687, 382, 'pine', .87, .02],
     [808, 244, 'pine', .91, -.03], [964, 353, 'round', 1.12, -.05],
@@ -206,7 +208,7 @@
 
   // Two curved lids slide over the eye. The iris and its highlights
   // remain visible through the opening until the lids meet.
-  function eyelids(x, y, scale, amount, smile) {
+  function eyelids(x, y, scale, amount) {
     if (amount <= 0) return;
     ctx.save();
     ctx.translate(x, y);
@@ -216,12 +218,12 @@
     ctx.ellipse(0, 0, 17.5, 17.5, 0, 0, tau);
     ctx.clip();
     const skin = ctx.createLinearGradient(0, -19, 0, 19);
-    skin.addColorStop(0, '#cc8262');
-    skin.addColorStop(.42, '#ffc299');
-    skin.addColorStop(.78, '#ffd2ae');
+    skin.addColorStop(0, '#de9778');
+    skin.addColorStop(.42, '#ffcba7');
+    skin.addColorStop(.78, '#ffd4b3');
     skin.addColorStop(1, '#f8b28b');
-    const edge = 5 * amount;
-    const curve = (smile ? -11 : 6) * amount;
+    const edge = 1.5 * amount;
+    const curve = 10 * amount;
     const lash = new Path2D();
     lash.moveTo(-16, edge);
     lash.quadraticCurveTo(0, curve - 41 * (1 - amount), 16, edge);
@@ -238,70 +240,71 @@
     cover.lineTo(-22, 22);
     cover.lineTo(-22, 0);
     cover.closePath();
+    ctx.globalAlpha = Math.min(1, amount * 4);
     ctx.fillStyle = skin;
     ctx.fill(cover);
-    ctx.lineCap = 'round';
+    // Taper the lash before the corners of the glasses.
+    const yMid = (edge + curve - 41 * (1 - amount)) / 2;
+    const tip = edge + (yMid - edge) * (1 - (14 / 16) ** 2);
+    const thickness = 1 + 3 * amount;
+    ctx.beginPath();
+    ctx.moveTo(-14, tip);
+    ctx.quadraticCurveTo(0, 2 * yMid - tip - thickness, 14, tip);
+    ctx.quadraticCurveTo(0, 2 * yMid - tip + thickness, -14, tip);
+    ctx.fillStyle = '#40231b';
     ctx.shadowColor = 'rgba(108,50,27,.34)';
     ctx.shadowBlur = 2;
     ctx.shadowOffsetY = 1;
-    ctx.strokeStyle = '#40231b';
-    ctx.lineWidth = 1 + 4.5 * amount;
-    ctx.stroke(lash);
+    ctx.fill();
     ctx.restore();
   }
 
-  let nextBlink = 1.8;
-  function expression(t) {
-    const ease = n => .5 - .5 * Math.cos(Math.PI * Math.max(0, Math.min(1, n)));
-    const elapsed = t - nextWink;
-    if (elapsed >= 0) {
-      const wink = ease(elapsed / .14) * ease((.53 - elapsed) / .2);
-      eyelids(233.5, 119, .77, wink, true);
-      ctx.save();
-      ctx.translate(246, 144);
-      ctx.scale(1, .5);
-      const blush = ctx.createRadialGradient(0, 0, 0, 0, 0, 14);
-      blush.addColorStop(0, 'rgba(250,100,78,.6)');
-      blush.addColorStop(1, 'rgba(250,100,78,0)');
-      ctx.globalAlpha = wink;
-      ctx.fillStyle = blush;
-      ctx.fillRect(-14, -14, 28, 28);
-      ctx.restore();
-      if (elapsed > .53) {
-        nextWink = t + 6 + Math.random() * 5;
-        nextBlink = t + 2 + Math.random();
-      }
-    } else if (t >= nextBlink && elapsed < -.6) {
-      const dt = t - nextBlink;
-      const blink = ease(dt / .085) * ease((.23 - dt) / .12);
-      eyelids(176, 132, 1, blink, false);
-      eyelids(233.5, 119, .77, blink, false);
-      if (dt > .23) nextBlink = t + 2.6 + Math.random() * 2;
+  function blink(t) {
+    const elapsed = t - nextBlink;
+    if (elapsed < 0) return;
+    if (elapsed >= .24) {
+      nextBlink = t + blinkInterval();
+      return;
     }
+    // Both lids follow the same curve, opening slightly more slowly.
+    const phase = Math.min(1, elapsed / .09, (.24 - elapsed) / .13);
+    const amount = .5 - .5 * Math.cos(Math.PI * phase);
+    eyelids(176, 132, 1, amount);
+    eyelids(233.5, 119, .77, amount);
   }
+
+  // Login uses measured travel only. The homepage has a continuous moving road.
+  let travel = 0;
+  if (riderOnly) canvas.addEventListener('ride-distance', event => {
+    if (motion.matches || document.hidden) return;
+    travel += event.detail;
+    if (ready && visible) paint();
+  });
 
   function paint() {
     ctx.clearRect(0, 0, width, height);
+    const distance = riderOnly ? travel : time * speed;
+    if (!riderOnly) {
+      ctx.save();
+      ctx.translate(left, top);
+      road(distance);
+      ctx.restore();
+      scenery(time);
+    }
     ctx.save();
     ctx.translate(left, top);
-    const distance = time * speed;
-    road(distance);
-    ctx.restore();
-    scenery(time);
-    ctx.save();
-    ctx.translate(left, top);
-    shadow(202, 496, 195, 23);
+    if (!riderOnly) shadow(202, 496, 195, 23);
     shadow(92, 496, 54, 9);
-    shadow(317, 507, 54, 9);
+    shadow(317, 507, 54, riderOnly ? 4 : 9);
     // A small pitch around the wheelbase simulates the suspension.
     ctx.translate(207, 486);
     ctx.rotate(.005 * Math.sin(time * 7));
     ctx.translate(-207, -486 + 1.1 * Math.sin(time * 12));
-    exhaust(time);
+    if (!riderOnly) exhaust(time);
     ctx.drawImage(rider, 0, 0, 416, 512);
     rim(86, 446, 26, distance / 50, false);
     rim(311, 453, 30, distance / 54, true);
-    if (!motion.matches) expression(time);
+    if (!riderOnly && !motion.matches && document.documentElement.dataset.homeMotion !== 'paused') blink(time);
     ctx.restore();
   }
 
@@ -326,7 +329,7 @@
     paint();
     rider.classList.add('ride-ready');
     last = performance.now();
-    if (!motion.matches && document.documentElement.dataset.homeMotion !== 'paused') {
+    if (!riderOnly && !motion.matches && document.documentElement.dataset.homeMotion !== 'paused') {
       frame = requestAnimationFrame(tick);
     }
   }

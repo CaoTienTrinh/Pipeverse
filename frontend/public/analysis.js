@@ -48,6 +48,7 @@ const VashaAnalysis = (() => {
   function table(headers, rows) {
     if (!rows.length) return element('p', 'Không có dữ liệu trong phạm vi này.', 'analysis-empty');
     const wrap = element('div', null, 'analysis-table');
+    wrap.tabIndex = 0;
     const grid = element('table');
     const head = grid.createTHead().insertRow();
     headers.forEach(label => {
@@ -351,7 +352,6 @@ const VashaAnalysis = (() => {
   window.addEventListener('vasha-language', () => {
     const main = document.getElementById('va-main');
     if (main?.dataset.view === 'analysis') render(main);
-    if (main?.dataset.view === 'map') VashaAnalysis.map(main);
   });
 
   function setPage(next, anchor = '', activeArea = null) {
@@ -569,7 +569,7 @@ const VashaAnalysis = (() => {
             ['Tổng tác vụ', format(total)], ['Giao hàng', format(count('delivery'))],
             ['Lấy hàng', format(count('pickup'))], ['Nhóm nhân viên giao nhận', format(courierData.summary.total_couriers)],
           ]);
-          indicators.lastElementChild.append(element('small', 'Theo nhân viên, thành phố và nghiệp vụ'));
+          indicators.lastElementChild.querySelector("dd").append(element('small', 'Theo nhân viên, thành phố và nghiệp vụ'));
           const source = element('div', null, 'analysis-source');
           source.append(element('span', 'Cainiao LaDe · Dữ liệu lịch sử · tối đa 100.000 dòng/file'), element('span', scopeNote));
           const rows = regionRows(regional, modeData, city, taskType);

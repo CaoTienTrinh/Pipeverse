@@ -307,6 +307,19 @@ h2 { text-wrap: balance; font-size: clamp(1.75rem, 3.5vw, 2.25rem); line-height:
   background: color-mix(in srgb, var(--spot) 15%, transparent);
 }
 .feature-demo .guide { position: absolute; left: 0; bottom: 5%; height: 9em; }
+/* The carrier already wears this badge. Position the others in artwork pixels. */
+:is(.demo-think, .demo-scan)::after {
+  content: "";
+  position: absolute;
+  width: calc(22 * 9em / 512);
+  height: calc(24 * 9em / 512);
+  left: calc(var(--glove-x) * 9em / 512);
+  top: calc(5% + var(--glove-y) * 9em / 512);
+  background: url("/vasha-home/assets/homepage/glove-badge.svg") center / 100% 100% no-repeat;
+  transform: translate(-50%, -50%) rotate(var(--glove-angle));
+}
+.demo-think { --glove-x: 227; --glove-y: 229; --glove-angle: 28deg; }
+.demo-scan { --glove-x: 197; --glove-y: 267; --glove-angle: -8deg; }
 .parcel-cube, .parcel-layers {
   position: absolute;
   left: 69%;
@@ -368,10 +381,14 @@ h2 { text-wrap: balance; font-size: clamp(1.75rem, 3.5vw, 2.25rem); line-height:
   .parcel-pin { animation: mark-stop 3s ease-in-out infinite; }
   .parcel-layers i:first-child { animation: split-layer 4s ease-in-out infinite; --depth: -1.5em; }
   .parcel-layers i:last-child { animation: split-layer 4s ease-in-out infinite; --depth: 1.5em; }
-  .feature-demo:not(.in-view) * { animation-play-state: paused; }
+  .feature-demo.offscreen * { animation-play-state: paused; }
 }
 @keyframes inspect-cube {
-  to { transform: rotateX(-23deg) rotateY(395deg); }
+  0%   { transform: rotateX(-23deg) rotateY(35deg); }
+  25%  { transform: rotateX(-23deg) rotateY(125deg); }
+  50%  { transform: rotateX(-23deg) rotateY(215deg); }
+  75%  { transform: rotateX(-23deg) rotateY(305deg); }
+  100% { transform: rotateX(-23deg) rotateY(395deg); }
 }
 @keyframes trace-route { to { stroke-dashoffset: -22; } }
 @keyframes mark-stop {

@@ -99,28 +99,98 @@ const Spatial = (() => {
     }
     refresh();
   }
-  const baseLayers={building:['Công trình 3D','#b8c5c4'],road:['Đường phố','#d1a677'],place:['Tên địa điểm','#455e61'],park:['Công viên','#9dd3a9'],water:['Mặt nước','#83cce6'],boundary:['Địa giới','#96768e']};
+  const baseLayers={building:['Công trình 3D','#b8c5c4'],road:['Đường phố','#d1a677'],
+    streetname:['Tên đường','#584728'],civic:['Cơ quan và dịch vụ công','#5b438d'],
+    poi:['Tiện ích và điểm tham quan','#71432b'],address:['Số nhà','#536561'],
+    rail:['Đường sắt','#928b97'],watername:['Tên sông hồ','#196088'],place:['Tên địa điểm','#455e61'],park:['Công viên','#9dd3a9'],water:['Mặt nước','#83cce6'],boundary:['Địa giới','#96768e']};
+  const labelLayers=['place','streetname','poi','civic','watername'];
+  const labelZoom={building:13,streetname:11,civic:13,poi:15,address:17,rail:11,watername:10,road:7};
   const logistics={drivers:['Tài xế','#274b93'],tasks:['Tác vụ','#0b7a77'],pickup:['Điểm lấy hàng','#d57507'],delivery:['Điểm giao hàng','#12a6ae'],sequence:['Trình tự tác vụ','#0b3838'],route:['Tuyến đề xuất','#0b7a77'],alternative:['Tuyến thay thế','#ffc940']};
   const insights={density:['Mật độ tác vụ','#0b998c'],hot:['Điểm nóng','#e87916'],work:['Khối lượng công việc','#526db8']};
   const registry={...baseLayers,...logistics,...insights};
-  const unavailable=['Giao thông','Thời tiết','Lượng mưa','Nhiệt độ','Gió','Nguy cơ chậm giao','Rủi ro tổng hợp','Khu vực ảnh hưởng'];
+  const unavailable=['Thời tiết','Lượng mưa','Nhiệt độ','Gió','Nguy cơ chậm giao','Rủi ro tổng hợp','Khu vực ảnh hưởng'];
   const tools=['Lớp dữ liệu','Tài xế','Đơn hàng','Phân tích không gian','Cảnh báo','Cài đặt bản đồ'];
   const paths=['M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5','M5 21v-3a7 5 0 0 1 14 0v3 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0','M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7 5l10 5','M3 3h6v6H3z M15 15h6v6h-6z M9 6h9v9 M6 9v9h9','M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 21h4','M3 6h6m4 0h8M3 18h10m4 0h4 M9 4h4v4H9z M13 16h4v4h-4z'];
-  function style(){
-    const layer=(id,type,source,paint,extra={})=>({id,type,source:'osm','source-layer':source,paint,...extra});
-    const roadWidth=['interpolate',['linear'],['zoom'],10,1,16,['match',['get','class'],['motorway','primary','trunk'],15,['secondary','tertiary'],10,5]];
+  const darkMode=()=>document.documentElement.dataset.theme==='dark';
+  const english=()=>document.documentElement.lang==='en';
+  const nameKeys=()=>[...(english()?[]:['name:vi']),'name:en','name:latin','name_int','name'];
+  const placeNames=()=>['coalesce',...nameKeys().map(key=>['get',key])];
+  const mapLocale={
+    'Map.Title':'Bản đồ','Marker.Title':'Điểm đánh dấu',
+    'NavigationControl.ZoomIn':'Phóng to','NavigationControl.ZoomOut':'Thu nhỏ',
+    'NavigationControl.ResetBearing':'Đặt lại hướng Bắc',
+    'FullscreenControl.Enter':'Bật toàn màn hình','FullscreenControl.Exit':'Thoát toàn màn hình',
+    'AttributionControl.ToggleAttribution':'Hiện hoặc ẩn nguồn bản đồ'
+  };
+  const night={
+    ground:'#1b3034',park:'#21493d','park-cover':'#1d4138',water:'#103252',
+    boundary:'#a18ba7','road-edge':'#1a292e',road:['match',['get','class'],['primary','motorway','trunk'],'#c9a56a','#51696d'],
+    streetname:'#ffe2a6',civic:'#e2c8ff',poi:'#ffc397',address:'#d1e3dd',rail:'#b6a7bf',watername:'#94dafe',
+    'building-extra':'#5b807f',building:'#668888',place:'#e1eeea',drivers:'#94b8ff',tasks:'#48dcba',pickup:'#ffb84c',
+    delivery:'#65dcff',sequence:'#edf8f4',route:'#46e4be',work:'#b3a1ff',zone:'#f6db88'
+  };
+  const layerColor=id=>darkMode()&&night[id]||registry[id]?.[1];
+  function style(extraBuildings){
+    const layer=(id,type,source,paint,extra={})=>{
+      if(darkMode()){
+        paint[(type==='symbol'?'text':type)+'-color']=night[id];
+        if(type==='symbol')paint['text-halo-color']='#102321';
+      }
+      return {id,type,source:'osm','source-layer':source,paint,...extra};
+    };
+    const roadWidth=['interpolate',['linear'],['zoom'],7,.65,12,['match',['get','class'],['motorway','primary','trunk'],3,1.25],
+      16,['match',['get','class'],['motorway','primary','trunk'],12,['secondary','tertiary'],8,['service','path'],2.5,5]];
+    const streets=['match',['get','class'],['motorway','trunk','primary'],true,
+      ['secondary','tertiary'],['>=',['zoom'],10],['minor','residential','unclassified'],['>=',['zoom'],12],
+      ['service','path','track','living_street','pedestrian'],['>=',['zoom'],14],false];
+    const civic=['all',['in',['get','class'],['literal',['town_hall','hospital','school','college','university','library','police','fire_station','post','courthouse','government','embassy']]],
+      ['!=',['get','subclass'],'books']];
+    const names=(id,source,minzoom,color,size,layout={},filter=['has','name'])=>layer(id,'symbol',source,{
+      'text-color':color,'text-halo-color':'#f8fbf9','text-halo-width':1.6
+    },{minzoom,filter,layout:{
+      'text-field':placeNames(),'text-font':['Noto Sans Regular'],'text-size':size,
+      'text-padding':5,'text-max-width':10,...layout
+    }});
+    const extraSource=extraBuildings?{
+      footprints:{
+        type:'vector',tiles:['vashabuildings://overture/{z}/{x}/{y}'],minzoom:14,maxzoom:14,
+        bounds:[105,28,132,46],
+        attribution:'<a href="https://docs.overturemaps.org/attribution/">Overture Maps</a> · <a href="https://doi.org/10.5281/zenodo.8174931">East Asia buildings</a>'
+      }
+    }:{};
+    const extraLayers=extraBuildings?[{
+      id:'building-extra',type:'fill-extrusion',source:'footprints','source-layer':'building',minzoom:14,
+      filter:['all',['!=',['get','@geometry_source'],'OpenStreetMap'],['!=',['get','is_underground'],true]],
+      paint:{
+        'fill-extrusion-color':darkMode()?night['building-extra']:'#dee6e5',
+        'fill-extrusion-height':['case',['>',['get','height'],0],['get','height'],
+          ['>',['get','num_floors'],0],['*',3,['get','num_floors']],8],
+        'fill-extrusion-opacity':.9
+      }
+    }]:[];
     return {version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-      sources:{osm:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}},
+      sources:{...extraSource,osm:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}},
       layers:[
-        {id:'ground',type:'background',paint:{'background-color':'#e8eceb'}},
+        {id:'ground',type:'background',paint:{'background-color':darkMode()?night.ground:'#e8eceb'}},
         layer('park','fill','park',{'fill-color':'#b6dfbf'}),
         layer('park-cover','fill','landcover',{'fill-color':'#cae6c8'},{filter:['in','class','grass','wood']}),
         layer('water','fill','water',{'fill-color':'#9fd8ed'}),
         layer('boundary','line','boundary',{'line-color':'#96768e','line-dasharray':[4,3]}),
-        layer('road-edge','line','transportation',{'line-color':'#ccd1cd','line-width':['interpolate',['linear'],['zoom'],10,2,16,['match',['get','class'],['motorway','primary','trunk'],17,['secondary','tertiary'],12,7]]}),
-        layer('road','line','transportation',{'line-color':['match',['get','class'],['primary','motorway','trunk'],'#ffe3a3','#ffffff'],'line-width':roadWidth}),
-        layer('building','fill-extrusion','building',{'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-color':'#fafafa','fill-extrusion-opacity':0.9},{minzoom:13}),
-        layer('place','symbol','place',{'text-color':'#425d61','text-halo-color':'white','text-halo-width':1.5},{layout:{'text-field':['coalesce',['get','name:en'],['get','name']],'text-font':['Noto Sans Regular'],'text-size':13}})
+        layer('road-edge','line','transportation',{'line-color':'#c9d2ce','line-width':roadWidth,'line-gap-width':0,'line-blur':1.6},{minzoom:7,filter:streets}),
+        layer('road','line','transportation',{'line-color':['match',['get','class'],['primary','motorway','trunk'],'#ffe3a3','#ffffff'],'line-width':roadWidth},{minzoom:7,filter:streets}),
+        layer('rail','line','transportation',{'line-color':'#928b97','line-width':1.6,'line-dasharray':[3,2]},{minzoom:11,filter:['in','class','rail','transit']}),
+        ...extraLayers,
+        layer('building','fill-extrusion','building',{'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-color':'#fafafa','fill-extrusion-opacity':0.9},{minzoom:13}),
+        names('address','housenumber',17,'#536561',11,{'text-field':['to-string',['get','housenumber']]},['has','housenumber']),
+        names('poi','poi',15,'#71432b',11.5,{'symbol-sort-key':['coalesce',['get','rank'],99]},
+          ['all',['has','name'],['!',civic],['any',['>=',['zoom'],17],['in',['get','class'],['literal',['railway','bus','attraction','park','bank','ferry_terminal','museum','airport']]]]]),
+        names('watername','water_name',10,'#196088',12),
+        names('civic','poi',13,'#5b438d',12,{'symbol-sort-key':['coalesce',['get','rank'],99]},['all',['has','name'],civic]),
+        names('streetname','transportation_name',11,'#584728',['interpolate',['linear'],['zoom'],11,11,16,13],
+          {'symbol-placement':'line','symbol-spacing':340,'text-rotation-alignment':'map','text-pitch-alignment':'viewport','text-max-angle':32},
+          ['all',streets,['has','name'],['==',['geometry-type'],'LineString']]),
+        names('place','place',0,'#425d61',['interpolate',['linear'],['zoom'],5,12,12,14,16,16],
+          {'symbol-sort-key':['coalesce',['get','rank'],99]})
       ]};
   }
   const feature=(type,coordinates,properties={})=>({type:'Feature',geometry:{type,coordinates},properties});
@@ -239,14 +309,13 @@ const Spatial = (() => {
     const drawer=node('aside',body,null,'sp-drawer');
     const stage=node('div',body,null,'sp-stage');
     const container=node('div',stage,null,'sp-map');
-    container.dataset.noTranslation='';
     const msg=node('div',stage,null,'sp-message');msg.setAttribute('role','status');
     const legend=node('div',stage,null,'sp-legend');
     const inspector=node('aside',body,null,'sp-inspector');
     const reveal=button(stage,'Thông tin',()=>showInspector(true),'sp-reveal');
     function showInspector(show){
       inspector.hidden=!show;reveal.hidden=show;
-      if(show&&innerWidth<1000){drawer.hidden=true;rail.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+      if(show&&innerWidth<1100){drawer.hidden=true;rail.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));}
     }
     showInspector(innerWidth>=1100);
     drawer.hidden=innerWidth<800;
@@ -263,10 +332,12 @@ const Spatial = (() => {
     }
     message('Đang tải bản đồ…');
     citySelect.disabled=true;
+    let extraBuildings=false;
     try{
       await loadLibrary();
       if(signal.aborted)return;
-      map=new maplibregl.Map({container,style:style(),center:[116,36],zoom:4,pitch:0,bearing:0,maxPitch:75,attributionControl:false});
+      extraBuildings=window.VashaBuildings?.install(maplibregl)??false;
+      map=new maplibregl.Map({container,locale:mapLocale,style:style(extraBuildings),center:[116,36],zoom:4,pitch:0,bearing:0,maxPitch:75,attributionControl:false});
     }catch{
       message('Không khởi tạo được bản đồ. Kiểm tra WebGL và tải lại.',()=>location.reload());return;
     }
@@ -285,13 +356,15 @@ const Spatial = (() => {
       const b=button(rail,'',()=>{
         if(tool===i)drawer.hidden=!drawer.hidden;
         else{tool=i;drawer.hidden=false;search=region=quality='';page=0;drawing='';area=[];paint();}
-        if(innerWidth<1000&&!drawer.hidden)showInspector(false);
+        if(innerWidth<1100&&!drawer.hidden)showInspector(false);
         drawDrawer();
       });
       b.title=name;b.setAttribute('aria-label',name);
       b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[i]+'"/></svg>';
       return b;
     });
+    const overlay=matchMedia('(max-width: 1099px)');
+    overlay.addEventListener('change',()=>showInspector(!overlay.matches),{signal});
     const narrow=matchMedia('(max-width: 799px)');
     narrow.addEventListener('change',()=>{
       drawer.hidden=narrow.matches;
@@ -313,10 +386,11 @@ const Spatial = (() => {
     }
     // A single camera serves the network, city, area, street and entity views.
     const metrics={tasks:'Tổng tác vụ',groups_count:'Nhóm tài xế',pickup:'Tác vụ lấy hàng',delivery:'Tác vụ giao hàng',mean:'Tác vụ / nhóm'};
-    const fmt=n=>n==null?'—':n.toLocaleString('vi-VN',{maximumFractionDigits:1});
+    const formatters={en:new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),vi:new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1})};
+    const fmt=n=>n==null?'—':formatters[english()?'en':'vi'].format(n);
     const duration=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?0:550;
     const query=()=>new URLSearchParams({task_type:mode,hour,...(day?{day,end}:{} )});
-    let cityBounds=new Map(),buildings=false;
+    let cityBounds=new Map();
     let catalog=[],network=[],compare=[],markers=[],metric='tasks',columns=true,columnAlpha=1;
     let phase='loading',level=1,band=2,delay,areaName='',overviewReady=false;
     const crumb=node('nav',root,null,'sp-crumb');
@@ -357,11 +431,13 @@ const Spatial = (() => {
         maxZoom:scope?11.5:6,pitch:scope?36:0,bearing:0,duration:animate?duration():0,linear:true});
     }
     function setScope(next){
+      if(next!==city)resetTraffic();
       city=next;compare=[];citySelect.value=city;tool=0;tab=0;region=search=quality='';
       areaName='';band=2;chosen=[];notice='';pathsFound=[];zones=[];drawing='';area=[];
       if(innerWidth<800){drawer.hidden=true;showInspector(false);}
       position(city);reload(false);
     }
+    const areaZoom=14.5;
     function breadcrumb(){
       crumb.replaceChildren();
       root.dataset.level='L'+level;
@@ -375,28 +451,29 @@ const Spatial = (() => {
         paint();inspect();drawDrawer();
       };
       button(crumb,city,()=>back());
-      if(level>=3)button(crumb,areaName||'Khu vực',()=>back(13,38));
+      if(level>=3)button(crumb,areaName||'Khu vực',()=>back(areaZoom,38));
       if(level===4||level===5&&band===4)button(crumb,'Đường phố',()=>back(16,56));
       if(level===5)node('span',crumb,kind==='drivers'?'Tài xế '+chosen.join(', '):'Tác vụ '+selected().map(r=>'#'+r.order_id).join(', '));
     }
     function visible(id){
       if(!enabled.has(id))return false;
+      if(id in labelZoom)return !city||map.getZoom()>=labelZoom[id];
       if(!city)return ['place','park','water','boundary'].includes(id);
-      if(id==='building')return band>=3&&buildings;
-      if(id==='road')return band>=3;
       if(id==='density')return level<4;
       if(['tasks','drivers','delivery','pickup','work'].includes(id))return band>=3;
       if(logistics[id])return level===5||band>=3;
       return true;
     }
+    const thresholds=Object.values(labelZoom);
+    let previousZoom=-1;
     function zoomState(){
       if(!ready)return;
       const z=map.getZoom();
       // Hysteresis around the detail floors of task symbols (12) and streets (15).
       const next=z>=15.2?4:band===4&&z>=14.7?4:z>=12.35?3:band>=3&&z>=12?3:2;
-      const showBuildings=z>=13.25||(buildings&&z>=13);
-      const changed=band!==next||buildings!==showBuildings;
-      buildings=showBuildings;
+      const crossed=thresholds.some(min=>(previousZoom<min)!==(z<min));
+      previousZoom=z;
+      const changed=crossed||band!==next;
       band=next;
       if(!city)return;
       if(changed){
@@ -418,7 +495,7 @@ const Spatial = (() => {
       if(city)return;
       const valid=network.filter(r=>r.tasks!=null);
       const sum=id=>valid.length?valid.reduce((n,r)=>n+r[id],0):null;
-      totals([[valid.length||null,'Thành phố'],[sum('tasks'),'Tác vụ'],[sum('groups_count'),'Nhóm tài xế']]);
+      totals([[valid.length||null,'Số thành phố'],[sum('tasks'),'Tác vụ'],[sum('groups_count'),'Nhóm tài xế']]);
       const peak=Math.max(0,...valid.map(r=>r[metric]||0));
       for(const r of network){
         const active=compare.includes(r.city);
@@ -465,7 +542,7 @@ const Spatial = (() => {
         const option=new Option(name+' · chưa có dữ liệu','');option.disabled=true;metricInput.add(option);
       }
       node('h3',drawer,'Hiển thị toàn cảnh');
-      for(const [id,title] of [['columns','Cột dữ liệu 3D'],['place','Tên địa điểm'],['boundary','Ranh giới']]){
+      for(const [id,title] of [['columns','Cột dữ liệu 3D'],['building','Công trình 3D'],['place','Tên địa điểm'],['boundary','Ranh giới']]){
         const line=node('div',drawer,null,'sp-layer'),label=node('label',line),box=node('input',label);
         box.type='checkbox';box.checked=id==='columns'?columns:enabled.has(id);
         node('span',label,title);
@@ -475,7 +552,7 @@ const Spatial = (() => {
           syncLayers();renderNetwork();
         };
       }
-      const field=node('label',drawer,'Độ đục cột','sp-alpha');
+      const field=node('label',drawer,'Độ rõ của cột','sp-alpha');
       const range=node('input',field);range.type='range';range.min=15;range.max=100;range.value=columnAlpha*100;
       range.oninput=()=>{columnAlpha=range.value/100;renderNetwork();};
       node('h3',drawer,'So sánh thành phố · '+compare.length+'/4');
@@ -486,11 +563,16 @@ const Spatial = (() => {
       }
       node('p',drawer,'Chọn tối đa 4 thành phố. Công trình, tuyến đường và tác vụ hiện khi khám phá sâu hơn.');
     }
+    function inspectorTitle(title){
+      const head=node('header',inspector);
+      node('h2',head,title);
+      button(head,'›',()=>showInspector(false)).setAttribute('aria-label','Thu gọn thông tin');
+    }
     function networkInspector(){
       const picked=compare.map(name=>network.find(r=>r.city===name)).filter(Boolean);
       const valid=network.filter(r=>r.tasks!=null);
-      node('h2',inspector,picked.length>1?'So sánh thành phố':picked[0]?.city||'Tổng quan mạng lưới');
-      if(phase!=='success')node('p',inspector,businessState[phase]);
+      inspectorTitle(picked.length>1?'So sánh thành phố':picked[0]?.city||'Tổng quan mạng lưới');
+      if(phase==='partial')node('p',inspector,businessState[phase]);
       if(picked.length){
         for(const r of picked){
           if(picked.length>1)node('h3',inspector,r.city);
@@ -566,7 +648,7 @@ const Spatial = (() => {
           const count=network.filter(r=>r.tasks!=null).length;
           status(!count?'empty':count<network.length?'partial':'success');
         }
-        stamp=new Date().toLocaleTimeString();
+        stamp=new Date().toLocaleTimeString('vi-VN',{hour12:false});
       }catch{
         if(!current())return;
         status('error');
@@ -600,6 +682,9 @@ const Spatial = (() => {
     }
     map.once('load',()=>{
       if(signal.aborted)return;
+      add('traffic','line',{'line-color':trafficScale,'line-width':['interpolate',['linear'],['zoom'],8,2,16,6]},
+        {layout:{visibility:'none','line-cap':'round','line-join':'round'}});
+      map.moveLayer('traffic','address');
       add('density','fill-extrusion',{'fill-extrusion-color':['interpolate',['linear'],['get','ratio'],0,'#84dace',.45,'#0b7a77',.8,'#f6b43a',1,'#ed7133'],'fill-extrusion-height':['get','height']});
       add('hot','circle',{'circle-color':'#f59e0b','circle-radius':17,'circle-stroke-width':2,'circle-stroke-color':'#c45413'});
       opacity.hot=.24;
@@ -619,9 +704,108 @@ const Spatial = (() => {
       map.on('zoom',zoomState);
       map.on('move',placeLabels);
       map.on('resize',()=>{if(!city&&catalog.length){position('',false);renderNetwork();}});
-      ready=true;reload(true);
+      ready=true;
+      refreshTheme();
+      for(const id of labelLayers)map.setLayoutProperty(id,'text-field',placeNames());
+      reload(true);
 
     });
+    // Change only the paint and labels. Keep the camera, sources and current selection.
+    function refreshTheme(){
+      if(!ready)return;
+      for(const layer of style(extraBuildings).layers){
+        for(const [key,value] of Object.entries(layer.paint)){
+          if(key.endsWith('-color'))map.setPaintProperty(layer.id,key,value);
+        }
+      }
+      for(const id of ['work','tasks','delivery','pickup','drivers']){
+        map.setPaintProperty(id,'circle-color',layerColor(id));
+        map.setPaintProperty(id,'circle-stroke-color',darkMode()?'#122527':'white');
+      }
+      map.setPaintProperty('route','line-color',layerColor('route'));
+      map.setPaintProperty('zone','line-color',darkMode()?night.zone:'#0b3838');
+      map.setPaintProperty('sequence','text-color',layerColor('sequence'));
+      map.setPaintProperty('sequence','text-halo-color',darkMode()?'#102321':'white');
+      if(groups&&city){syncLayers();if(tool===0)drawDrawer();}
+    }
+    window.addEventListener('vasha-display-theme',refreshTheme,{signal});
+    window.addEventListener('vasha-language',()=>{
+      if(!ready)return;
+      popup?.remove();
+      for(const id of labelLayers)map.setLayoutProperty(id,'text-field',placeNames());
+      if(!groups)return;
+      if(city)cityTotals();else renderNetwork();
+      drawDrawer();inspect();
+    },{signal});
+    // Traffic is a separate measured snapshot, never inferred from logistics tasks.
+    const trafficScale=['interpolate',['linear'],['get','vehicles_per_km'],0,'#22bf9d',20,'#f4c84c',50,'#ff8641',100,'#db3451'];
+    let snapshot=null, trafficOn=false, trafficError=false, popup;
+    function resetTraffic(){
+      popup?.remove();
+      snapshot=null;trafficOn=false;trafficError=false;
+      map.getSource('traffic')?.setData(collection([]));
+    }
+    function trafficLegend(){
+      map.setLayoutProperty('traffic','visibility',trafficOn?'visible':'none');
+      if(!trafficOn)return;
+      legend.hidden=false;
+      const info=node('div',legend,null,'sp-traffic-key');
+      node('strong',info,'Mật độ giao thông · xe/km');
+      const scale=node('div',info,null,'sp-traffic-scale');
+      for(const value of [0,20,50,100]){
+        const tick=node('span',scale,value===100?'100+':value);
+        tick.style.left=value+'%';
+      }
+      node('small',info,snapshot.source+' · '+snapshot.time).dataset.noTranslation='';
+    }
+    function trafficPanel(){
+      node('h3',drawer,'Mật độ giao thông');
+      if(snapshot){
+        const line=node('label',drawer,null,'sp-traffic-toggle');
+        const box=node('input',line);box.type='checkbox';box.checked=trafficOn;
+        box.onchange=()=>{popup?.remove();trafficOn=box.checked;syncLayers();};
+        node('span',line,'Hiện mật độ xe theo đoạn đường');
+        node('p',drawer,snapshot.source+' · '+snapshot.time).dataset.noTranslation='';
+        node('small',drawer,'Thời điểm của tệp độc lập với bộ lọc tác vụ.');
+        button(drawer,'Gỡ dữ liệu giao thông',()=>{resetTraffic();syncLayers();drawDrawer();});
+      }else{
+        node('small',drawer,'Chưa có số liệu xe/km. Chọn tệp GeoJSON của thành phố này.');
+        const file=node('input',drawer);file.type='file';file.accept='.geojson,.json';file.hidden=true;
+        button(drawer,'Chọn tệp giao thông',()=>file.click());
+        file.onchange=async()=>{
+          const selected=file.files[0];
+          if(!selected)return;
+          const scope=city;
+          try{
+            if(selected.size>5*1024*1024)throw Error();
+            const data=JSON.parse(await selected.text());
+            if(scope!==city||signal.aborted)return;
+            const {features,source,observed_at:time}=data;
+            if(data.type!=='FeatureCollection'||data.city!==city||!Array.isArray(features)||!features.length||
+               typeof source!=='string'||!source.trim()||source.length>100||typeof time!=='string'||
+               !/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d\d:\d\d)$/.test(time)||!Number.isFinite(Date.parse(time)))throw Error();
+            const bounds=new maplibregl.LngLatBounds();
+            const lines=features.map(f=>{
+              const line=f.geometry.coordinates,n=f.properties.vehicles_per_km;
+              if(f.type!=='Feature'||f.geometry.type!=='LineString'||!Array.isArray(line)||line.length<2||!Number.isFinite(n)||n<0)throw Error();
+              for(const point of line){
+                if(!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite)||Math.abs(point[0])>180||Math.abs(point[1])>85)throw Error();
+                bounds.extend(point);
+              }
+              return feature('LineString',line,{vehicles_per_km:n});
+            });
+            map.getSource('traffic').setData(collection(lines));
+            snapshot={source,time};trafficOn=true;trafficError=false;
+            map.fitBounds(bounds,{padding:48,maxZoom:16,duration:duration()});
+          }catch{
+            if(scope!==city||signal.aborted)return;
+            trafficError=true;
+          }
+          syncLayers();drawDrawer();
+        };
+        if(trafficError)node('p',drawer,'Kiểm tra thành phố, nguồn, thời điểm và số xe/km trong tệp GeoJSON (tối đa 5 MB).').setAttribute('role','alert');
+      }
+    }
     function syncLayers(){
       if(!ready)return;
       level=!city?1:chosen.length?5:band;
@@ -641,16 +825,21 @@ const Spatial = (() => {
         if(prop==='circle')map.setPaintProperty(l.id,'circle-stroke-opacity',opacity[id]??1);
       }
       if(!city){renderNetwork();return;}
-      if(!rows.length){legend.hidden=true;return;}
+      trafficLegend();
+      if(!rows.length){legend.hidden=!trafficOn;return;}
       if(cluster)node('strong',legend,'Cụm · số tác vụ');
       for(const id of enabled){
         if(!visible(id))continue;
         if(baseLayers[id]||(id==='sequence'&&!chosen.length)||(['route','alternative'].includes(id)&&!pathsFound[id==='route'?0:1]))continue;
         const item=node('span',legend,id==='density'?'Tác vụ / ô · 1 – '+(groups?.[0]?.n||0):registry[id][0]);
-        item.style.setProperty('--dot',id==='density'?'linear-gradient(90deg,#84dace,#0b7a77,#f6b43a,#ed7133)':registry[id][1]);
+        item.style.setProperty('--dot',id==='density'?'linear-gradient(90deg,#84dace,#0b7a77,#f6b43a,#ed7133)':layerColor(id));
       }
       if(chosen.length)node('span',legend,'Đang chọn').style.setProperty('--dot','#ef7612');
       legend.hidden=!legend.childElementCount;
+    }
+    function cityTotals(){
+      const loaded=phase==='success'||phase==='partial';
+      totals([[loaded?rows.length:null,'Tác vụ'],[loaded?drivers.size:null,'Nhóm tài xế'],[loaded?groups.length:null,'Ô có dữ liệu']]);
     }
     function filter(){
       if(!ready)return;
@@ -683,8 +872,7 @@ const Spatial = (() => {
       const params=query();params.set('view','map');
       if(city)params.set('city',city);
       history.replaceState(null,'','?'+params);
-      const loaded=phase==='success'||phase==='partial';
-      totals([[loaded?rows.length:null,'Tác vụ'],[loaded?drivers.size:null,'Nhóm tài xế'],[loaded?groups.length:null,'Ô có dữ liệu']]);
+      if(city)cityTotals();
       if(city&&phase==='partial')message('Hiển thị '+fmt(all.length)+' / '+fmt(all[0].total)+' tác vụ. Thu hẹp khoảng ngày để xem đủ.');
       if(city)renderNetwork();
       paint();drawDrawer();inspect();
@@ -726,8 +914,26 @@ const Spatial = (() => {
       }
       paint();drawDrawer();inspect();showInspector(true);
     }
+    function identify(e){
+      const hits=map.queryRenderedFeatures(e.point,{layers:[...labelLayers,'address','traffic']});
+      const hit=hits.find(f=>f.layer.id==='traffic')||hits[0];
+      if(!hit)return;
+      const props=hit.properties;
+      const name=hit.layer.id==='traffic'?fmt(props.vehicles_per_km)+' '+(english()?'vehicles/km':'xe/km'):hit.layer.id==='address'?props.housenumber:nameKeys().map(key=>props[key]).find(Boolean);
+      const point=hit.geometry.type==='Point'?hit.geometry.coordinates:e.lngLat.toArray();
+      const content=document.createElement('div');
+      content.className='sp-location';
+      node('strong',content,name).dataset.noTranslation='';
+      if(props.name&&props.name!==name)node('div',content,props.name).dataset.noTranslation='';
+      const category=hit.layer.id==='traffic'?'Mật độ giao thông':
+        hit.layer.id==='civic'||hit.layer.id==='poi'?'Tên địa điểm':baseLayers[hit.layer.id][0];
+      node('span',content,category);
+      node('div',content,point[1].toFixed(5)+', '+point[0].toFixed(5));
+      popup?.remove();
+      popup=new maplibregl.Popup({offset:10,closeButton:false,maxWidth:'240px'}).setLngLat(point).setDOMContent(content).addTo(map);
+    }
     map.on('click',e=>{
-      if(!groups||!city)return;
+      if(!groups||!city)return identify(e);
       const p=e.lngLat.toArray();
       if(drawing){
         if(!area.length){area=[p];message('Chọn điểm thứ hai trên bản đồ.');return;}
@@ -741,13 +947,14 @@ const Spatial = (() => {
         }
         drawing='';area=[];drawer.hidden=false;paint();drawDrawer();return;
       }
+      if(trafficOn&&map.queryRenderedFeatures(e.point,{layers:['traffic']}).length)return identify(e);
       const cluster=map.queryRenderedFeatures(e.point,{layers:['clusters']})[0];
       if(cluster){
-        map.easeTo({center:cluster.geometry.coordinates,zoom:band===2?13.3:15.8,pitch:band===2?40:55,duration:duration()});
+        map.easeTo({center:cluster.geometry.coordinates,zoom:band===2?areaZoom:15.8,pitch:band===2?40:55,duration:duration()});
         areaName='Cụm tác vụ';return;
       }
       const hit=map.queryRenderedFeatures(e.point,{layers:['drivers','tasks','pickup','delivery','work','hot','density','selection']})[0];
-      if(!hit)return;
+      if(!hit)return identify(e);
       const {driver,id,key}=hit.properties;
       if(key)return locate(groups.find(g=>g.key===key));
       if(['work','drivers'].includes(hit.layer.id))choose('drivers',driver);
@@ -755,7 +962,7 @@ const Spatial = (() => {
     });
     function locate(g){
       if(!g)return;
-      areaName='Ô lục giác';map.easeTo({center:g.p,zoom:13.5,pitch:40,duration:duration()});
+      areaName='Ô lục giác';map.easeTo({center:g.p,zoom:areaZoom,pitch:40,duration:duration()});
       tab=1;notice=g;inspect();showInspector(true);
     }
     function viewpoint(){
@@ -791,6 +998,7 @@ const Spatial = (() => {
       if(!city&&tool===0)return networkDrawer();
       if(city&&[1,2,3].includes(tool)&&!rows.length)return node('p',drawer,businessState[phase]);
       if(tool===0){
+        trafficPanel();
         const presets={ops:'Vận hành',hot:'Điểm nóng',env:'Môi trường',risk:'Rủi ro',custom:'Tùy chỉnh'};
         const presetSelect=select(drawer,'Cấu hình lớp',presets,preset,v=>{
           preset=v;
@@ -802,17 +1010,18 @@ const Spatial = (() => {
         });
         if(['env','risk'].includes(preset))node('p',drawer,'Chưa có nguồn khả dụng cho nhóm này.');
         const count=node('small',drawer,enabled.size+' lớp đang bật');
+        node('small',drawer,'Chọn một nhãn để xem tên và tọa độ.');
         for(const [name,items] of [['Bản đồ nền',baseLayers],['Logistics',logistics],['Phân tích',insights]]){
           node('h3',drawer,name);
           for(const [id,[title,color]] of Object.entries(items)){
             const line=node('div',drawer,null,'sp-layer');
             const label=node('label',line);
             const box=node('input',label);box.type='checkbox';box.checked=enabled.has(id);
-            node('i',label).style.background=color;node('span',label,title+(box.checked&&!visible(id)?' · ẩn theo zoom':''));
+            node('i',label).style.background=layerColor(id)||color;node('span',label,title+(box.checked&&!visible(id)?' · ẩn ở mức thu phóng này':''));
             const range=node('input',line);
             range.type='range';range.min=10;range.max=100;range.value=(opacity[id]??1)*100;range.disabled=!box.checked;
-            range.setAttribute('aria-label','Độ đục · '+title);
-            line.title=baseLayers[id]?'OpenFreeMap · OSM · chưa rõ ngày cập nhật':(id==='route'||id==='alternative'?'OSM · tính theo khung nhìn':'Silver · LaDe · tải lúc '+stamp);
+            range.setAttribute('aria-label','Độ rõ · '+title);
+            line.title=id==='building'&&extraBuildings?'OpenStreetMap · Overture Maps':baseLayers[id]?'OpenFreeMap · OSM · chưa rõ ngày cập nhật':(id==='route'||id==='alternative'?'OSM · tính theo khung nhìn':'Silver · LaDe · tải lúc '+stamp);
             box.onchange=()=>{
               if(box.checked)enabled.add(id);else enabled.delete(id);
               range.disabled=!box.checked;count.textContent=enabled.size+' lớp đang bật';
@@ -848,9 +1057,11 @@ const Spatial = (() => {
           else message('Không có dữ liệu trong phạm vi này.');
         });
         viewpoint();
-        node('p',drawer,'OpenFreeMap · OpenStreetMap. Công trình từ mức zoom 13, chiều cao có thể ước lượng. Tác vụ từ mức 12.');
+        node('p',drawer,'OpenFreeMap · OpenStreetMap. Công trình hiện từ mức thu phóng 13, tác vụ từ mức 12. Chiều cao có thể là ước lượng.');
+        if(extraBuildings)node('p',drawer,'Overture Maps bổ sung công trình từ mức 14. Khi thiếu chiều cao, bản đồ dùng 3 m mỗi tầng hoặc 8 m nếu chưa rõ số tầng.');
       }
     }
+    function taskName(type){return ({delivery:'Giao hàng',pickup:'Lấy hàng'})[type]||type;}
     function directory(){
       const isDriver=tool===1;
       if(!isDriver)node('p',drawer,'LaDe chỉ xác định tác vụ. Chưa có khóa ghép lấy và giao.');
@@ -868,7 +1079,7 @@ const Spatial = (() => {
         node('small',result,items.length+' kết quả · chọn tối đa 4');
         for(const item of items.slice(page*20,page*20+20)){
           const id=isDriver?item:item.id,type=isDriver?'drivers':'tasks';
-          const b=button(result,isDriver?item+' · '+drivers.get(item).length:'#'+item.order_id+' · '+item.task_type+' · '+item.time,()=>choose(type,id),'sp-row');
+          const b=button(result,isDriver?item+' · '+drivers.get(item).length:'#'+item.order_id+' · '+taskName(item.task_type)+' · '+item.time,()=>choose(type,id),'sp-row');
           b.setAttribute('aria-pressed',String(type===kind&&chosen.includes(id)));
         }
         if(page)button(result,'Trước',()=>{page--;list();drawer.scrollTop=0;});
@@ -884,7 +1095,7 @@ const Spatial = (() => {
       inspector.replaceChildren();
       if(!city)return networkInspector();
       if(!['success','partial'].includes(phase)){
-        node('h2',inspector,city);
+        inspectorTitle(city);
         node('p',inspector,businessState[phase]);
         button(inspector,'Toàn cảnh',()=>setScope(''));
         return;
@@ -916,7 +1127,8 @@ const Spatial = (() => {
           const bar=button(chart,'',()=>{slider.value=h+1;slider.oninput();});
           bar.style.height=Math.max(3,100*v/Math.max(1,...counts))+'%';bar.title=h+'h · '+v+' tác vụ';bar.setAttribute('aria-label',bar.title);
         });
-        node('small',inspector,'00:00　　　　 12:00　　　　 24:00');
+        const ticks=node('small',inspector,null,'sp-ticks');
+        for(const label of ['00:00','12:00','24:00'])node('span',ticks,label);
         node('h3',inspector,'Tác vụ theo giờ nhận');
         for(const [type,name] of [['delivery','Giao hàng'],['pickup','Lấy hàng']]){
           const line=node('div',inspector,null,'sp-stat');
@@ -950,7 +1162,7 @@ const Spatial = (() => {
             node('summary',details,'Theo giờ nhận · '+items[0].time+' – '+items[items.length-1].time);
             items.forEach((r,i)=>button(details,(i+1)+'. #'+r.order_id+' · '+r.time,()=>choose('tasks',r.id),'sp-row'));
           }else{
-            const r=all[+id];node('h3',inspector,'#'+r.order_id+' · '+r.task_type);
+            const r=all[+id];node('h3',inspector,'#'+r.order_id+' · '+taskName(r.task_type));
             node('p',inspector,'Nhận · '+r.accept_dt);
             node('p',inspector,'Kết thúc · '+(r.finish_dt||'—'));
             if(r.driver)button(inspector,r.driver,()=>choose('drivers',r.driver),'sp-row');

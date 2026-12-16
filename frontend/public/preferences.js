@@ -33,6 +33,87 @@
     ['Khám phá hệ thống sau khi đăng nhập', 'Explore the platform after signing in'],
     ['Xe tải lấy hàng tại kho trung tâm, chạy qua thành phố và giao hàng tại điểm nhận', 'A truck picks up goods at the central warehouse, crosses the city and delivers them to the pickup point'],
     ['Chuyển động', 'Motion'], ['Theo thiết bị', 'Use device setting'], ['Tạm dừng', 'Pause animations'],
+    ["Bản đồ", "Map"],
+    ["Điểm đánh dấu", "Map marker"],
+    ["Phóng to", "Zoom in"],
+    ["Thu nhỏ", "Zoom out"],
+    ["Đặt lại hướng Bắc", "Reset bearing to north"],
+    ["Bật toàn màn hình", "Enter fullscreen"],
+    ["Thoát toàn màn hình", "Exit fullscreen"],
+    ["Hiện hoặc ẩn nguồn bản đồ", "Toggle attribution"],
+    ["Tải lại", "Reload"],
+    ["Xóa vùng", "Clear areas"],
+    ["Xoay trái", "Rotate left"],
+    ["Xoay phải", "Rotate right"],
+    ["Vừa khung", "Fit to view"],
+    ["Mở góc đã lưu", "Open saved view"],
+    ["Lưu góc nhìn", "Save view"],
+    ["Trước", "Previous"],
+    ["Tiếp", "Next"],
+    ["Xếp hạng", "Ranking"],
+    ["Góc nhìn cá nhân", "Saved view"],
+    ["Chưa kết nối nguồn cảnh báo", "No alert source connected"],
+    ["Khối lượng công việc", "Workload"],
+    ["Giao thông", "Traffic"],
+    ["Thời tiết", "Weather"],
+    ["Lượng mưa", "Rainfall"],
+    ["Nhiệt độ", "Temperature"],
+    ["Gió", "Wind"],
+    ["Nguy cơ chậm giao", "Late delivery risk"],
+    ["Rủi ro tổng hợp", "Combined risk"],
+    ["Khu vực ảnh hưởng", "Affected areas"],
+    ["Không tìm thấy thành phố.", "City not found."],
+    ["Giờ nhận tích lũy", "Acceptance hour cutoff"],
+    ["Đang tải bản đồ…", "Loading map…"],
+    ["Không khởi tạo được bản đồ. Kiểm tra WebGL và tải lại.", "The map could not start. Check WebGL and reload."],
+    ["Không tải được một phần bản đồ OpenFreeMap.", "Some OpenFreeMap tiles could not load."],
+    ["Góc nhìn", "Camera view"],
+    ["Giữ chuột phải và kéo để xoay hoặc nghiêng.", "Right-click and drag to rotate or tilt."],
+    ["Không có dữ liệu trong khoảng đã chọn.", "No data for the selected dates."],
+    ["Dữ liệu một phần", "Partial data"],
+    ["Dữ liệu cũ", "Outdated data"],
+    ["Chỉ so sánh tối đa 4 thành phố. Hãy bỏ chọn một thành phố trước.", "Compare up to 4 cities. Deselect a city first."],
+    ["Vị trí địa lý", "Location"],
+    ["Số cảnh báo", "Alerts"],
+    ["Đơn có nguy cơ chậm", "Orders at risk of delay"],
+    ["Rủi ro vận hành", "Operational risk"],
+    ["Ranh giới", "Boundaries"],
+    ["Chưa có số liệu.", "No data available."],
+    ["LaDe · Silver · giờ nhận theo dữ liệu gốc", "LaDe · Silver · original acceptance times"],
+    ["Ngày kết thúc phải từ ngày bắt đầu.", "The end date must be on or after the start date."],
+    ["Đang chọn", "Selected"],
+    ["Chỉ so sánh tối đa 4 đối tượng.", "Select up to 4 items to compare."],
+    ["Chọn điểm thứ hai trên bản đồ.", "Select the second point on the map."],
+    ["Chọn vùng lớn hơn.", "Select a larger area."],
+    ["Đã mở góc nhìn.", "Saved view opened."],
+    ["Không đọc được góc nhìn đã lưu.", "Could not open the saved view."],
+    ["Đã lưu trên trình duyệt này.", "View saved in this browser."],
+    ["Không thể lưu góc nhìn.", "Could not save this view."],
+    ["Thu gọn", "Collapse"],
+    ["Cấu hình lớp", "Layer preset"],
+    ["Chưa có nguồn khả dụng cho nhóm này.", "No data source is available for this group."],
+    ["OpenFreeMap · OSM · chưa rõ ngày cập nhật", "OpenFreeMap · OSM · update date unknown"],
+    ["OSM · tính theo khung nhìn", "OSM · calculated for the current view"],
+    ["Chiều cao công trình có thể là ước lượng. Tài xế hiển thị tại tác vụ cuối trong bộ lọc. Chọn đối tượng để xem trình tự.", "Building heights may be estimates. Each courier appears at their last filtered task. Select a courier to see the sequence."],
+    ["Chọn hai góc hoặc hai điểm trên bản đồ.", "Select two corners or points on the map."],
+    ["10 ô nhiều tác vụ nhất", "10 busiest cells"],
+    ["Kéo để di chuyển. Cuộn để thu phóng. Giữ chuột phải và kéo để xoay hoặc nghiêng.", "Drag to pan. Scroll to zoom. Right-click and drag to rotate or tilt."],
+    ["OpenFreeMap · OpenStreetMap. Công trình hiện từ mức thu phóng 13, tác vụ từ mức 12. Chiều cao có thể là ước lượng.", "OpenFreeMap · OpenStreetMap. Buildings appear at zoom 13 and tasks at zoom 12. Heights may be estimates."],
+    ["LaDe chỉ xác định tác vụ. Chưa có khóa ghép lấy và giao.", "LaDe identifies tasks. Pickup and delivery records cannot be paired."],
+    ["Thời lượng", "Duration"],
+    ["Thời lượng hợp lệ", "Valid duration"],
+    ["Thiếu hoặc không hợp lệ", "Missing or invalid"],
+    ["Chưa có kết quả AI, VLRI, thời tiết hoặc giao thông theo thời điểm tác vụ. Điểm nóng chỉ phản ánh mật độ logistics.", "AI, VLRI, weather and traffic data are unavailable for the task time. Hotspots show task density only."],
+    ["Thu gọn thông tin", "Collapse details"],
+    ["Ô lục giác bán kính 95 m. Chiều cao và màu theo tổng tác vụ trong bộ lọc.", "Each hexagon has a radius of 95 m. Height and color show the filtered task count."],
+    ["Đang tải", "Loading"],
+    ["Phóng đến mức 13 và đợi đường phố tải xong.", "Zoom to level 13 and wait for streets to load."],
+    ["Không tìm được đường trong dữ liệu đã tải.", "No route found in the loaded data."],
+    ["Thay thế", "Alternative"],
+    ["Đề xuất", "Suggested"],
+    ["A* · đường hai chiều trong các ô OSM đã tải. Ghép đỉnh trong 250 m. Chưa xét cấm rẽ, một chiều, thời gian hay rủi ro. Chỉ dùng để phân tích.", "A* treats roads in loaded OSM tiles as two-way and matches nodes within 250 m. It ignores turn restrictions, one-way rules, time and risk. For analysis only."],
+    ["Sự kiện lịch sử · Chưa có ETA và rủi ro dự đoán.", "Historical events · ETA and risk predictions unavailable."],
+    ['Số thành phố','Cities'], ['Độ rõ của cột','Column opacity'],
     ['Toàn cảnh','Network'], ['Tất cả thành phố','All cities'], ['Tìm thành phố','Find a city'],
     ['Chỉ số hiển thị','Display metric'], ['Cột dữ liệu 3D','3D columns'], ['Hiển thị toàn cảnh','Network display'],
     ['Tổng quan mạng lưới','Network overview'], ['Tác vụ / nhóm','Tasks per group'], ['Tác vụ lấy hàng','Pickup tasks'],
@@ -50,6 +131,17 @@
     ['Ô có dữ liệu','Occupied cells'], ['LaDe · Lịch sử','LaDe · Historical'], ['Cả ngày','Full day'],
     ['Đặt lại','Reset'], ['Góc nghiêng','Oblique'], ['Từ trên xuống','Overhead'], ['Góc thấp','Low angle'],
     ['Tự do','Free'], ['Bản đồ nền','Base map'], ['Công trình 3D','3D buildings'], ['Đường phố','Streets'],
+    ['Mật độ giao thông','Traffic density'], ['Mật độ giao thông · xe/km','Traffic density · vehicles/km'],
+    ['Chưa có số liệu xe/km. Chọn tệp GeoJSON của thành phố này.','No vehicle density data. Select a GeoJSON file for this city.'],
+    ['Chọn tệp giao thông','Choose traffic file'], ['Gỡ dữ liệu giao thông','Remove traffic data'],
+    ['Hiện mật độ xe theo đoạn đường','Show vehicle density by road segment'],
+    ['Thời điểm của tệp độc lập với bộ lọc tác vụ.','The file timestamp is independent of task filters.'],
+    ['Kiểm tra thành phố, nguồn, thời điểm và số xe/km trong tệp GeoJSON (tối đa 5 MB).','Check the city, source, timestamp and vehicles/km in your GeoJSON file (5 MB maximum).'],
+    ['Overture Maps bổ sung công trình từ mức 14. Khi thiếu chiều cao, bản đồ dùng 3 m mỗi tầng hoặc 8 m nếu chưa rõ số tầng.', 'Overture Maps adds buildings at zoom 14. Missing heights are estimated at 3 m per floor or 8 m if the floor count is unknown.'],
+    ['Tên đường','Street names'], ['Số nhà','House numbers'], ['Đường sắt','Railways'],
+    ['Cơ quan và dịch vụ công','Institutions and public services'], ['Tên sông hồ','River and lake names'],
+    ['Tiện ích và điểm tham quan','Amenities and attractions'],
+    ['Chọn một nhãn để xem tên và tọa độ.','Select a label to see its name and coordinates.'],
     ['Tên địa điểm','Place names'], ['Công viên','Parks'], ['Mặt nước','Water'], ['Địa giới','Boundaries'],
     ['Điểm lấy hàng','Pickup points'], ['Điểm giao hàng','Delivery points'], ['Trình tự tác vụ','Task sequence'],
     ['Tuyến đề xuất','Suggested route'], ['Tuyến thay thế','Alternative route'], ['Mật độ tác vụ','Task density'],
@@ -82,12 +174,103 @@
     ['Tổng quan, thời gian, khu vực và giao nhận.', 'Overview, trends, regions and delivery operations.'],
     ['Phân tích hoạt động', 'Operations analytics'], ['Khám phá không gian 3D', 'Explore the 3D map'],
     ['Phân bố tác vụ theo khu vực và thời gian.', 'Task distribution by region and time.'],
+    ['Kiện hàng qua ba bước xử lý đến kho, cửa hàng và nhà ở. Cột màu cho biết số kiện chờ xe đến lấy.', 'Parcels pass through three stages on their way to a warehouse, shop and home. Colored bars show how many parcels await pickup.'],
     ['Mô hình minh họa · Chưa liên kết dữ liệu thực tế', 'Illustrative model · No live data connection'],
     ['Không gian làm việc của bạn trên VASHA Express. Kết nối dữ liệu, khám phá hoạt động logistics và quản lý quyền truy cập từ một nơi.', 'Your VASHA Express workspace for logistics data, analysis and access management.'],
     ['Không gian làm việc của bạn trên VASHA Express. Kết nối dữ liệu, khám phá hoạt động logistics và khai thác thông tin từ một nơi.', 'Your VASHA Express workspace for logistics data and analysis.'],
     ['Bản đồ mật độ 3D', '3D density map'], ['Khám phá sự phân bố hoạt động trong không gian địa lý.', 'Explore how logistics activity is distributed geographically.'],
     ['Lựa chọn khu vực', 'Select a region'], ['Thành phố và khu vực phân tích.', 'Cities and regions for analysis.'],
     ['Thời gian & lớp dữ liệu', 'Time and data layers'], ['Phân bố không gian', 'Spatial distribution'],
+    ['Công việc', 'Work'],
+    ['Thông tin cơ bản', 'Basic information'],
+    ['Liên hệ', 'Contact'],
+    ['Học vấn', 'Education'],
+    ['Gia đình', 'Family'],
+    ['Quá trình làm việc', 'Work history'],
+    ['Kinh nghiệm', 'Experience'],
+    ['Hợp đồng & nơi làm việc', 'Contract and workplace'],
+    ['Công ty', 'Company'],
+    ['Loại hợp đồng', 'Contract type'],
+    ['Ngày ký hợp đồng', 'Contract signing date'],
+    ['Thời hạn hợp đồng', 'Contract term'],
+    ['Địa điểm làm việc', 'Work location'],
+    ['Vị trí công việc', 'Job details'],
+    ['Phòng ban', 'Department'],
+    ['Chức danh', 'Job title'],
+    ['Chức vụ', 'Position'],
+    ['Thông tin cá nhân', 'Personal information'],
+    ['Họ', 'Last name'],
+    ['Chữ lót', 'Middle name'],
+    ['Tên', 'First name'],
+    ['Ngày tháng năm sinh', 'Date of birth'],
+    ['Dân tộc', 'Ethnicity'],
+    ['Tôn giáo', 'Religion'],
+    ['Quốc tịch', 'Nationality'],
+    ['Nguyên quán', 'Place of origin'],
+    ['Trình độ học vấn', 'Education level'],
+    ['Tình trạng hôn nhân', 'Marital status'],
+    ['Giấy tờ định danh', 'Identity documents'],
+    ['Căn cước công dân', 'Citizen ID'],
+    ['Ngày cấp căn cước công dân', 'ID issue date'],
+    ['Nơi cấp căn cước công dân', 'ID issuing authority'],
+    ['Hộ chiếu', 'Passport'],
+    ['Ngày cấp hộ chiếu', 'Passport issue date'],
+    ['Nơi cấp hộ chiếu', 'Passport issuing authority'],
+    ['Thuế, ngân hàng & bảo hiểm', 'Tax, banking and insurance'],
+    ['Mã số thuế', 'Tax ID'],
+    ['Tên ngân hàng', 'Bank name'],
+    ['Số tài khoản', 'Account number'],
+    ['Số sổ BHXH', 'Social insurance number'],
+    ['Email & điện thoại', 'Email and phone'],
+    ['Email nhân viên', 'Employee email'],
+    ['Email công ty', 'Work email'],
+    ['Điện thoại di động', 'Mobile phone'],
+    ['Địa chỉ liên hệ', 'Contact address'],
+    ['Hộ khẩu thường trú', 'Permanent address'],
+    ['Địa chỉ tạm trú', 'Temporary address'],
+    ['Người liên hệ khẩn cấp', 'Emergency contact'],
+    ['Họ và tên người liên hệ', 'Contact name'],
+    ['Vai trò / Mối quan hệ', 'Role / Relationship'],
+    ['Số điện thoại liên hệ khẩn cấp', 'Emergency phone number'],
+    ['Thêm học vấn', 'Add education'],
+    ['Chuyên môn', 'Qualification'],
+    ['Chuyên ngành', 'Major'],
+    ['Loại tốt nghiệp', 'Degree classification'],
+    ['Chứng chỉ', 'Certificate'],
+    ['Ngày tốt nghiệp', 'Graduation date'],
+    ['Nơi tốt nghiệp', 'Institution'],
+    ['Thông tin gia đình', 'Family information'],
+    ['Thêm thành viên', 'Add family member'],
+    ['Thành viên', 'Family member'],
+    ['Mối quan hệ', 'Relationship'],
+    ['Nghề nghiệp', 'Occupation'],
+    ['Số điện thoại', 'Phone number'],
+    ['Địa chỉ', 'Address'],
+    ['Thông tin người phụ thuộc', 'Dependent information'],
+    ['Thêm quá trình làm việc', 'Add employment'],
+    ['Ghi chú', 'Notes'],
+    ['Kinh nghiệm làm việc', 'Work experience'],
+    ['Thêm kinh nghiệm', 'Add experience'],
+    ['Công ty / Đơn vị', 'Company / Organization'],
+    ['Vị trí đảm nhiệm', 'Position held'],
+    ['Công việc phụ trách', 'Responsibilities'],
+    ['Kết quả / Thành tích', 'Results / Achievements'],
+    ['Kỹ năng tích lũy', 'Skills gained'],
+    ['Chưa cập nhật', 'Not provided'],
+    ['Chưa cập nhật phòng ban', 'Department not set'],
+    ['Chưa cập nhật công ty', 'Company not set'],
+    ['Các mục hồ sơ', 'Profile sections'],
+    ['Chỉnh sửa hồ sơ', 'Edit profile'],
+    ['Hủy chỉnh sửa', 'Cancel editing'],
+    ['Lưu hồ sơ', 'Save profile'],
+    ['File đính kèm', 'Attachments'],
+    ['Chọn file đính kèm', 'Choose attachments'],
+    ['Tệp đính kèm được hiển thị trong phiên hiện tại.', 'Attachments are available during this session.'],
+    ['Chưa có file đính kèm.', 'No attachments yet.'],
+    ['Bỏ tệp', 'Remove file'],
+    ['Xóa mục này', 'Remove entry'],
+    ['Chưa có thông tin', 'No information yet'],
+    ['Đang chỉnh sửa · Thay đổi chỉ được giữ sau khi chọn Lưu hồ sơ.', 'Editing · Select Save profile to keep your changes.'],
     ['Thông tin nhân viên, công việc và quá trình làm việc.', 'Employee information, job details and work history.'],
     ['Xem hồ sơ của tôi', 'View my profile'], ['Xem hồ sơ cá nhân', 'View profile'], ['Về trang chủ', 'Back to home'],
     ['Đổi mật khẩu', 'Change password'], ['Tài khoản', 'Accounts'], ['Tạo tài khoản', 'Create account'],
@@ -103,6 +286,7 @@
     ['Cấp mật khẩu', 'Issue password'], ['Lưu thay đổi', 'Save changes'], ['Hủy', 'Cancel'],
     ['Không bắt buộc', 'Optional'], ['Ngày tạo', 'Created'], ['Người tạo', 'Created by'],
     ['Thông tin và quyền truy cập của tài khoản.', 'Account details and access permissions.'],
+    ['Tôi đồng ý với', 'I agree to the'], ['và', 'and'],
     ['Điều khoản và quyền riêng tư', 'Terms and privacy'], ['Điều khoản & Chính sách', 'Terms and policies'],
     ['Chính sách riêng tư', 'Privacy policy'], ['Điều khoản sử dụng', 'Terms of use'],
     ['Lưu trữ trình duyệt', 'Browser storage'], ['Sử dụng tài khoản', 'Account use'],
@@ -227,13 +411,51 @@
   const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
   const ignored = 'script, style, textarea, [contenteditable], [data-no-translation]';
 
-  function translate(source) {
+  // Only apply these patterns to map UI. Preserve city names, IDs and numeric values.
+  function mapPhrase(text) {
+    const label = value => dictionary.get(value) ?? value;
+    const rank = text.match(/^Xếp hạng · (.+)$/);
+    if (rank) return 'Ranking · ' + label(rank[1][0].toUpperCase()+rank[1].slice(1)).toLowerCase();
+    if (text.startsWith('Độ rõ · ')) return 'Opacity · ' + label(text.split(' · ')[1]);
+    if (text.endsWith(' · ẩn ở mức thu phóng này')) return label(text.split(' · ')[0]) + ' · hidden at this zoom';
+    if (text.endsWith(' · chưa có dữ liệu')) return label(text.split(' · ')[0]) + ' · unavailable';
+    if (text.startsWith('Thời tiết · ')) return text.split(' · ').map(label).join(' · ');
+    if (text.startsWith('Vùng ')) return text.replace(/^Vùng /,'Area ');
+    if (/^Tác vụ #\d+$/.test(text)) return text.replace('Tác vụ','Task');
+    const result = text
+      .replace(/^Chiều cao tuyến tính · /,'Linear scale · ')
+      .replace(/^So sánh thành phố · /,'Compare cities · ')
+      .replace(/^LaDe · Silver · giờ nhận theo dữ liệu gốc/,label('LaDe · Silver · giờ nhận theo dữ liệu gốc'))
+      .replace(/ · [Tt]ải lúc /,' · Loaded at ').replace(/ · Đang tải$/,' · Loading')
+      .replace(/^(Tài xế|Tác vụ|Khu vực|Lấy hàng) /,key=>label(key.trim())+' ')
+      .replace(/ · (Giao hàng|Lấy hàng|Nhóm tài xế|Tác vụ lấy hàng|Tác vụ giao hàng|Tác vụ \/ nhóm)(?= |$)/g,(_,key)=>' · '+label(key))
+      .replace(' ngày có tác vụ · ',' active days · ').replace('% lấy hàng','% pickups')
+      .replace(/^Khoảng cách xấp xỉ /,'Approximate distance: ')
+      .replace(' kết quả · chọn tối đa 4',' results · select up to 4')
+      .replace(/^Mẫu /,'Sample: ').replace(' tác vụ theo giờ nhận.',' tasks by acceptance hour.')
+      .replace(/^Hiển thị /,'Showing ').replace(' tác vụ. Thu hẹp khoảng ngày để xem đủ.',' tasks. Narrow the date range to see all tasks.')
+      .replace(/ tác vụ(?= · |\/km²|$)/g,' tasks').replace(/ nhóm tài xế/g,' courier groups')
+      .replace(/(^| )1 (tasks|results|courier groups|active days)(?= |$)/g,(_,prefix,noun)=>prefix+'1 '+noun.slice(0,-1))
+      .replace(/^Theo giờ nhận · /,'By acceptance time · ').replace(/^Nhận · /,'Accepted · ')
+      .replace(/^Kết thúc · /,'Finished · ').replace(/^(Thay thế|Đề xuất) · /,(_,key)=>label(key)+' · ');
+    if (result !== text) return result;
+  }
+
+  function translate(source, element) {
     if (root.lang !== 'en') return source;
     const clean = source.trim();
+    const record = element?.tagName === 'H3' && element.closest('.va-employee-record') && clean.match(/^(Học vấn|Thành viên|Quá trình làm việc|Kinh nghiệm) (\d+)$/);
+    if (record) return dictionary.get(record[1]) + ' ' + record[2];
+    if (element?.tagName === 'INPUT' && element.hasAttribute('data-employee') && clean.startsWith('Nhập ')) {
+      const label = clean.slice(5);
+      const key = label.charAt(0).toUpperCase() + label.slice(1);
+      if (dictionary.has(key)) return dictionary.get(key);
+    }
     const value = dictionary.get(clean)
       ?? (clean.endsWith(' lớp đang bật') ? clean.replace(' lớp đang bật',' active layers') : undefined)
       ?? (clean.startsWith('Ô cao nhất · ') ? clean.replace('Ô cao nhất','Peak cell').replace(' tác vụ',' tasks') : undefined)
       ?? (clean.startsWith('Tác vụ / ô · ') ? clean.replace('Tác vụ / ô','Tasks / cell') : undefined)
+      ?? (element?.closest?.('.sp') ? mapPhrase(clean) : undefined)
       ?? (clean.includes(' · LaDe · Tải lúc ') ? clean.replace('Tải lúc','Loaded at') : undefined)
       ?? (clean.startsWith('VASHA Express · ') ? 'VASHA Express · ' + (dictionary.get(clean.slice(16)) ?? clean.slice(16)) : undefined)
       ?? (clean.startsWith('Vùng ') ? clean.replace(/^Vùng /, 'Region ').replace(/ · (Giao hàng|Lấy hàng)$/, (_, mode) => ' · ' + dictionary.get(mode)) : undefined)
@@ -247,7 +469,7 @@
     const current = node.data;
     const saved = textSources.get(node);
     const original = saved?.rendered === current ? saved.original : current;
-    const rendered = translate(original);
+    const rendered = translate(original, node.parentElement);
     if (rendered !== current) node.data = rendered;
     textSources.set(node, { original, rendered });
   }
@@ -261,7 +483,7 @@
       if (current == null) continue;
       const previous = saved.get(attribute);
       const original = previous?.rendered === current ? previous.original : current;
-      const rendered = translate(original);
+      const rendered = translate(original, node);
       if (rendered !== current) node.setAttribute(attribute, rendered);
       saved.set(attribute, { original, rendered });
     }

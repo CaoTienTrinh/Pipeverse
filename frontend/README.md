@@ -51,7 +51,7 @@ Trên trang chủ, **Cài đặt giao diện → Chuyển động** có hai lự
 
 ### Bảng màu trang chủ đã chốt
 
-Dùng các biến trong `public/vasha-home/homepage.css` cho cả hai giao diện. Giữ nền xanh đậm `--deep` (#063E3C) cho nhãn **Tính năng**, **Khám phá hệ thống** và **Cách hoạt động**, với chữ vàng `--signal` (#FFC940). Dùng cùng màu vàng cho nút chính. Các màu bổ trợ gồm cyan `--cyan` (#2EC7BD), san hô `--coral` (#FF9877) và kem `--cream` (#FFF7E6). Với chữ và nền thay đổi theo giao diện, dùng các biến theo vai trò như `--ink`, `--muted` và `--wash`.
+Dùng các biến trong `public/vasha-home/homepage.css` cho cả hai giao diện. Giữ nền xanh đậm `--deep` (#063E3C) cho nhãn **Tính năng** và **Cách hoạt động**, với chữ vàng `--signal` (#FFC940). Dùng cùng màu vàng cho nút chính. Các màu bổ trợ gồm cyan `--cyan` (#2EC7BD), san hô `--coral` (#FF9877) và kem `--cream` (#FFF7E6). Với chữ và nền thay đổi theo giao diện, dùng các biến theo vai trò như `--ink`, `--muted` và `--wash`.
 
 ### Tài khoản và hồ sơ
 
@@ -69,7 +69,7 @@ Trình duyệt gửi `GET /api/logistics/<endpoint>` tới cổng 3000. Proxy ch
 ### Phân tích và bản đồ
 
 - [Chất lượng dịch vụ](http://127.0.0.1:3000/dashboard/quality) dùng SLA lấy hàng. Khoảng ngày áp dụng cho màn này, xu hướng ngày và khối lượng theo giờ/thứ. KPI tổng quan và các so sánh toàn kỳ giữ nguyên khi đổi ngày. Ngày tính theo lúc nhận, năm tham chiếu 2021. Tăng trưởng chỉ so sánh các kỳ liền kề đủ ngày, không bù số 0 cho ngày thiếu.
-- [Bản đồ 3D](http://127.0.0.1:3000/density) dùng MapLibre GL JS 5.6.2 đóng gói trong `public/vendor/maplibre/`. Khởi động lại `serve.py` sau khi cập nhật. Cần WebGL 2, Internet cho OpenFreeMap, FastAPI cổng 8080 và Silver. Phân tích → Luồng dữ liệu cần Prefect cổng 4200. Đọc [hướng dẫn MAP-01 V4 và kết quả nghiệm thu](../docs/spatial/v4/README.md).
+- [Bản đồ 3D](http://127.0.0.1:3000/density) dùng MapLibre GL JS 5.6.2 đóng gói trong `public/vendor/maplibre/`. Khởi động lại `serve.py` sau khi cập nhật. Cần WebGL 2, Internet cho OpenFreeMap và Overture Maps, FastAPI cổng 8080 và Silver. Phân tích → Luồng dữ liệu cần Prefect cổng 4200. Đọc [hướng dẫn MAP-01 V4 và kết quả nghiệm thu](../docs/spatial/v4/README.md).
 - Bản đồ mở ở Tất cả thành phố. Trong `/api/logistics/`, các endpoint đọc gồm `map-geography`, `map-overview`, `map-tasks` và `map-pipeline`. Biến môi trường `VASHA_MAP_CITIES` giới hạn các API địa lý và tác vụ cho cả tiến trình, ví dụ `VASHA_MAP_CITIES=Jilin,Yantai python3 frontend/serve.py` từ gốc repo. Chỉ chạy cục bộ với dữ liệu thử. Máy chủ chưa xác thực theo vai trò.
 - Mẫu thử tối đa 100.000 dòng/file thiếu một số vùng. Không dùng để so sánh nhu cầu thật. Nhóm nhân viên tách theo thành phố và nghiệp vụ. Scatter dùng các dòng nhân viên đã chọn. Thời lượng hợp lệ theo DE lớn hơn 0 và tối đa 24 giờ. Các bảng có nút CSV, biểu đồ Canvas hỗ trợ PNG. Kiểm tra lại cả hai vai trò khi thay đổi `public/insights.js`, `public/spatial.js`, `public/spatial.css`, `public/insights.css` hoặc `public/analysis.js`.
 
@@ -98,3 +98,36 @@ Trình duyệt gửi `GET /api/logistics/<endpoint>` tới cổng 3000. Proxy ch
 - Nếu sửa phân tích, thử cả bốn màn, bộ lọc ngày, dữ liệu trống và tình huống API không khả dụng.
 
 Xem thêm [quy ước cho trợ lý lập trình](AGENTS.md).
+
+## Mascot VASHA
+
+Bảy trang HTML dùng chung `public/mascot.js` và `public/mascot.css`. Mascot dùng hình giao hàng có sẵn. Sau 25 giây không tương tác, lời nhắc xuất hiện tối đa một lần cho mỗi màn hình trong phiên tab. Trạng thái tắt nhắc và các mục đã mở nằm trong `sessionStorage` với khóa `vasha-mascot-v1`.
+
+Gọi `window.VashaMascot.connect(provider)` sau khi `mascot.js` đã chạy để bật ô nhập. Hàm nhận một đối tượng gồm `message` (câu hỏi), `view` (màn hình), `language` (vi hoặc en) và `signal` (AbortSignal). Trả về chuỗi hoặc Promise chứa chuỗi. Chuyển signal cho fetch để hủy yêu cầu khi người dùng đóng hộp thoại hoặc chuyển màn hình. Giữ khóa API ở máy chủ. Gọi `window.VashaMascot.connect(null)` để ngắt kết nối.
+
+Có thể thử giao diện trong Console mà không gọi dịch vụ ngoài.
+
+```js
+window.VashaMascot.connect(async ({ language, message }) =>
+  language === 'vi' ? `Mình đã nhận câu hỏi “${message}”` : `I received your question “${message}”`
+);
+```
+
+## Mật độ giao thông trên Bản đồ 3D
+
+Sau khi chọn thành phố, mở **Lớp dữ liệu → Mật độ giao thông → Chọn tệp giao thông**. Trình duyệt đọc một ảnh chụp dữ liệu theo thời điểm, tối đa 5 MB. Tệp không được gửi lên máy chủ. Đổi thành phố hoặc rời bản đồ sẽ gỡ dữ liệu. Bộ lọc ngày và giờ của LaDe chỉ áp dụng cho tác vụ.
+
+Dùng GeoJSON `FeatureCollection` với các trường cấp gốc sau.
+
+- `city` trùng tên thành phố đã chọn, ví dụ `Shanghai`.
+- `source` ghi nguồn số liệu, tối đa 100 ký tự.
+- `observed_at` là thời điểm đo theo ISO 8601 có múi giờ.
+- `features` chứa các đoạn đường `LineString` theo WGS84, mỗi điểm có kinh độ rồi vĩ độ. Mỗi đoạn có `properties.vehicles_per_km` là số xe trên mỗi km tại thời điểm đo, giá trị số không âm.
+
+Thang màu đi từ xanh qua vàng, cam đến đỏ theo các mốc 0, 20, 50 và 100 xe/km. Đây là thang hiển thị mật độ. Để đánh giá ùn tắc còn cần vận tốc, số làn và khả năng thông hành. Bấm vào đoạn có màu để xem giá trị cụ thể. Không dùng số tác vụ LaDe để suy ra số xe.
+
+### Công trình bổ sung
+
+Từ mức thu phóng 14, `public/building-tiles.js` đọc các vùng byte cần thiết của [Overture Maps Buildings](https://docs.overturemaps.org/examples/overture-tiles/) bản 2026-11-18.0 trên S3. Chỉ các ô bản đồ đang xem được yêu cầu. Trình duyệt giữ tối đa chín thư mục chỉ mục và dùng bộ nhớ đệm ô của MapLibre. Trình duyệt không hỗ trợ giải nén gzip qua DecompressionStream tiếp tục dùng lớp OpenFreeMap.
+
+Lớp bổ sung loại các hình có nguồn hình học OpenStreetMap và công trình ngầm. Dữ liệu địa phương gồm [hình bao công trình Đông Á](https://doi.org/10.5281/zenodo.8174931). Xem [nguồn và giấy phép của Overture](https://docs.overturemaps.org/attribution/). Đây là dữ liệu tham khảo theo đợt phát hành, có thể khác thời điểm của tác vụ LaDe. Kiểm tra lại đường dẫn, tên trường, nén và mức thu phóng khi đổi bản lưu trữ.
