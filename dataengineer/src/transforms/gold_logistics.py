@@ -8,21 +8,21 @@ import duckdb
 
 def build_gold_logistics_marts(db_path: str | Path) -> dict[str, Any]:
     """
-    Materialize 7 Gold analytical marts in DuckDB for sub-15ms BE-13..BE-20 API serving:
-      - gold.time_trends (BE-13)
-      - gold.region_performance (BE-14)
-      - gold.courier_metrics (BE-15)
-      - gold.duration_buckets & gold.duration_summary (BE-16, BE-17)
-      - gold.pickup_sla (BE-18)
-      - gold.spatial_density_grid (BE-19)
-      - gold.mode_comparison (BE-20)
+    Materialize 7 Gold analytical marts in DuckDB for sub-15ms BE-18..BE-25 API serving:
+      - gold.time_trends (BE-18)
+      - gold.region_performance (BE-19)
+      - gold.courier_metrics (BE-20)
+      - gold.duration_buckets & gold.duration_summary (BE-21, BE-22)
+      - gold.pickup_sla (BE-23)
+      - gold.spatial_density_grid (BE-24)
+      - gold.mode_comparison (BE-25)
     """
     path = Path(db_path).resolve()
     con = duckdb.connect(str(path))
     try:
         con.execute("CREATE SCHEMA IF NOT EXISTS gold")
 
-        # 1. BE-13: gold.time_trends
+        # 1. BE-18: gold.time_trends
         con.execute(
             """
             CREATE OR REPLACE TABLE gold.time_trends AS
@@ -42,7 +42,7 @@ def build_gold_logistics_marts(db_path: str | Path) -> dict[str, Any]:
             """
         )
 
-        # 2. BE-14: gold.region_performance
+        # 2. BE-19: gold.region_performance
         con.execute(
             """
             CREATE OR REPLACE TABLE gold.region_performance AS
@@ -63,7 +63,7 @@ def build_gold_logistics_marts(db_path: str | Path) -> dict[str, Any]:
             """
         )
 
-        # 3. BE-15: gold.courier_metrics
+        # 3. BE-20: gold.courier_metrics
         con.execute(
             """
             CREATE OR REPLACE TABLE gold.courier_metrics AS
@@ -85,7 +85,7 @@ def build_gold_logistics_marts(db_path: str | Path) -> dict[str, Any]:
             """
         )
 
-        # 4. BE-16 & BE-17: gold.duration_buckets & gold.duration_summary
+        # 4. BE-21 & BE-22: gold.duration_buckets & gold.duration_summary
         con.execute(
             """
             CREATE OR REPLACE TABLE gold.duration_buckets AS
@@ -142,7 +142,7 @@ def build_gold_logistics_marts(db_path: str | Path) -> dict[str, Any]:
             """
         )
 
-        # 5. BE-18: gold.pickup_sla
+        # 5. BE-23: gold.pickup_sla
         con.execute(
             """
             CREATE OR REPLACE TABLE gold.pickup_sla AS
@@ -165,7 +165,7 @@ def build_gold_logistics_marts(db_path: str | Path) -> dict[str, Any]:
             """
         )
 
-        # 6. BE-19: gold.spatial_density_grid (only valid coordinates within City BBox)
+        # 6. BE-24: gold.spatial_density_grid (only valid coordinates within City BBox)
         con.execute(
             """
             CREATE OR REPLACE TABLE gold.spatial_density_grid AS
@@ -184,7 +184,7 @@ def build_gold_logistics_marts(db_path: str | Path) -> dict[str, Any]:
             """
         )
 
-        # 7. BE-20: gold.mode_comparison
+        # 7. BE-25: gold.mode_comparison
         con.execute(
             """
             CREATE OR REPLACE TABLE gold.mode_comparison AS

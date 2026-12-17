@@ -1,6 +1,6 @@
 # Kiến Trúc Hệ Thống, Chức Năng & Use Case — Pipeverse Data Engineer
 
-Tài liệu đặc tả kiến trúc trực quan cho phân hệ **Pipeverse Data Engineer** (`dataengineer/`), tập trung vào 3 góc nhìn: **Sơ đồ hệ thống (System & Data Flow)**, **Kiến trúc chức năng (Functional Modules)** và **Sơ đồ & ma trận Use Case (`BE-13..BE-20`, `DE-01..DE-04`)**.
+Tài liệu đặc tả kiến trúc trực quan cho phân hệ **Pipeverse Data Engineer** (`dataengineer/`), tập trung vào 3 góc nhìn: **Sơ đồ hệ thống (System & Data Flow)**, **Kiến trúc chức năng (Functional Modules)** và **Sơ đồ & ma trận Use Case (`BE-18..BE-25`, `DE-01..DE-04`)**.
 
 > Xem hướng dẫn cài đặt, lệnh `curl` và Runbook vận hành đầy đủ tại [REPORT.md](./REPORT.md).
 
@@ -18,13 +18,13 @@ Hệ thống sử dụng **Kiến trúc Medallion (Huy chương)** — một chu
 | **Bronze** *(Tầng Đồng — Thô có cấu trúc)* | Dữ liệu đã được giải nén và chuyển sang định dạng bảng chuẩn (Parquet + DuckDB) nhưng **giữ nguyên từng dòng gốc**, chưa lọc lỗi hay tính toán nghiệp vụ. | Bảng `bronze.delivery_sh` vẫn giữ chuỗi giờ dạng `"05-01 08:30:00"`, có thể còn dòng bị thiếu thông tin hoặc tọa độ GPS nhiễu. |
 | **Quarantine** *(Tầng Cách ly)* | "Phòng cách ly" chứa riêng các dòng dữ liệu bẩn/vi phạm luật kiểm định để kỹ sư kiểm tra, không cho lọt sang tầng sạch. | Bảng `quarantine.delivery_sh` lưu các dòng bị thiếu `order_id` hoặc sai định dạng thời gian kèm cột lý do lỗi. |
 | **Silver** *(Tầng Bạc — Chi tiết đã làm sạch)* | Dữ liệu **từng đơn hàng chi tiết nhưng đã sạch và chuẩn hóa**: gộp chung 5 thành phố, đổi ngày giờ chuẩn, gắn cờ lọc tọa độ/thời gian bất thường, tính sẵn các cột nghiệp vụ cơ bản. | Bảng `silver.delivery_tasks`, `silver.pickup_tasks`, `silver.unified_tasks` đã có sẵn `duration_min` (số phút xử lý), `sla_status` (`EARLY`/`IN_WINDOW`/`LATE`), và ô lưới tọa độ bản đồ (`500m`/`100m`). |
-| **Gold** *(Tầng Vàng — Tổng hợp sẵn cho API/BI)* | Các bảng **đã tính tổng hợp sẵn (Mart)** theo từng góc nhìn báo cáo (`COUNT`, `AVG`, `MEDIAN`, `P90`, `P95`, `% SLA`...) để API và Dashboard đọc trực tiếp. | 8 bảng `gold.*` (`gold.time_trends`, `gold.pickup_sla`, `gold.courier_metrics`...) phục vụ thẳng 8 Use Case `BE-13` → `BE-20`. |
+| **Gold** *(Tầng Vàng — Tổng hợp sẵn cho API/BI)* | Các bảng **đã tính tổng hợp sẵn (Mart)** theo từng góc nhìn báo cáo (`COUNT`, `AVG`, `MEDIAN`, `P90`, `P95`, `% SLA`...) để API và Dashboard đọc trực tiếp. | 8 bảng `gold.*` (`gold.time_trends`, `gold.pickup_sla`, `gold.courier_metrics`...) phục vụ thẳng 8 Use Case `BE-18` → `BE-25`. |
 | **Meta** *(Siêu dữ liệu & Nhật ký)* | Lưu thông tin quản trị về chính dữ liệu: lịch sử chạy pipeline, cấu trúc cột tự trích xuất, kết quả kiểm tra chất lượng và cảnh báo đổi cột. | `meta.ingestion_runs`, `meta.schema_registry`, `meta.quality_runs`, `meta.schema_drift_events`. |
 
 > [!TIP]
 > **Ý nghĩa của bước `Silver → Gold` là gì?**
 > - **Silver** vẫn chứa hàng triệu dòng đơn hàng chi tiết (1 dòng = 1 đơn hàng). Nếu Dashboard/API mỗi lần mở lên đều phải quét và tính lại trên hàng triệu dòng sẽ chậm (vài giây) và dễ lệch công thức giữa các biểu đồ.
-> - Bước **`Silver → Gold`** thực hiện **tính toán và gom nhóm trước** (theo ngày, theo giờ, theo khu vực, theo shipper, theo ô bản đồ...) thành 8 bảng gọn nhẹ. Nhờ đó, toàn bộ 8 API phân tích (`BE-13` → `BE-20`) chỉ cần đọc thẳng từ **Gold** với thời gian phản hồi **`< 15ms`** và luôn thống nhất một chuẩn số liệu duy nhất.
+> - Bước **`Silver → Gold`** thực hiện **tính toán và gom nhóm trước** (theo ngày, theo giờ, theo khu vực, theo shipper, theo ô bản đồ...) thành 8 bảng gọn nhẹ. Nhờ đó, toàn bộ 8 API phân tích (`BE-18` → `BE-25`) chỉ cần đọc thẳng từ **Gold** với thời gian phản hồi **`< 15ms`** và luôn thống nhất một chuẩn số liệu duy nhất.
 
 ### 1.2. Kiến trúc Lakehouse tổng thể (End-to-End)
 
@@ -54,9 +54,9 @@ flowchart LR
     end
 
     subgraph SERVE["4. Serving & Consumers"]
-        API_BIZ["Logistics Analytics API\n/api/v1/logistics/* (BE-13..20)"]
+        API_BIZ["Logistics Analytics API\n/api/v1/logistics/* (BE-18..25)"]
         API_QA["Quality & Drift API\n/api/v1/quality/*"]
-        API_SQL["Warehouse & MinIO Query API\n/warehouse/sql, /query/*, /schemas"]
+        API_SQL["Metadata & Inspection API\n/warehouse/tables, /query/preview,\n/query/stats, /schemas"]
         CON["Consumers\nFE Dashboard / BI / Analyst / B2B"]
     end
 
@@ -96,7 +96,7 @@ flowchart TD
     Q_BAD["Quarantine Tables\nquarantine.* + lý do lỗi\n-> meta.quality_runs"]
     SLV["7. Silver Layer (silver_logistics.py)\nParse MM-DD (year=2021), duration_min,\nis_valid_duration (<=24h), City BBox,\nSLA (EARLY/IN_WINDOW/LATE), Grid 500m & 100m"]
     GLD["8. Gold Layer (gold_logistics.py)\n8 Pre-aggregated Marts (< 15ms query)"]
-    API["9. FastAPI Logistics Router\n8 Endpoints BE-13 -> BE-20"]
+    API["9. FastAPI Logistics Router\n8 Endpoints BE-18 -> BE-25"]
 
     IN --> DEC --> DET --> EXT --> DRF --> BRZ --> QC
     QC -->|"Vi phạm rule (error)"| Q_BAD
@@ -181,7 +181,7 @@ flowchart TD
     F3["3. Medallion Transform\nsrc/transforms/\n- silver_logistics.py\n- gold_logistics.py"]
     F4["4. Data Governance\nsrc/quality/\n- contracts.py (3 Contracts)\n- engine.py (Quarantine)\n- schema_drift.py"]
     F5["5. Orchestration & Storage\nsrc/flows/ + storage.py + warehouse.py\n- sync_pipeline.py\n- medallion_pipeline.py\n- external_pipeline.py\n- lade_pipeline.py"]
-    F6["6. Serving & Query API\nsrc/api/\n- main.py (Webhooks/Query/Crawl)\n- logistics.py (BE-13..BE-20)\n- quality.py (Quality/Drift)"]
+    F6["6. Serving & Query API\nsrc/api/\n- main.py (Webhooks/Query/Crawl)\n- logistics.py (BE-18..BE-25)\n- quality.py (Quality/Drift)"]
 
     ROOT --> F1
     ROOT --> F2
@@ -200,7 +200,7 @@ flowchart TD
 | **3. Medallion Transform** | `silver_logistics.py`, `gold_logistics.py` | `bronze.delivery_*`, `bronze.pickup_*` | 3 bảng `silver.*` + 8 bảng `gold.*` | Chuẩn hóa thời gian, lọc outlier, tính SLA lấy hàng, gom lưới không gian 500m/100m, tối ưu tốc độ query `< 15ms` |
 | **4. Data Governance** | `contracts.py`, `engine.py`, `schema_drift.py` | Bảng Bronze & Schema Registry | `quarantine.*`, `meta.quality_runs`, `meta.schema_drift_events` | Chặn dữ liệu bẩn trước khi vào Silver/Gold, cảnh báo thay đổi cấu trúc (`breaking` vs `non-breaking`) |
 | **5. Orchestration & Sync** | Prefect 3.8.8 (`prefect.yaml`), `warehouse.py`, `storage.py`, `sync_duckdb.sh` | Trigger từ Webhook / Cron / CLI | 7 Deployments + Snapshot DuckDB/DVC trên MinIO | Tách biệt quản lý luồng chạy, đồng bộ dữ liệu thật gắn chặt với Git commit giữa nhiều máy |
-| **6. Serving & Query API** | FastAPI (`main.py`, `logistics.py`, `quality.py`) | HTTP REST Requests | JSON Analytics (`BE-13..20`), Quality Audit, Ad-hoc SQL & Polars Stats | Một cổng thống nhất cho cả vận hành pipeline, kiểm soát chất lượng và phục vụ Dashboard/BI |
+| **6. Serving & Query API** | FastAPI (`main.py`, `logistics.py`, `quality.py`) | HTTP REST Requests | JSON Analytics (`BE-18..25`), Quality Audit, Ad-hoc SQL & Polars Stats | Một cổng thống nhất cho cả vận hành pipeline, kiểm soát chất lượng và phục vụ Dashboard/BI |
 
 ---
 
@@ -216,15 +216,15 @@ flowchart LR
         A3["External Service /\nScheduler"]
     end
 
-    subgraph UC_C["Nhóm C: Phân tích Giao nhận (BE-13..BE-20)"]
-        BE13["BE-13: Xu hướng thời gian"]
-        BE14["BE-14: Hiệu suất khu vực"]
-        BE15["BE-15: Năng suất shipper"]
-        BE16["BE-16: Thời gian giao hàng"]
-        BE17["BE-17: Thời gian lấy hàng"]
-        BE18["BE-18: SLA khung giờ lấy hàng"]
-        BE19["BE-19: Mật độ không gian"]
-        BE20["BE-20: So sánh Giao vs Lấy"]
+    subgraph UC_C["Nhóm C: Phân tích Giao nhận (BE-18..BE-25)"]
+        BE18["BE-18: Xu hướng thời gian"]
+        BE19["BE-19: Hiệu suất khu vực"]
+        BE20["BE-20: Năng suất shipper"]
+        BE21["BE-21: Thời gian giao hàng"]
+        BE22["BE-22: Thời gian lấy hàng"]
+        BE23["BE-23: SLA khung giờ lấy hàng"]
+        BE24["BE-24: Mật độ không gian"]
+        BE25["BE-25: So sánh Giao vs Lấy"]
     end
 
     subgraph UC_DE["Nhóm Nền tảng Dữ liệu (DE-01..DE-04)"]
@@ -240,12 +240,12 @@ flowchart LR
         B_RAW["Bronze & External Tables\n(bronze.*, MinIO Parquet)"]
     end
 
-    A1 --> BE13 & BE14 & BE15 & BE16 & BE17 & BE18 & BE19 & BE20
+    A1 --> BE18 & BE19 & BE20 & BE21 & BE22 & BE23 & BE24 & BE25
     A1 --> DE04
     A2 --> DE01 & DE02 & DE03 & DE04
     A3 --> DE01 & DE03
 
-    BE13 & BE14 & BE15 & BE16 & BE17 & BE18 & BE19 & BE20 --> G_MARTS
+    BE18 & BE19 & BE20 & BE21 & BE22 & BE23 & BE24 & BE25 --> G_MARTS
     DE02 --> M_META
     DE01 & DE03 --> B_RAW
     DE04 --> B_RAW & G_MARTS
@@ -255,15 +255,15 @@ flowchart LR
 
 | Mã UC | Tác nhân chính | Câu hỏi nghiệp vụ / Mục tiêu | Tầng xử lý | Bảng phục vụ (DuckDB) | FastAPI Endpoint |
 |---|---|---|---|---|---|
-| **BE-13** | Analyst / FE | Xu hướng sản lượng giao nhận theo ngày, giờ (`0–23h`), thứ trong tuần và giờ cao điểm? | Silver → Gold | `gold.time_trends` | `GET /api/v1/logistics/time-trend` |
-| **BE-14** | Analyst / FE | Khu vực/thành phố nào có khối lượng đơn, số shipper và tốc độ xử lý cao/thấp nhất? | Silver → Gold | `gold.region_performance` | `GET /api/v1/logistics/regions` |
-| **BE-15** | Analyst / FE | Xếp hạng năng suất shipper theo tổng đơn, đơn/ngày hoạt động và thời gian xử lý? | Silver → Gold | `gold.courier_metrics` | `GET /api/v1/logistics/couriers` |
-| **BE-16** | Analyst / FE | Phân phối và các phân vị (`avg`, `median`, `p90`, `p95`) thời gian giao hàng? | Silver → Gold | `gold.duration_summary`, `gold.duration_buckets` | `GET /api/v1/logistics/delivery-duration` |
-| **BE-17** | Analyst / FE | Phân phối và các phân vị (`avg`, `median`, `p90`, `p95`) thời gian lấy hàng? | Silver → Gold | `gold.duration_summary`, `gold.duration_buckets` | `GET /api/v1/logistics/pickup-duration` |
-| **BE-18** | Analyst / FE | Tỷ lệ lấy hàng sớm (`EARLY`), đúng khung giờ (`IN_WINDOW`), trễ (`LATE`) và đạt deadline? | Silver → Gold | `gold.pickup_sla` | `GET /api/v1/logistics/pickup-sla` |
-| **BE-19** | Analyst / FE | Mật độ điểm giao/nhận phân bố theo không gian tọa độ (`500m`/`100m` grid)? | Silver → Gold | `gold.spatial_density_grid` | `GET /api/v1/logistics/spatial-density` |
-| **BE-20** | Analyst / FE | Khác biệt tổng thể và theo từng thành phố giữa nghiệp vụ Giao hàng và Lấy hàng? | Silver → Gold | `gold.mode_comparison` | `GET /api/v1/logistics/compare-modes` |
+| **BE-18** | Analyst / FE | Xu hướng sản lượng giao nhận theo ngày, giờ (`0–23h`), thứ trong tuần và giờ cao điểm? | Silver → Gold | `gold.time_trends` | `GET /api/v1/logistics/time-trend` |
+| **BE-19** | Analyst / FE | Khu vực/thành phố nào có khối lượng đơn, số shipper và tốc độ xử lý cao/thấp nhất? | Silver → Gold | `gold.region_performance` | `GET /api/v1/logistics/regions` |
+| **BE-20** | Analyst / FE | Xếp hạng năng suất shipper theo tổng đơn, đơn/ngày hoạt động và thời gian xử lý? | Silver → Gold | `gold.courier_metrics` | `GET /api/v1/logistics/couriers` |
+| **BE-21** | Analyst / FE | Phân phối và các phân vị (`avg`, `median`, `p90`, `p95`) thời gian giao hàng? | Silver → Gold | `gold.duration_summary`, `gold.duration_buckets` | `GET /api/v1/logistics/delivery-duration` |
+| **BE-22** | Analyst / FE | Phân phối và các phân vị (`avg`, `median`, `p90`, `p95`) thời gian lấy hàng? | Silver → Gold | `gold.duration_summary`, `gold.duration_buckets` | `GET /api/v1/logistics/pickup-duration` |
+| **BE-23** | Analyst / FE | Tỷ lệ lấy hàng sớm (`EARLY`), đúng khung giờ (`IN_WINDOW`), trễ (`LATE`) và đạt deadline? | Silver → Gold | `gold.pickup_sla` | `GET /api/v1/logistics/pickup-sla` |
+| **BE-24** | Analyst / FE | Mật độ điểm giao/nhận phân bố theo không gian tọa độ (`500m`/`100m` grid)? | Silver → Gold | `gold.spatial_density_grid` | `GET /api/v1/logistics/spatial-density` |
+| **BE-25** | Analyst / FE | Khác biệt tổng thể và theo từng thành phố giữa nghiệp vụ Giao hàng và Lấy hàng? | Silver → Gold | `gold.mode_comparison` | `GET /api/v1/logistics/compare-modes` |
 | **DE-01** | DE / Service ngoài | Tiếp nhận file nén đa định dạng, giải nén lossless, trích xuất schema tự động | Pipeline 1 | `bronze.*`, `meta.schema_registry` | `POST /webhooks/sync/upload`, `/webhooks/sync/lade` |
 | **DE-02** | DE / QA | Kiểm định hợp đồng dữ liệu, cách ly dòng lỗi và cảnh báo Schema Drift | Quality Gate | `quarantine.*`, `meta.quality_runs`, `meta.schema_drift_events` | `GET/POST /api/v1/quality/*` |
 | **DE-03** | DE / Scheduler | Làm giàu dữ liệu giao nhận với POI/hạ tầng OSM và thời tiết Open-Meteo (kèm Replay) | Pipeline 2 | `bronze.ext_osm_places`, `bronze.ext_weather_{hourly,daily}` | `POST /webhooks/crawl/{openstreetmap,open-meteo,replay}` |
-| **DE-04** | Analyst / DE | Truy vấn SQL phân tích tự do trên DuckDB hoặc thống kê trực tiếp file Parquet trên MinIO | Serving Engine | Toàn bộ `bronze.*`, `silver.*`, `gold.*` & MinIO | `POST /warehouse/sql`, `POST /query/sql`, `GET /query/stats` |
+| **DE-04** | Analyst / DE | Tra cứu danh mục bảng/schema, preview & thống kê Parquet trên MinIO; truy vấn SQL nội bộ qua DuckDB UI cục bộ (`READ_ONLY`) | Serving / Local OLAP | `bronze.*`, `silver.*`, `gold.*` & MinIO | `GET /warehouse/tables`, `GET /query/{preview,stats}`, DuckDB UI (`:4213`) |

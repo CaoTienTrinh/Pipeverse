@@ -134,7 +134,7 @@ curl -X POST "http://localhost:8080/webhooks/crawl/replay" \
   -d '{"source_name": "open_meteo", "batch_id": "open_meteo_20261208_100000"}'
 ```
 
-### 3.3. Chạy Pipeline Medallion & 8 API Phân tích Giao nhận (`BE-13` → `BE-20`)
+### 3.3. Chạy Pipeline Medallion & 8 API Phân tích Giao nhận (`BE-18` → `BE-25`)
 ```bash
 # Kích hoạt toàn bộ Bronze -> Silver -> Gold (mặc định 100,000 dòng/file cho 10 file TP; đặt null để chạy full 10.67M)
 curl -X POST "http://localhost:8080/webhooks/build-medallion" \
@@ -142,15 +142,15 @@ curl -X POST "http://localhost:8080/webhooks/build-medallion" \
   -H "X-Webhook-Secret: dev-webhook-secret" \
   -d '{"limit_rows": 100000, "run_bronze_sync": true, "upload_minio": true, "run_async": false}'
 
-# 8 Endpoints BE-13..BE-20 đọc trực tiếp từ Gold Marts (< 15ms)
-curl "http://localhost:8080/api/v1/logistics/time-trend?city=Shanghai"          # BE-13
-curl "http://localhost:8080/api/v1/logistics/regions"                           # BE-14
-curl "http://localhost:8080/api/v1/logistics/couriers?limit=10"                 # BE-15
-curl "http://localhost:8080/api/v1/logistics/delivery-duration"                 # BE-16
-curl "http://localhost:8080/api/v1/logistics/pickup-duration"                   # BE-17
-curl "http://localhost:8080/api/v1/logistics/pickup-sla"                        # BE-18
-curl "http://localhost:8080/api/v1/logistics/spatial-density?city=Shanghai"     # BE-19
-curl "http://localhost:8080/api/v1/logistics/compare-modes"                     # BE-20
+# 8 Endpoints BE-18..BE-25 đọc trực tiếp từ Gold Marts (< 15ms)
+curl "http://localhost:8080/api/v1/logistics/time-trend?city=Shanghai"          # BE-18
+curl "http://localhost:8080/api/v1/logistics/regions"                           # BE-19
+curl "http://localhost:8080/api/v1/logistics/couriers?limit=10"                 # BE-20
+curl "http://localhost:8080/api/v1/logistics/delivery-duration"                 # BE-21
+curl "http://localhost:8080/api/v1/logistics/pickup-duration"                   # BE-22
+curl "http://localhost:8080/api/v1/logistics/pickup-sla"                        # BE-23
+curl "http://localhost:8080/api/v1/logistics/spatial-density?city=Shanghai"     # BE-24
+curl "http://localhost:8080/api/v1/logistics/compare-modes"                     # BE-25
 ```
 
 ### 3.4. Data Quality Contracts, Schema Drift & Quarantine (`/api/v1/quality/*`)
@@ -167,20 +167,13 @@ curl "http://localhost:8080/api/v1/quality/drift?breaking_only=true"
 curl "http://localhost:8080/api/v1/quality/quarantine/delivery_sh?limit=20"
 ```
 
-### 3.5. Query nhanh trực tiếp trên DuckDB Warehouse (khuyến nghị)
+### 3.5. Kiểm tra danh mục bảng trong DuckDB Warehouse
 ```bash
-# Liệt kê các bảng đang có trong storage/warehouse.duckdb
+# Liệt kê các bảng đang có trong storage/warehouse.duckdb (chỉ metadata, không mở raw SQL qua HTTP)
 curl http://localhost:8080/warehouse/tables
-
-# Chạy SQL read-only trực tiếp
-curl -X POST "http://localhost:8080/warehouse/sql" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "sql": "SELECT city, COUNT(*) AS orders FROM bronze.delivery_jl GROUP BY city"
-  }'
 ```
 
-### 3.6. Query trực tiếp file Parquet trên MinIO
+### 3.6. Xem nhanh file Parquet trên MinIO (Polars + NumPy)
 ```bash
 # Liệt kê file Parquet trên MinIO
 curl http://localhost:8080/objects
@@ -190,14 +183,6 @@ curl "http://localhost:8080/query/preview?object_key=bronze/delivery_jl.parquet&
 
 # Thống kê nhanh bằng Polars + NumPy
 curl "http://localhost:8080/query/stats?object_key=bronze/delivery_jl.parquet&column=lng"
-
-# Chạy DuckDB SQL trên 1 file Parquet cụ thể từ MinIO
-curl -X POST "http://localhost:8080/query/sql" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "object_key": "bronze/delivery_jl.parquet",
-    "sql": "SELECT COUNT(*) AS total FROM data"
-  }'
 ```
 
 ---

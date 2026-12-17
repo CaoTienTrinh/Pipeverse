@@ -1,16 +1,16 @@
 # Tài Liệu Tổng Thể — Pipeverse Data Engineer (All-in-One)
 
-Tài liệu hợp nhất duy nhất cho phân hệ **Pipeverse Data Engineer** (`dataengineer/`), gộp trọn bộ kiến trúc, 2 luồng pipeline, công thức xử lý dữ liệu, Data Quality/Schema Drift/Quarantine, 8 Use Case phân tích giao nhận (`BE-13` → `BE-20`), hướng dẫn cài đặt & sử dụng, đồng bộ đa máy (MinIO/DuckDB/DVC/Prefect) và Runbook xử lý sự cố.
+Tài liệu hợp nhất duy nhất cho phân hệ **Pipeverse Data Engineer** (`dataengineer/`), gộp trọn bộ kiến trúc, 2 luồng pipeline, công thức xử lý dữ liệu, Data Quality/Schema Drift/Quarantine, 8 Use Case phân tích giao nhận (`BE-18` → `BE-25`), hướng dẫn cài đặt & sử dụng, đồng bộ đa máy (MinIO/DuckDB/DVC/Prefect) và Runbook xử lý sự cố.
 
 ### Mục lục
 1. [Tổng quan hệ thống (Executive Summary)](#1-tổng-quan-hệ-thống-executive-summary)
 2. [Kiến trúc Lakehouse (Architecture)](#2-kiến-trúc-lakehouse-architecture)
 3. [Hai luồng Pipeline, Xử lý dữ liệu & Data Quality](#3-hai-luồng-pipeline-xử-lý-dữ-liệu--data-quality)
-4. [Danh mục Use Case & API Phân tích (`BE-13` → `BE-20`)](#4-danh-mục-use-case--api-phân-tích)
+4. [Danh mục Use Case & API Phân tích (`BE-18` → `BE-25`)](#4-danh-mục-use-case--api-phân-tích)
 5. [Hướng dẫn cài đặt & sử dụng thực tế (Step-by-Step)](#5-hướng-dẫn-cài-đặt--sử-dụng-thực-tế-step-by-step)
 6. [Đồng bộ đa máy (MinIO + DuckDB + DVC + Prefect)](#6-đồng-bộ-đa-máy-minio--duckdb--dvc--prefect)
 7. [Runbook Vận hành & Xử lý sự cố (Troubleshooting)](#7-runbook-vận-hành--xử-lý-sự-cố-troubleshooting)
-8. [Phụ lục: Toàn bộ 34 API Endpoints & 7 Prefect Deployments](#8-phụ-lục-toàn-bộ-34-api-endpoints--7-prefect-deployments)
+8. [Phụ lục: Toàn bộ 32 API Endpoints & 7 Prefect Deployments](#8-phụ-lục-toàn-bộ-32-api-endpoints--7-prefect-deployments)
 
 ---
 
@@ -24,9 +24,9 @@ Hệ thống `dataengineer/` được xây dựng theo mô hình **Modern Data L
 | **Data Processing & OLAP** | Polars `2.2.0`, DuckDB `2.0.1`, NumPy, Pandas `3.1.2` |
 | **Object Storage & Versioning** | MinIO (S3-compatible) + DVC `3.67.1` (`storage/warehouse.duckdb.dvc`) |
 | **Orchestration** | Prefect `3.8.8` (**7 Deployments** khai báo tại `prefect.yaml`) |
-| **Serving & Webhook API** | FastAPI `0.149.0` (**34 Endpoints** chia làm 8 nhóm chức năng) |
+| **Serving & Webhook API** | FastAPI `0.149.0` (**32 Endpoints** chia làm 8 nhóm chức năng; đã gỡ raw SQL API để chống SQL/LFI) |
 | **Data Pipelines** | **Pipeline 1:** LaDe Logistics (`Raw → Bronze → Quarantine → Silver → Gold`)<br>**Pipeline 2:** External Crawlers (OpenStreetMap Overpass & Open-Meteo Archive/Forecast) |
-| **Kiểm thử tự động** | **16/16 pytest tests PASS** (Extractors, Medallion `BE-13..20`, Quality/Drift, External Crawlers) |
+| **Kiểm thử tự động** | **16/16 pytest tests PASS** (Extractors, Medallion `BE-18..25`, Quality/Drift, External Crawlers) |
 
 ---
 
@@ -58,9 +58,9 @@ flowchart LR
     end
 
     subgraph Serving["4. Serving Layer (FastAPI :8080)"]
-        API1["Logistics Analytics API<br/>/api/v1/logistics/* (BE-13..BE-20)"]
+        API1["Logistics Analytics API<br/>/api/v1/logistics/* (BE-18..BE-25)"]
         API2["Data Quality & Drift API<br/>/api/v1/quality/*"]
-        API3["Warehouse & MinIO Query API<br/>/warehouse/sql, /query/sql, /schemas, /crawl/batches"]
+        API3["Metadata & MinIO Inspection API<br/>/warehouse/tables, /query/preview, /query/stats, /schemas, /crawl/batches"]
     end
 
     S1 --> P1
@@ -88,7 +88,7 @@ flowchart LR
 |---|---|---|---|
 | **MinIO** | `de-minio` | `9100` (S3 API)<br>`9101` (Console) | Lưu trữ Parquet theo tầng (`raw/`, `bronze/`, `silver/`, `gold/`), Schema JSON và làm DVC Remote |
 | **Prefect 3 Server** | `de-prefect-server` | `4200` | Điều phối flow/task, lưu lịch sử run, quản lý 7 Deployments & lịch cron |
-| **FastAPI Service** | `de-fastapi` | `8080` | Cổng Webhook kích hoạt Pipeline 1 & 2, 8 API phân tích `BE-13..BE-20`, API Quality/Drift và Fast Query SQL |
+| **FastAPI Service** | `de-fastapi` | `8080` | Cổng Webhook kích hoạt Pipeline 1 & 2, 8 API phân tích `BE-18..BE-25`, API Quality/Drift và Fast Query SQL |
 | **DuckDB Warehouse** | File cục bộ | `storage/warehouse.duckdb` | Cơ sở dữ liệu OLAP nhúng lưu toàn bộ bảng thật (`bronze`, `silver`, `gold`, `quarantine`, `meta`) |
 
 ### 2.3. Kiến trúc 6 tầng dữ liệu trong DuckDB & MinIO
@@ -117,13 +117,13 @@ Chi tiết công thức xử lý thực tế trong `src/transforms/silver_logist
 
 | Hạng mục xử lý | Công thức / Quy tắc triển khai trong SQL DuckDB | Mục đích & Use Case |
 |---|---|---|
-| **Chuẩn hóa Timestamp** | `TRY_STRPTIME('{reference_year}-' \|\| col, '%Y-%m-%d %H:%M:%S')` (mặc định `reference_year = 2021`), tách `event_date`, `hour_of_day` (`0..23`), `day_of_week` (`ISODOW 1..7`) | Khôi phục mốc thời gian chuẩn từ chuỗi `MM-DD HH:MM:SS` của LaDe (`BE-13`) |
-| **Khóa định danh chống trùng** | `region_key = task_type \|\| ':' \|\| city \|\| ':' \|\| region_id`<br>`courier_key = task_type \|\| ':' \|\| city \|\| ':' \|\| courier_id` | Tránh trùng ID khu vực/shipper giữa 5 thành phố và 2 nghiệp vụ (`BE-14`, `BE-15`) |
-| **Thời gian xử lý (`duration_min`)** | `DATE_DIFF('second', accept_dt, finish_dt) / 60.0` | Đo thời gian hoàn thành đơn giao (`delivery_time`) và lấy (`pickup_time`) (`BE-16`, `BE-17`) |
-| **Lọc ngoại lệ thời gian (`is_valid_duration`)** | `accept_dt IS NOT NULL AND finish_dt IS NOT NULL AND 0 < diff_sec <= 86400` (≤ 24 giờ) | Loại bỏ dữ liệu thời gian âm hoặc treo quá 24 giờ khỏi thống kê (`BE-16`, `BE-17`) |
-| **Đánh giá SLA lấy hàng (`sla_status`)** | `UNKNOWN`: thiếu `finish_dt`/`tw_start_dt`/`tw_end_dt`<br>`EARLY`: `finish_dt < tw_start_dt`<br>`IN_WINDOW`: `tw_start_dt <= finish_dt <= tw_end_dt`<br>`LATE`: `finish_dt > tw_end_dt` | Đánh giá tuân thủ khung giờ hẹn lấy hàng, kèm `is_before_deadline` và `lateness_min` (`BE-18`) |
-| **Kiểm tra tọa độ (`is_valid_coord`)** | Bounding box WGS84 riêng theo từng thành phố:<br>• Shanghai: `lng ∈ [120.8, 122.2], lat ∈ [30.6, 31.9]`<br>• Hangzhou: `lng ∈ [118.3, 121.0], lat ∈ [29.1, 30.7]`<br>• Chongqing: `lng ∈ [105.2, 110.3], lat ∈ [28.1, 32.3]`<br>• Jilin: `lng ∈ [125.5, 131.3], lat ∈ [42.0, 45.0]`<br>• Yantai: `lng ∈ [119.5, 122.0], lat ∈ [36.2, 38.5]` | Loại điểm GPS nhiễu ngoài phạm vi thành phố trước khi gom mật độ (`BE-19`) |
-| **Lưới không gian (Spatial Grid)** | 2 độ phân giải:<br>• `grid_lat_005 / grid_lng_005 = ROUND(coord / 0.005) * 0.005` (`≈ 500m`)<br>• `grid_lat_001 / grid_lng_001 = ROUND(coord, 3)` (`≈ 100m`) | Gom cụm mật độ giao nhận để vẽ Heatmap/Hexbin tốc độ cao (`BE-19`) |
+| **Chuẩn hóa Timestamp** | `TRY_STRPTIME('{reference_year}-' \|\| col, '%Y-%m-%d %H:%M:%S')` (mặc định `reference_year = 2021`), tách `event_date`, `hour_of_day` (`0..23`), `day_of_week` (`ISODOW 1..7`) | Khôi phục mốc thời gian chuẩn từ chuỗi `MM-DD HH:MM:SS` của LaDe (`BE-18`) |
+| **Khóa định danh chống trùng** | `region_key = task_type \|\| ':' \|\| city \|\| ':' \|\| region_id`<br>`courier_key = task_type \|\| ':' \|\| city \|\| ':' \|\| courier_id` | Tránh trùng ID khu vực/shipper giữa 5 thành phố và 2 nghiệp vụ (`BE-19`, `BE-20`) |
+| **Thời gian xử lý (`duration_min`)** | `DATE_DIFF('second', accept_dt, finish_dt) / 60.0` | Đo thời gian hoàn thành đơn giao (`delivery_time`) và lấy (`pickup_time`) (`BE-21`, `BE-22`) |
+| **Lọc ngoại lệ thời gian (`is_valid_duration`)** | `accept_dt IS NOT NULL AND finish_dt IS NOT NULL AND 0 < diff_sec <= 86400` (≤ 24 giờ) | Loại bỏ dữ liệu thời gian âm hoặc treo quá 24 giờ khỏi thống kê (`BE-21`, `BE-22`) |
+| **Đánh giá SLA lấy hàng (`sla_status`)** | `UNKNOWN`: thiếu `finish_dt`/`tw_start_dt`/`tw_end_dt`<br>`EARLY`: `finish_dt < tw_start_dt`<br>`IN_WINDOW`: `tw_start_dt <= finish_dt <= tw_end_dt`<br>`LATE`: `finish_dt > tw_end_dt` | Đánh giá tuân thủ khung giờ hẹn lấy hàng, kèm `is_before_deadline` và `lateness_min` (`BE-23`) |
+| **Kiểm tra tọa độ (`is_valid_coord`)** | Bounding box WGS84 riêng theo từng thành phố:<br>• Shanghai: `lng ∈ [120.8, 122.2], lat ∈ [30.6, 31.9]`<br>• Hangzhou: `lng ∈ [118.3, 121.0], lat ∈ [29.1, 30.7]`<br>• Chongqing: `lng ∈ [105.2, 110.3], lat ∈ [28.1, 32.3]`<br>• Jilin: `lng ∈ [125.5, 131.3], lat ∈ [42.0, 45.0]`<br>• Yantai: `lng ∈ [119.5, 122.0], lat ∈ [36.2, 38.5]` | Loại điểm GPS nhiễu ngoài phạm vi thành phố trước khi gom mật độ (`BE-24`) |
+| **Lưới không gian (Spatial Grid)** | 2 độ phân giải:<br>• `grid_lat_005 / grid_lng_005 = ROUND(coord / 0.005) * 0.005` (`≈ 500m`)<br>• `grid_lat_001 / grid_lng_001 = ROUND(coord, 3)` (`≈ 100m`) | Gom cụm mật độ giao nhận để vẽ Heatmap/Hexbin tốc độ cao (`BE-24`) |
 
 ### 3.3. Data Quality Contracts, Schema Drift & Quarantine
 
@@ -154,25 +154,25 @@ Pipeline 2 bổ sung dữ liệu ngữ cảnh bên ngoài (địa điểm/hạ t
 
 ## 4. Danh mục Use Case & API Phân tích
 
-### 4.1. Nhóm C — 8 Use Case Phân tích Hoạt động Giao nhận (`BE-13` → `BE-20`)
+### 4.1. Nhóm C — 8 Use Case Phân tích Hoạt động Giao nhận (`BE-18` → `BE-25`)
 
 | Mã UC | Tên Use Case | Mô tả nghiệp vụ | Gold Mart nguồn | FastAPI Endpoint | Tham số lọc thực tế |
 |---|---|---|---|---|---|
-| **BE-13** | Phân tích theo thời gian | Xu hướng khối lượng giao nhận theo ngày, theo giờ (`0–23h`), thứ trong tuần và giờ cao điểm (`peak_hour`) | `gold.time_trends` | `GET /api/v1/logistics/time-trend` | `city`, `task_type` (`all`/`delivery`/`pickup`), `date_from`, `date_to` |
-| **BE-14** | Phân tích theo khu vực | So sánh sản lượng, số shipper, thời gian xử lý trung bình giữa các thành phố / khu vực (`region_id`) | `gold.region_performance` | `GET /api/v1/logistics/regions` | `city`, `task_type`, `top_regions` (`1..200`) |
-| **BE-15** | Phân tích hoạt động shipper | Xếp hạng năng suất, số tác vụ, đơn/ngày hoạt động và thời gian xử lý của từng shipper | `gold.courier_metrics` | `GET /api/v1/logistics/couriers` | `city`, `task_type`, `sort_by` (`total_tasks`/`tasks_per_active_day`/`avg_duration_min`), `limit` |
-| **BE-16** | Phân tích thời gian giao hàng | Phân phối (histogram buckets) & thống kê (`avg`, `median`, `p90`, `p95`) tác vụ giao hàng | `gold.duration_summary`<br>`gold.duration_buckets` | `GET /api/v1/logistics/delivery-duration` | `city`, `aoi_type` |
-| **BE-17** | Phân tích thời gian lấy hàng | Phân phối (histogram buckets) & thống kê (`avg`, `median`, `p90`, `p95`) tác vụ lấy hàng | `gold.duration_summary`<br>`gold.duration_buckets` | `GET /api/v1/logistics/pickup-duration` | `city`, `aoi_type` |
-| **BE-18** | Phân tích khung giờ lấy hàng (SLA) | Đánh giá tỷ lệ `EARLY`, `IN_WINDOW`, `LATE` và tỷ lệ hoàn thành trước hạn (`before_deadline_sla_pct`) | `gold.pickup_sla` | `GET /api/v1/logistics/pickup-sla` | `city`, `date_from`, `date_to`, `aoi_type` |
-| **BE-19** | Phân tích phân bố không gian | Trực quan hóa mật độ giao nhận theo lưới tọa độ (`grid_lat`, `grid_lng`) để vẽ Heatmap/Hexbin | `gold.spatial_density_grid` | `GET /api/v1/logistics/spatial-density` | `city`, `task_type`, `min_tasks`, `limit` (`1..5000`) |
-| **BE-20** | So sánh giao hàng & lấy hàng | Đối chiếu trực tiếp hai nghiệp vụ `delivery` vs `pickup` theo tổng thể và từng thành phố | `gold.mode_comparison` | `GET /api/v1/logistics/compare-modes` | `city` |
+| **BE-18** | Phân tích theo thời gian | Xu hướng khối lượng giao nhận theo ngày, theo giờ (`0–23h`), thứ trong tuần và giờ cao điểm (`peak_hour`) | `gold.time_trends` | `GET /api/v1/logistics/time-trend` | `city`, `task_type` (`all`/`delivery`/`pickup`), `date_from`, `date_to` |
+| **BE-19** | Phân tích theo khu vực | So sánh sản lượng, số shipper, thời gian xử lý trung bình giữa các thành phố / khu vực (`region_id`) | `gold.region_performance` | `GET /api/v1/logistics/regions` | `city`, `task_type`, `top_regions` (`1..200`) |
+| **BE-20** | Phân tích hoạt động shipper | Xếp hạng năng suất, số tác vụ, đơn/ngày hoạt động và thời gian xử lý của từng shipper | `gold.courier_metrics` | `GET /api/v1/logistics/couriers` | `city`, `task_type`, `sort_by` (`total_tasks`/`tasks_per_active_day`/`avg_duration_min`), `limit` |
+| **BE-21** | Phân tích thời gian giao hàng | Phân phối (histogram buckets) & thống kê (`avg`, `median`, `p90`, `p95`) tác vụ giao hàng | `gold.duration_summary`<br>`gold.duration_buckets` | `GET /api/v1/logistics/delivery-duration` | `city`, `aoi_type` |
+| **BE-22** | Phân tích thời gian lấy hàng | Phân phối (histogram buckets) & thống kê (`avg`, `median`, `p90`, `p95`) tác vụ lấy hàng | `gold.duration_summary`<br>`gold.duration_buckets` | `GET /api/v1/logistics/pickup-duration` | `city`, `aoi_type` |
+| **BE-23** | Phân tích khung giờ lấy hàng (SLA) | Đánh giá tỷ lệ `EARLY`, `IN_WINDOW`, `LATE` và tỷ lệ hoàn thành trước hạn (`before_deadline_sla_pct`) | `gold.pickup_sla` | `GET /api/v1/logistics/pickup-sla` | `city`, `date_from`, `date_to`, `aoi_type` |
+| **BE-24** | Phân tích phân bố không gian | Trực quan hóa mật độ giao nhận theo lưới tọa độ (`grid_lat`, `grid_lng`) để vẽ Heatmap/Hexbin | `gold.spatial_density_grid` | `GET /api/v1/logistics/spatial-density` | `city`, `task_type`, `min_tasks`, `limit` (`1..5000`) |
+| **BE-25** | So sánh giao hàng & lấy hàng | Đối chiếu trực tiếp hai nghiệp vụ `delivery` vs `pickup` theo tổng thể và từng thành phố | `gold.mode_comparison` | `GET /api/v1/logistics/compare-modes` | `city` |
 
 **Ví dụ cấu trúc JSON Response mẫu (phục vụ tích hợp Frontend / BI):**
 
-`BE-13` (`GET /api/v1/logistics/time-trend?city=Shanghai`):
+`BE-18` (`GET /api/v1/logistics/time-trend?city=Shanghai`):
 ```json
 {
-  "use_case": "BE-13",
+  "use_case": "BE-18",
   "filters": { "city": "Shanghai", "task_type": "all", "date_from": null, "date_to": null },
   "peak_hour": 10,
   "daily": [{ "event_date": "2021-05-01", "task_count": 12450, "avg_duration_min": 42.3 }],
@@ -182,10 +182,10 @@ Pipeline 2 bổ sung dữ liệu ngữ cảnh bên ngoài (địa điểm/hạ t
 }
 ```
 
-`BE-18` (`GET /api/v1/logistics/pickup-sla?city=Shanghai`):
+`BE-23` (`GET /api/v1/logistics/pickup-sla?city=Shanghai`):
 ```json
 {
-  "use_case": "BE-18",
+  "use_case": "BE-23",
   "filters": { "city": "Shanghai", "date_from": null, "date_to": null, "aoi_type": null },
   "overall": {
     "total_pickups": 98500,
@@ -207,7 +207,7 @@ Pipeline 2 bổ sung dữ liệu ngữ cảnh bên ngoài (địa điểm/hạ t
 | **DE-01** | Tiếp nhận file nén đa định dạng từ hệ thống ngoài | Upload `.zip`, `.gz`, `.xz`, `.pkl.xz`, `.csv`, `.tsv`, `.parquet` → tự giải nén, chuẩn hóa type, trích xuất schema và lưu MinIO + DuckDB | `POST /webhooks/sync/upload` |
 | **DE-02** | Giám sát chất lượng dữ liệu & Schema Drift | Chạy kiểm định theo contract, cách ly dòng bẩn sang `quarantine.*`, phát hiện breaking schema drift giữa các đợt nạp | `/api/v1/quality/contracts`, `/check/{table}`, `/runs`, `/drift`, `/quarantine/{table}` |
 | **DE-03** | Làm giàu dữ liệu giao nhận với Thời tiết & POI | Crawl thời tiết Open-Meteo (khớp theo `city_code` + `mmdd`) và địa điểm OSM Overpass để phân tích tác động thời tiết/hạ tầng lên SLA | `/webhooks/crawl/open-meteo`, `/webhooks/crawl/openstreetmap`, `/webhooks/crawl/replay` |
-| **DE-04** | Truy vấn phân tích Ad-hoc tốc độ cao | Chạy SQL read-only trực tiếp trên DuckDB Warehouse hoặc đọc Parquet trực tiếp trên MinIO bằng Polars | `POST /warehouse/sql`, `POST /query/sql`, `GET /query/stats` |
+| **DE-04** | Khám phá Metadata, Preview Parquet & DuckDB UI cục bộ | Tra cứu danh mục bảng/schema, preview & thống kê Polars/NumPy từ MinIO qua API an toàn; truy vấn SQL nội bộ bằng DuckDB `READ_ONLY` + Built-in UI (`:4213`) | `GET /warehouse/tables`, `GET /query/{preview,stats}`, DuckDB CLI/UI |
 
 ---
 
@@ -269,7 +269,7 @@ curl http://localhost:8080/schemas
 curl http://localhost:8080/schemas/roads
 ```
 
-### 5.3. Pipeline Medallion & 8 API Phân tích Giao nhận (`BE-13` → `BE-20`)
+### 5.3. Pipeline Medallion & 8 API Phân tích Giao nhận (`BE-18` → `BE-25`)
 
 ```bash
 # 1. Xây dựng trọn gói Bronze -> Silver -> Gold (đặt limit_rows: null để chạy full 10.67M dòng)
@@ -279,14 +279,14 @@ curl -X POST "http://localhost:8080/webhooks/build-medallion" \
   -d '{"limit_rows": 100000, "run_bronze_sync": true, "upload_minio": true, "run_async": false}'
 
 # 2. Gọi 8 API phân tích giao nhận đọc trực tiếp từ Gold Marts (< 15ms)
-curl "http://localhost:8080/api/v1/logistics/time-trend?city=Shanghai&task_type=all"  # BE-13
-curl "http://localhost:8080/api/v1/logistics/regions?top_regions=20"                 # BE-14
-curl "http://localhost:8080/api/v1/logistics/couriers?city=Shanghai&limit=10"        # BE-15
-curl "http://localhost:8080/api/v1/logistics/delivery-duration?city=Shanghai"        # BE-16
-curl "http://localhost:8080/api/v1/logistics/pickup-duration?city=Shanghai"          # BE-17
-curl "http://localhost:8080/api/v1/logistics/pickup-sla?city=Shanghai"               # BE-18
-curl "http://localhost:8080/api/v1/logistics/spatial-density?city=Shanghai&limit=500" # BE-19
-curl "http://localhost:8080/api/v1/logistics/compare-modes"                          # BE-20
+curl "http://localhost:8080/api/v1/logistics/time-trend?city=Shanghai&task_type=all"  # BE-18
+curl "http://localhost:8080/api/v1/logistics/regions?top_regions=20"                 # BE-19
+curl "http://localhost:8080/api/v1/logistics/couriers?city=Shanghai&limit=10"        # BE-20
+curl "http://localhost:8080/api/v1/logistics/delivery-duration?city=Shanghai"        # BE-21
+curl "http://localhost:8080/api/v1/logistics/pickup-duration?city=Shanghai"          # BE-22
+curl "http://localhost:8080/api/v1/logistics/pickup-sla?city=Shanghai"               # BE-23
+curl "http://localhost:8080/api/v1/logistics/spatial-density?city=Shanghai&limit=500" # BE-24
+curl "http://localhost:8080/api/v1/logistics/compare-modes"                          # BE-25
 ```
 
 ### 5.4. Data Quality Contracts, Schema Drift & Quarantine
@@ -333,27 +333,26 @@ curl -X POST "http://localhost:8080/webhooks/crawl/replay" \
   -d '{"source_name": "open_meteo", "batch_id": "<BATCH_ID>"}'
 ```
 
-### 5.6. Query trực tiếp trên DuckDB Warehouse, MinIO Parquet & Chạy Test
+### 5.6. Kiểm tra Warehouse, MinIO Parquet, DuckDB UI cục bộ & Chạy Test
 
 ```bash
-# 1. DuckDB Warehouse (khuyến nghị)
+# 1. Xem danh mục bảng trong DuckDB Warehouse (chỉ metadata, không mở raw SQL qua HTTP)
 curl http://localhost:8080/warehouse/tables
-curl -X POST "http://localhost:8080/warehouse/sql" \
-  -H "Content-Type: application/json" \
-  -d '{"sql": "SELECT city, task_type, total_tasks, avg_duration_min FROM gold.mode_comparison"}'
 
-# 2. Query trực tiếp file Parquet trên MinIO (Polars + NumPy + DuckDB)
+# 2. Xem trước & thống kê file Parquet trên MinIO (Polars + NumPy)
 curl http://localhost:8080/objects
 curl "http://localhost:8080/query/preview?object_key=bronze/delivery_jl.parquet&limit=20"
 curl "http://localhost:8080/query/stats?object_key=bronze/delivery_jl.parquet&column=lng"
-curl -X POST "http://localhost:8080/query/sql" \
-  -H "Content-Type: application/json" \
-  -d '{"object_key": "bronze/delivery_jl.parquet", "sql": "SELECT COUNT(*) AS total FROM data"}'
 
-# 3. Chạy toàn bộ bộ kiểm thử tự động (16 tests)
+# 3. Mở DuckDB Built-in Web UI cục bộ (chỉ đọc, không xung đột với FastAPI)
+cd dataengineer
+poetry run python -c "import duckdb, time; con=duckdb.connect(); con.execute(\"ATTACH 'storage/warehouse.duckdb' AS warehouse (READ_ONLY)\"); print(con.execute('CALL start_ui()').fetchall()); time.sleep(3600)"
+# -> Mở trình duyệt tại http://localhost:4213
+
+# 4. Chạy toàn bộ bộ kiểm thử tự động
 cd dataengineer && poetry run pytest -v
 
-# 4. Dừng & dọn dẹp Docker services
+# 5. Dừng & dọn dẹp Docker services
 docker compose down          # Dừng container, giữ nguyên dữ liệu MinIO/Prefect/DuckDB
 docker compose down -v       # Dừng và xóa sạch Docker volumes (MinIO + Prefect DB)
 ```
@@ -437,18 +436,20 @@ poetry run prefect deploy --all
 
 ---
 
-## 8. Phụ lục: Toàn bộ 34 API Endpoints & 7 Prefect Deployments
+## 8. Phụ lục: Toàn bộ 32 API Endpoints & 7 Prefect Deployments
 
-### 8.1. Toàn bộ 34 FastAPI Endpoints
+### 8.1. Toàn bộ 32 FastAPI Endpoints
+
+> **Chính sách bảo mật:** Các endpoint nhận raw SQL (`POST /warehouse/sql`, `POST /query/sql`) đã được gỡ bỏ khỏi HTTP API để phòng chống SQL/LFI/DoS. Client bên ngoài chỉ truy cập dữ liệu qua các Typed Endpoints (`BE-18..BE-25`) hoặc metadata read-only.
 
 | Nhóm | Method & Path | Chức năng |
 |---|---|---|
 | **Health & Storage** | `GET /health`, `GET /objects` | Kiểm tra kết nối MinIO/Prefect/DuckDB, liệt kê object trên MinIO |
-| **Query Engine** | `GET /query/preview`, `POST /query/sql`, `GET /query/stats` | Đọc nhanh Parquet trên MinIO bằng Polars + NumPy |
-| **DuckDB Warehouse** | `GET /warehouse/tables`, `POST /warehouse/sql`, `POST /warehouse/sync/{push,pull,rebuild}` | Truy vấn OLAP trực tiếp & đồng bộ snapshot DuckDB ↔ MinIO |
+| **Query Inspection** | `GET /query/preview`, `GET /query/stats` | Xem trước & thống kê số nhanh trên Parquet MinIO bằng Polars + NumPy |
+| **DuckDB Warehouse** | `GET /warehouse/tables`, `POST /warehouse/sync/{push,pull,rebuild}` | Liệt kê danh mục bảng & đồng bộ snapshot DuckDB ↔ MinIO |
 | **Pipeline 1 Webhooks** | `POST /webhooks/ingest`, `POST /webhooks/sync`, `POST /webhooks/sync/upload`, `POST /webhooks/sync/lade`, `POST /webhooks/build-medallion` | Nạp file nén/LaDe và kích hoạt pipeline `Bronze → Silver → Gold` |
 | **Schema Registry** | `GET /schemas`, `GET /schemas/{table_name}` | Tra cứu schema ngữ nghĩa tự động trích xuất theo từng bảng |
-| **Logistics (`BE-13..20`)** | `GET /api/v1/logistics/{time-trend,regions,couriers,delivery-duration,pickup-duration,pickup-sla,spatial-density,compare-modes}` | 8 API phân tích giao nhận đọc từ 8 Gold Marts |
+| **Logistics (`BE-18..25`)** | `GET /api/v1/logistics/{time-trend,regions,couriers,delivery-duration,pickup-duration,pickup-sla,spatial-density,compare-modes}` | 8 API phân tích giao nhận đọc từ 8 Gold Marts |
 | **Data Quality & Drift** | `GET /api/v1/quality/contracts`, `POST /api/v1/quality/check/{table_name}`, `GET /api/v1/quality/runs`, `GET /api/v1/quality/drift`, `GET /api/v1/quality/quarantine/{table_name}` | Kiểm định contract, giám sát schema drift, tra cứu dòng lỗi |
 | **Pipeline 2 Crawlers** | `POST /webhooks/crawl/openstreetmap`, `POST /webhooks/crawl/open-meteo`, `POST /webhooks/crawl/replay`, `GET /crawl/batches` | Crawl dữ liệu công khai, replay batch offline, xem manifest SHA-256 |
 
@@ -459,7 +460,7 @@ poetry run prefect deploy --all
 | `lade-ingest-delivery-jl` | `src/flows/lade_pipeline.py:ingest_lade_to_minio_flow` | Nạp mẫu `delivery_jl.csv` (có lịch cron 02:00) |
 | `lade-ingest-roads` | `src/flows/lade_pipeline.py:ingest_lade_to_minio_flow` | Nạp mạng lưới đường `roads.csv` (TSV + WKT) |
 | `lade-sync-batch` | `src/flows/sync_pipeline.py:sync_lade_batch_flow` | Sync hàng loạt các nhóm LaDe sang Bronze + Schema Registry |
-| `lade-logistics-medallion` | `src/flows/medallion_pipeline.py:build_logistics_medallion_flow` | Chạy trọn gói `Bronze → Silver → Gold` cho `BE-13..BE-20` |
+| `lade-logistics-medallion` | `src/flows/medallion_pipeline.py:build_logistics_medallion_flow` | Chạy trọn gói `Bronze → Silver → Gold` cho `BE-18..BE-25` |
 | `external-crawl-openstreetmap-sample` | `src/flows/external_pipeline.py:crawl_openstreetmap_flow` | Crawl POI/hạ tầng OpenStreetMap mẫu |
 | `external-crawl-open-meteo-archive` | `src/flows/external_pipeline.py:crawl_open_meteo_flow` | Crawl thời tiết lịch sử 5 thành phố LaDe |
 | `external-crawl-open-meteo-daily-forecast` | `src/flows/external_pipeline.py:crawl_open_meteo_flow` | Crawl dự báo thời tiết định kỳ hàng ngày (cron 01:00) |

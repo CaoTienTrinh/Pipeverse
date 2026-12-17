@@ -40,7 +40,7 @@ def build_logistics_medallion_flow(
     groups: list[str] | None = None,
 ) -> dict[str, Any]:
     """
-    Full Medallion Pipeline for Group C Logistics Analytics (BE-13..BE-20):
+    Full Medallion Pipeline for Group C Logistics Analytics (BE-18..BE-25):
       Phase 1: Bronze Real Sync (10 city files: delivery + pickup)
       Phase 2: Silver Normalization (timestamps, composite keys, SLA, city BBox, spatial grids)
       Phase 3: Gold Analytical Marts (7 pre-aggregated tables in DuckDB)

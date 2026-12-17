@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import re
 import shutil
 import tempfile
 import time
 from pathlib import Path
 from typing import Any, Literal
 
-import duckdb
 import httpx
 import numpy as np
 import polars as pl
@@ -50,11 +48,6 @@ app = FastAPI(
 app.include_router(logistics_router)
 app.include_router(quality_router)
 
-_FORBIDDEN_SQL = re.compile(
-    r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|COPY|ATTACH|DETACH|EXPORT|IMPORT|PRAGMA)\b",
-    re.IGNORECASE,
-)
-
 
 class IngestWebhookPayload(BaseModel):
     source_file: str = Field(
@@ -67,26 +60,6 @@ class IngestWebhookPayload(BaseModel):
         default=True,
         description="True = trigger Prefect flow in background immediately; False = wait for result",
     )
-
-
-class SqlQueryRequest(BaseModel):
-    object_key: str = Field(
-        ...,
-        description="Parquet object key in MinIO, e.g. 'bronze/delivery_jl.parquet'",
-    )
-    sql: str = Field(
-        default="SELECT * FROM data LIMIT 20",
-        description="Read-only DuckDB SQL query against table name `data`",
-    )
-    max_rows: int = Field(default=200, ge=1, le=5000)
-
-
-class WarehouseSqlRequest(BaseModel):
-    sql: str = Field(
-        default="SELECT * FROM meta.ingestion_runs ORDER BY ingested_at DESC LIMIT 20",
-        description="Read-only DuckDB SQL query against persistent warehouse.duckdb",
-    )
-    max_rows: int = Field(default=200, ge=1, le=5000)
 
 
 class SyncFileWebhookRequest(BaseModel):
@@ -271,53 +244,6 @@ def query_preview(
     }
 
 
-@app.post("/query/sql")
-def query_sql(req: SqlQueryRequest) -> dict[str, Any]:
-    t0 = time.perf_counter()
-    cleaned_sql = req.sql.strip().rstrip(";")
-    if not cleaned_sql.lower().startswith(("select", "with")):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only read-only SELECT / WITH queries are allowed",
-        )
-    if _FORBIDDEN_SQL.search(cleaned_sql):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Forbidden SQL keyword detected",
-        )
-
-    settings = get_settings()
-    storage = MinioStorageClient(settings)
-
-    with tempfile.TemporaryDirectory(prefix="de-sql-") as tmp_dir:
-        local_pq = storage.download_file(req.object_key, Path(tmp_dir) / "data.parquet")
-        con = duckdb.connect(database=":memory:")
-        try:
-            con.execute(
-                "CREATE VIEW data AS SELECT * FROM read_parquet(?)",
-                [str(local_pq)],
-            )
-            cursor = con.execute(f"SELECT * FROM ({cleaned_sql}) AS _q LIMIT {req.max_rows}")
-            col_names = [desc[0] for desc in cursor.description]
-            raw_rows = cursor.fetchall()
-        except Exception as exc:  # noqa: BLE001
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"DuckDB query error: {exc}",
-            ) from exc
-        finally:
-            con.close()
-
-    rows = [dict(zip(col_names, r, strict=True)) for r in raw_rows]
-    return {
-        "object_key": req.object_key,
-        "columns": col_names,
-        "row_count": len(rows),
-        "rows": rows,
-        "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
-    }
-
-
 @app.get("/query/stats")
 def query_numeric_stats(
     object_key: str = Query(...),
@@ -360,28 +286,9 @@ def list_warehouse_tables() -> dict[str, Any]:
     wh = DuckDBWarehouse(settings.resolve_duckdb_path())
     tables = wh.list_tables()
     return {
-        "db_path": str(wh.db_path),
         "count": len(tables),
         "tables": tables,
     }
-
-
-@app.post("/warehouse/sql")
-def query_warehouse_sql(req: WarehouseSqlRequest) -> dict[str, Any]:
-    settings = get_settings()
-    wh = DuckDBWarehouse(settings.resolve_duckdb_path())
-    try:
-        return wh.query_sql(req.sql, max_rows=req.max_rows)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Warehouse SQL error: {exc}",
-        ) from exc
 
 
 @app.post("/warehouse/sync/push")
@@ -652,7 +559,7 @@ async def webhook_build_medallion(
     background_tasks: BackgroundTasks,
     x_webhook_secret: str | None = Header(default=None),
 ) -> dict[str, Any]:
-    """Trigger full Bronze -> Silver -> Gold Medallion pipeline for BE-13..BE-20."""
+    """Trigger full Bronze -> Silver -> Gold Medallion pipeline for BE-18..BE-25."""
     _require_webhook_secret(x_webhook_secret)
     if req.run_async:
         background_tasks.add_task(

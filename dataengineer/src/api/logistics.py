@@ -76,10 +76,10 @@ def _build_where(
 
 
 # ============================================================================
-# BE-13: Phân tích theo thời gian (ngày, giờ, thứ trong tuần)
+# BE-18: Phân tích theo thời gian (ngày, giờ, thứ trong tuần)
 # ============================================================================
 @router.get("/time-trend")
-def be13_time_trend(
+def be18_time_trend(
     city: str | None = Query(default=None),
     task_type: TaskTypeFilter = Query(default="all"),
     date_from: str | None = Query(default=None, description="YYYY-MM-DD"),
@@ -139,7 +139,7 @@ def be13_time_trend(
 
     peak_hour = max(hourly, key=lambda x: x["task_count"])["hour_of_day"] if hourly else None
     return {
-        "use_case": "BE-13",
+        "use_case": "BE-18",
         "filters": {"city": city, "task_type": task_type, "date_from": date_from, "date_to": date_to},
         "peak_hour": peak_hour,
         "daily": daily,
@@ -150,10 +150,10 @@ def be13_time_trend(
 
 
 # ============================================================================
-# BE-14: Phân tích theo khu vực (City / Region / AOI Type)
+# BE-19: Phân tích theo khu vực (City / Region / AOI Type)
 # ============================================================================
 @router.get("/regions")
-def be14_regions(
+def be19_regions(
     city: str | None = Query(default=None),
     task_type: TaskTypeFilter = Query(default="all"),
     top_regions: int = Query(default=25, ge=1, le=200),
@@ -217,7 +217,7 @@ def be14_regions(
         con.close()
 
     return {
-        "use_case": "BE-14",
+        "use_case": "BE-19",
         "filters": {"city": city, "task_type": task_type},
         "by_city": by_city,
         "top_regions": by_region,
@@ -227,10 +227,10 @@ def be14_regions(
 
 
 # ============================================================================
-# BE-15: Phân tích hoạt động Shipper (số lượng tác vụ & thời gian xử lý)
+# BE-20: Phân tích hoạt động Shipper (số lượng tác vụ & thời gian xử lý)
 # ============================================================================
 @router.get("/couriers")
-def be15_couriers(
+def be20_couriers(
     city: str | None = Query(default=None),
     task_type: TaskTypeFilter = Query(default="all"),
     limit: int = Query(default=30, ge=1, le=200),
@@ -289,7 +289,7 @@ def be15_couriers(
         con.close()
 
     return {
-        "use_case": "BE-15",
+        "use_case": "BE-20",
         "filters": {"city": city, "task_type": task_type, "sort_by": sort_by},
         "summary": summary[0] if summary else {},
         "couriers": leaderboard,
@@ -364,36 +364,36 @@ def _query_duration_for_mode(
 
 
 # ============================================================================
-# BE-16: Phân tích thời gian giao hàng
+# BE-21: Phân tích thời gian giao hàng
 # ============================================================================
 @router.get("/delivery-duration")
-def be16_delivery_duration(
+def be21_delivery_duration(
     city: str | None = Query(default=None),
     aoi_type: int | None = Query(default=None),
 ) -> dict[str, Any]:
     return _query_duration_for_mode(
-        "delivery", use_case="BE-16", city=city, aoi_type=aoi_type
+        "delivery", use_case="BE-21", city=city, aoi_type=aoi_type
     )
 
 
 # ============================================================================
-# BE-17: Phân tích thời gian lấy hàng
+# BE-22: Phân tích thời gian lấy hàng
 # ============================================================================
 @router.get("/pickup-duration")
-def be17_pickup_duration(
+def be22_pickup_duration(
     city: str | None = Query(default=None),
     aoi_type: int | None = Query(default=None),
 ) -> dict[str, Any]:
     return _query_duration_for_mode(
-        "pickup", use_case="BE-17", city=city, aoi_type=aoi_type
+        "pickup", use_case="BE-22", city=city, aoi_type=aoi_type
     )
 
 
 # ============================================================================
-# BE-18: Phân tích khung giờ lấy hàng (SLA: EARLY / IN_WINDOW / LATE)
+# BE-23: Phân tích khung giờ lấy hàng (SLA: EARLY / IN_WINDOW / LATE)
 # ============================================================================
 @router.get("/pickup-sla")
-def be18_pickup_sla(
+def be23_pickup_sla(
     city: str | None = Query(default=None),
     date_from: str | None = Query(default=None),
     date_to: str | None = Query(default=None),
@@ -460,7 +460,7 @@ def be18_pickup_sla(
         con.close()
 
     return {
-        "use_case": "BE-18",
+        "use_case": "BE-23",
         "filters": {"city": city, "date_from": date_from, "date_to": date_to, "aoi_type": aoi_type},
         "overall": overall[0] if overall else {},
         "by_city": by_city,
@@ -470,10 +470,10 @@ def be18_pickup_sla(
 
 
 # ============================================================================
-# BE-19: Phân tích phân bố không gian (Spatial Density Grid & Hotspots)
+# BE-24: Phân tích phân bố không gian (Spatial Density Grid & Hotspots)
 # ============================================================================
 @router.get("/spatial-density")
-def be19_spatial_density(
+def be24_spatial_density(
     city: str | None = Query(default=None),
     task_type: TaskTypeFilter = Query(default="all"),
     min_tasks: int = Query(default=1, ge=1),
@@ -506,7 +506,7 @@ def be19_spatial_density(
         con.close()
 
     return {
-        "use_case": "BE-19",
+        "use_case": "BE-24",
         "grid_resolution_deg": 0.005,
         "filters": {"city": city, "task_type": task_type, "min_tasks": min_tasks},
         "cell_count": len(cells),
@@ -517,10 +517,10 @@ def be19_spatial_density(
 
 
 # ============================================================================
-# BE-20: So sánh hoạt động Giao hàng vs Lấy hàng
+# BE-25: So sánh hoạt động Giao hàng vs Lấy hàng
 # ============================================================================
 @router.get("/compare-modes")
-def be20_compare_modes(
+def be25_compare_modes(
     city: str | None = Query(default=None),
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
@@ -587,7 +587,7 @@ def be20_compare_modes(
         con.close()
 
     return {
-        "use_case": "BE-20",
+        "use_case": "BE-25",
         "filters": {"city": city},
         "overall": overall,
         "by_city": by_city,

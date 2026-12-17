@@ -612,6 +612,9 @@ class DuckDBWarehouse:
         self.init_warehouse()
         con = duckdb.connect(str(self._path), read_only=True)
         try:
+            con.execute("SET enable_external_access = false")
+            con.execute("SET memory_limit = '512MB'")
+            con.execute("SET lock_configuration = true")
             cursor = con.execute(f"SELECT * FROM ({cleaned}) AS _q LIMIT {max_rows}")
             col_names = [desc[0] for desc in cursor.description]
             raw_rows = cursor.fetchall()
