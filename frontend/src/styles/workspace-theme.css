@@ -1,0 +1,231 @@
+/* Scale desktop type and spacing with the available width above 1800px. */
+:root { font-size: max(100%, var(--desktop-unit, .888889vw)); }
+
+:root:has(#va-main[data-view="home"]) {
+  overscroll-behavior-y: none;
+}
+
+#vasha-admin {
+  --va-ink: #193b3a;
+  --va-teal: #347871;
+  --va-soft: #dff4eb;
+}
+
+#vasha-admin {
+  --va-gutter: max(20px, 4vw);
+}
+#vasha-admin .va-header-inner,
+#vasha-admin #va-main {
+  max-width: none;
+}
+#vasha-admin .va-welcome h1 { position: relative; }
+#vasha-admin .va-welcome h1::before {
+  content: "";
+  position: absolute;
+  top: -.14em;
+  left: max(-.42em, 4px - var(--va-gutter));
+  width: .57em;
+  height: .57em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='%23ffbf12'%3E%3Cpath d='M21 24C20 25 19 25 17 24L3 14C-2 10 4 4 8 8L21 21Q22 23 21 24ZM31 18Q29 19 28 17L22 5C20 0 28-2 29 3L32 16Q32 18 31 18ZM16 35L4 36C-1 36-1 29 4 29L16 32Q19 34 16 35Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+#vasha-admin .va-welcome h1 span { overflow-wrap: anywhere; }
+@media (min-width: 901px) {
+  #vasha-admin .va-welcome {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 5.5rem);
+  }
+  #vasha-admin .va-welcome h1 {
+    font-size: max(1.875rem, calc(3.9 * var(--desktop-unit, .888889vw)));
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+  #vasha-admin .va-intro {
+    font-size: 1.0625rem;
+    max-width: 34rem;
+  }
+}
+
+#vasha-admin .va-page-scroll {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-height: none;
+  overflow: visible;
+}
+#vasha-admin #va-main {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+}
+#vasha-admin .va-header-inner { padding-block: 0.8125rem; }
+#vasha-admin .va-brand { font-size: 1.3125rem; font-weight: 750; }
+#vasha-admin .va-brand img { width: 2.3125rem; height: 2.75rem; }
+#vasha-admin .va-nav button {
+  position: relative;
+  padding-block: 0.5rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--va-ink);
+}
+#vasha-admin .va-nav button[aria-current="page"] { color: var(--va-teal); text-decoration: none; }
+#vasha-admin .va-nav button::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 3px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 1px;
+  transform: scaleX(0);
+}
+#vasha-admin .va-nav button[aria-current="page"]::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  #vasha-admin .va-nav button::after,
+  #vasha-admin .vx-tabs a,
+  #vasha-admin .va-module {
+    transition: transform 180ms ease-out, color 150ms, border-color 150ms, background-color 150ms;
+  }
+  #vasha-admin .va-nav button:not([aria-current]):hover::after { transform: scaleX(.35); }
+}
+#vasha-admin .va-password-link { display: inline-block; margin-top: 0.875rem; }
+@media (min-width: 901px) and (min-height: 660px) {
+  #vasha-admin #va-main[data-view="home"] {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-block: clamp(0.875rem, 2.2vh, 1.875rem);
+  }
+  #vasha-admin #va-main[data-view="home"] .va-welcome {
+    flex: 1 0 auto;
+    padding: 0 0 clamp(1rem, 2.5vh, 2rem);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+  }
+  #vasha-admin #va-main[data-view="home"] .va-welcome figure {
+    max-width: 100%;
+    width: 100%;
+    justify-self: center;
+  }
+  #vasha-admin #va-main[data-view="home"] .va-intro { margin-top: 0.75rem !important; }
+  #vasha-admin #va-main[data-view="home"] .va-actions { margin-top: 0.875rem; }
+  #vasha-admin #va-main[data-view="home"] .va-start { flex: none; padding-top: 0.875rem; }
+  #vasha-admin #va-main[data-view="home"] .va-start-head { margin-bottom: 0; }
+  #vasha-admin #va-main[data-view="home"] .va-module { padding-block: clamp(.625rem, 1.7vh, 1.125rem); }
+}
+@media (max-width: 900px) {
+  #vasha-admin .va-nav button { font-size: 0.875rem; }
+  #vasha-admin .va-brand { font-size: 1.125rem; }
+  #vasha-admin .va-brand img { width: 2rem; height: 2.375rem; }
+}
+
+@media (min-width: 901px) and (max-width: 1159px) {
+  #vasha-admin .va-header-inner { row-gap: 0.5rem; }
+  #vasha-admin .va-session { margin-left: auto; }
+  #vasha-admin .va-nav { order: 3; flex-basis: 100%; }
+}
+#vasha-admin .va-session, #vasha-admin .va-account, #vasha-admin .va-account > span:last-child { min-width: 0; }
+#vasha-admin .va-account .va-avatar, #vasha-admin .va-logout { flex-shrink: 0; }
+#vasha-admin #va-header-name {
+  max-width: 10rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 391px) and (max-width: 620px) {
+  #vasha-admin .va-session { width: 100%; justify-content: space-between; }
+}
+@media (min-width: 1160px) {
+  #vasha-admin .va-header-inner { display: grid; grid-template-columns: minmax(min-content,1fr) auto minmax(min-content,1fr); }
+  #vasha-admin .va-brand { justify-self: start; }
+  #vasha-admin .va-nav { justify-content: center; }
+  #vasha-admin .va-session { justify-self: end; }
+}
+@media (max-width: 900px) {
+  #vasha-admin .va-nav { justify-content: center; flex-wrap: wrap; gap: 0.5rem 1.3125rem; }
+}
+
+#vasha-admin #va-main[data-view="home"] .va-welcome figure { margin: 0; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #vasha-admin .va-module strong { transition: color 160ms ease-out; }
+  #vasha-admin .va-module:is(:hover,:focus-visible) strong { color: var(--va-teal); }
+}
+
+#vasha-admin .va-toolbar :is(input, select) { height: 2.625rem; }
+#vasha-admin .va-toolbar select {
+  appearance: none;
+  padding-right: 1.75rem;
+  cursor: pointer;
+}
+#vasha-admin .va-toolbar .va-filter { position: relative; }
+#vasha-admin .va-toolbar .va-filter::after {
+  content: "";
+  position: absolute;
+  right: .875rem;
+  bottom: 1.1875rem;
+  width: .375rem;
+  height: .375rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  #vasha-admin .va-table-wrap :is(th, td) {
+    padding-inline: .625rem;
+    white-space: normal;
+  }
+  #vasha-admin .va-table-wrap .va-name strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #vasha-admin .va-table-wrap .va-avatar { flex-shrink: 0; }
+}
+
+/* Keep native date segments legible, including Safari's empty date hint. */
+:root[data-theme] #vasha-admin .va-employee-fields input[type="date"] {
+  color-scheme: light;
+  color: #000;
+  -webkit-text-fill-color: #000;
+  caret-color: #000;
+  background-color: #fff;
+}
+:root[data-theme="dark"] #vasha-admin .va-employee-fields input[type="date"] {
+  background-color: #dbe9e5;
+}
+#vasha-admin .va-employee-fields input[type="date"]::-webkit-date-and-time-value,
+#vasha-admin .va-employee-fields input[type="date"]::-webkit-datetime-edit {
+  color: #000;
+  opacity: 1;
+}
+
+#vasha-admin th { font-size: .8125rem; }
+#vasha-admin :is(h1, h2, h3), #vasha-admin .va-welcome h1 span { text-wrap: balance; }
+#vasha-admin p { text-wrap: pretty; }
+@media (max-width: 600px) {
+  #vasha-admin .va-account :is(strong, small), #vasha-admin .va-logout { font-size: .75rem; }
+  #vasha-admin .va-nav { justify-content: space-between; gap: .25rem .5rem; }
+  #vasha-admin .va-nav button { min-height: 2.75rem; }
+  #vasha-admin .va-logout { min-height: 2.5rem; }
+  #vasha-admin .va-welcome h1 { font-size: clamp(1.875rem, 8.4vw, 2.375rem); }
+}
+@media (max-width: 365px) {
+  #vasha-admin .va-nav button { font-size: .8125rem; }
+  #vasha-admin .va-session { gap: .375rem; }
+}
+
+#vasha-admin .va-scene video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-mask: url("/assets/logistics-mask.png") center / 100% 100% no-repeat;
+  mask: url("/assets/logistics-mask.png") center / 100% 100% no-repeat;
+}
+#vasha-admin .va-scene:has(video:not([hidden])) img { visibility: hidden; }
+
+@media (max-width: 540px) {
+  #vasha-admin .va-session:has([data-nav="accounts"]) .va-account > span:last-child { display: none; }
+  #vasha-admin .va-session .va-button { padding-inline: .625rem; }
+}

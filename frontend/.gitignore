@@ -4,3 +4,8 @@
 *.tsbuildinfo
 .env*
 !.env.example
+
+__pycache__/
+*.pyc
+/test-results/
+/playwright-report/

@@ -14,10 +14,9 @@
 - Giữ URL tài nguyên tương thích với thư mục gốc web `public/` và kiểm tra chữ hoa/thường trên đường dẫn. Không đưa mật khẩu, token, tệp môi trường hay dữ liệu cá nhân vào Git.
 - Kiểm tra cả hai trang khi sửa chức năng dùng chung. Giữ nút avatar mở hồ sơ ngoài thanh chức năng. Giữ quyền quản trị riêng cho Admin. Khi đổi chuỗi hiển thị, kiểm tra bản dịch trong `public/preferences.js` và cả hai giao diện sáng/tối.
 - Dùng `VashaAccounts` cho tài khoản demo. Nếu đổi khóa hoặc cấu trúc lưu trữ, hỗ trợ đọc dữ liệu cũ hoặc mô tả cách chuyển đổi. Không xóa dữ liệu trình duyệt của người dùng khi kiểm thử.
-- Gọi API phân tích qua đường dẫn tương đối `/api/logistics/`. Đối chiếu `public/analysis.js`, danh sách `ENDPOINTS` trong `serve.py` và hợp đồng DE khi đổi endpoint, trường dữ liệu hay bộ lọc. Giữ proxy chỉ đọc và giới hạn endpoint.
 
 ## Trước khi bàn giao
 
-- Chạy các mục kiểm tra liên quan trong README với dữ liệu thử. Nếu thiếu Docker, dữ liệu Gold hoặc tài khoản, ghi rõ phần chưa xác minh.
+- Chạy các mục kiểm tra liên quan trong README với dữ liệu thử. Nếu thiếu dữ liệu thử hoặc tài khoản, ghi rõ phần chưa xác minh.
 - Kiểm tra `git diff --check -- frontend` và `git diff --cached --check -- frontend`. Xem riêng các tệp mới vì Git diff mặc định bỏ qua tệp chưa được theo dõi.
 - Báo tệp đã sửa, kết quả thử và thay đổi về môi trường hoặc hợp đồng API. Giữ nguyên vùng chờ của đồng đội trừ khi được yêu cầu chỉnh sửa.
