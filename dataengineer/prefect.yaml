@@ -1,0 +1,95 @@
+name: pipeverse-dataengineer
+prefect-version: 3.8.8
+
+deployments:
+  - name: lade-ingest-delivery-jl
+    entrypoint: src/flows/lade_pipeline.py:ingest_lade_to_minio_flow
+    description: "Ingest LaDe delivery_jl.csv into MinIO bronze Parquet and DuckDB Warehouse"
+    parameters:
+      source_file: "delivery/delivery_jl.csv"
+      target_layer: "bronze"
+      limit_rows: 50000
+    work_pool:
+      name: default-agent-pool
+    schedules:
+      - cron: "0 2 * * *"
+        timezone: "Asia/Ho_Chi_Minh"
+        active: false
+
+  - name: lade-ingest-roads
+    entrypoint: src/flows/lade_pipeline.py:ingest_lade_to_minio_flow
+    description: "Ingest LaDe road-network/roads.csv (TSV) into MinIO bronze Parquet and DuckDB Warehouse"
+    parameters:
+      source_file: "road-network/roads.csv"
+      target_layer: "bronze"
+      limit_rows: 50000
+    work_pool:
+      name: default-agent-pool
+    schedules: []
+
+  - name: lade-sync-batch
+    entrypoint: src/flows/sync_pipeline.py:sync_lade_batch_flow
+    description: "Lossless Bronze sync for LaDe groups (decompress, normalize file/data types, extract schema -> MinIO + DuckDB)"
+    parameters:
+      groups: ["delivery", "road_network", "trajectory_pkl"]
+      limit_rows: 50000
+      store_raw: false
+      sync_duckdb: true
+    work_pool:
+      name: default-agent-pool
+    schedules: []
+
+  - name: lade-logistics-medallion
+    entrypoint: src/flows/medallion_pipeline.py:build_logistics_medallion_flow
+    description: "Full Bronze -> Silver -> Gold Medallion pipeline for BE-18..BE-25 Logistics Analytics"
+    parameters:
+      limit_rows: 100000
+      run_bronze_sync: true
+      upload_minio: true
+      groups: ["delivery", "pickup"]
+    work_pool:
+      name: default-agent-pool
+    schedules: []
+
+  - name: external-crawl-openstreetmap-sample
+    entrypoint: src/flows/external_pipeline.py:crawl_openstreetmap_flow
+    description: "Pipeline 2: Crawl OpenStreetMap Overpass API (sample bbox) -> Raw Storage -> MinIO Bronze + DuckDB"
+    parameters:
+      cities: ["jl", "yt"]
+      mode: "sample"
+      upload_minio: true
+      sync_duckdb: true
+    work_pool:
+      name: default-agent-pool
+    schedules: []
+
+  - name: external-crawl-open-meteo-archive
+    entrypoint: src/flows/external_pipeline.py:crawl_open_meteo_flow
+    description: "Pipeline 2: Historical weather archive (May-Oct) for 5 LaDe cities from Open-Meteo -> MinIO + DuckDB"
+    parameters:
+      cities: ["jl", "yt", "sh", "hz", "cq"]
+      mode: "archive"
+      start_date: "2023-05-01"
+      end_date: "2023-10-31"
+      upload_minio: true
+      sync_duckdb: true
+    work_pool:
+      name: default-agent-pool
+    schedules: []
+
+  - name: external-crawl-open-meteo-daily-forecast
+    entrypoint: src/flows/external_pipeline.py:crawl_open_meteo_flow
+    description: "Pipeline 2: Daily incremental Open-Meteo forecast/recent sync (idempotent upsert)"
+    parameters:
+      cities: ["jl", "yt", "sh", "hz", "cq"]
+      mode: "forecast"
+      past_days: 2
+      forecast_days: 7
+      upload_minio: true
+      sync_duckdb: true
+    work_pool:
+      name: default-agent-pool
+    schedules:
+      - cron: "0 1 * * *"
+        timezone: "Asia/Ho_Chi_Minh"
+        active: false

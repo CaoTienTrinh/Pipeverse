@@ -1,0 +1,61 @@
+source_name: openstreetmap
+source_type: public_api
+description: "OpenStreetMap POIs and urban road features via Overpass API for the 5 LaDe cities (WGS-84)"
+
+endpoints:
+  - https://overpass-api.de/api/interpreter
+  - https://overpass.kumi.systems/api/interpreter
+  - https://overpass.private.coffee/api/interpreter
+
+http:
+  user_agent: "PipeverseDataEngineer/0.1 (contact@pipeverse.local)"
+  timeout_seconds: 60
+  max_retries: 3
+  backoff_seconds: [2, 5, 10]
+  request_delay_seconds: 1.5
+
+query:
+  overpass_timeout_seconds: 50
+  default_tile_deg: 0.12
+  # Ordered by priority when an OSM element carries multiple matching tags
+  tag_groups:
+    - key: amenity
+      filter: '["amenity"]'
+      element_types: ["node", "way"]
+    - key: shop
+      filter: '["shop"]'
+      element_types: ["node"]
+    - key: highway
+      filter: '["highway"~"^(traffic_signals|crossing|bus_stop)$"]'
+      element_types: ["node"]
+    - key: building
+      filter: '["building"~"^(residential|apartments|commercial|office|industrial)$"]'
+      element_types: ["way"]
+
+# Coordinates derived from LaDe delivery p01-p99 bounding boxes (south, west, north, east)
+cities:
+  jl:
+    name: Jilin
+    sample_bbox: [43.8100, 126.5300, 43.8700, 126.5900]
+    full_bbox: [43.7850, 126.5049, 43.9288, 126.5987]
+  yt:
+    name: Yantai
+    sample_bbox: [37.4500, 121.3800, 37.5500, 121.4800]
+    full_bbox: [36.7751, 119.9534, 37.8121, 121.5782]
+  sh:
+    name: Shanghai
+    sample_bbox: [31.1800, 121.4400, 31.2600, 121.5200]
+    full_bbox: [30.8496, 121.1510, 31.4027, 121.8713]
+  hz:
+    name: Hangzhou
+    sample_bbox: [30.2300, 120.1200, 30.3100, 120.2100]
+    full_bbox: [29.5367, 119.2615, 30.4162, 120.4947]
+  cq:
+    name: Chongqing
+    sample_bbox: [29.5300, 106.4800, 29.6200, 106.5800]
+    full_bbox: [29.2744, 105.7350, 30.9000, 108.4290]
+
+target:
+  dataset_group: "external/openstreetmap"
+  table_name: "ext_osm_places"
+  primary_key: ["osm_type", "osm_id"]

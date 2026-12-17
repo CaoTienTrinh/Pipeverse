@@ -1,0 +1,73 @@
+source_name: open_meteo
+source_type: public_api
+description: "Open-Meteo hourly and daily meteorological time-series for the 5 LaDe cities"
+
+endpoints:
+  archive: https://archive-api.open-meteo.com/v1/archive
+  forecast: https://api.open-meteo.com/v1/forecast
+
+http:
+  user_agent: "PipeverseDataEngineer/0.1 (contact@pipeverse.local)"
+  timeout_seconds: 30
+  max_retries: 3
+  backoff_seconds: [2, 5, 10]
+  request_delay_seconds: 0.5
+
+defaults:
+  timezone: "Asia/Shanghai"
+  archive:
+    start_date: "2023-05-01"
+    end_date: "2023-10-31"
+  forecast:
+    past_days: 2
+    forecast_days: 7
+
+variables:
+  hourly:
+    - temperature_2m
+    - relative_humidity_2m
+    - precipitation
+    - rain
+    - snowfall
+    - wind_speed_10m
+    - cloud_cover
+    - weather_code
+  daily:
+    - temperature_2m_max
+    - temperature_2m_min
+    - precipitation_sum
+    - rain_sum
+    - wind_speed_10m_max
+    - weather_code
+
+# Median coordinates derived from LaDe delivery CSVs
+cities:
+  jl:
+    name: Jilin
+    lat: 43.8367
+    lng: 126.5581
+  yt:
+    name: Yantai
+    lat: 37.5268
+    lng: 121.3211
+  sh:
+    name: Shanghai
+    lat: 31.2087
+    lng: 121.4838
+  hz:
+    name: Hangzhou
+    lat: 30.2747
+    lng: 120.1682
+  cq:
+    name: Chongqing
+    lat: 29.5797
+    lng: 106.5254
+
+targets:
+  dataset_group: "external/open_meteo"
+  hourly:
+    table_name: "ext_weather_hourly"
+    primary_key: ["city_code", "observed_at"]
+  daily:
+    table_name: "ext_weather_daily"
+    primary_key: ["city_code", "observed_date"]
